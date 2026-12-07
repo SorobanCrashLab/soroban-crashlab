@@ -37,7 +37,7 @@ jobs:
       - uses: pnpm/action-setup@v6.1.0
         with:
           version: ${{ env.PNP_VERSION }}
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'pnpm'
@@ -63,7 +63,7 @@ jobs:
       - uses: pnpm/action-setup@v6.1.0
         with:
           version: ${{ env.PNP_VERSION }}
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'pnpm'
@@ -105,7 +105,7 @@ jobs:
       - uses: pnpm/action-setup@v6.1.0
         with:
           version: ${{ env.PNP_VERSION }}
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'pnpm'
@@ -164,7 +164,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6.1.0
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'pnpm'
