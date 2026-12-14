@@ -9,8 +9,8 @@ Closes #
 > `fix(wasm): validate artifact before host execution`.
 > The subject must start with a lowercase letter and must not end with a period.
 
-**Target branch: `rebuild/product-foundation`** — not `main`.
-`main` is updated only after explicit owner approval.
+**Target branch: `rebuild/product-foundation`** (the repository default) — not `main`.
+GitHub should select this base automatically. `main` is the release branch and is updated only after explicit owner approval.
 
 ## Checklist
 

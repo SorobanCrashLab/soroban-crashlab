@@ -59,7 +59,9 @@ def issue(
         "audit_findings": list(audit),
         "pr_instructions": (
             f"Pull requests for this issue must target the active development branch, "
-            f"not main. Branch from `{PR_TARGET}` and open the PR against `{PR_TARGET}`. "
+            f"not main. `{PR_TARGET}` is the repository default branch, so GitHub "
+            f"should select it as the base automatically. Branch from `{PR_TARGET}` and open "
+            f"the PR against `{PR_TARGET}`. "
             "Reference this issue, explain the problem, describe the implementation, "
             "include tests and documentation changes where needed, and ensure all "
             "required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review "

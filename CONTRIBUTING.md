@@ -302,9 +302,10 @@ Also paste the exact failing command and the first relevant error block.
 
 ## Branching and pull requests
 
-`main` is protected and stable. During this transformation the integration
-branch is `rebuild/product-foundation`. Branch from it and target it with every
-PR; do not target `main` unless the owner explicitly approves a promotion.
+`rebuild/product-foundation` is now the repository's **default branch** and the
+integration branch for all contributions. GitHub will select it as the base for
+new PRs automatically. Branch from it and target it with every PR. `main` is the
+promotion/release branch and is updated only after explicit owner approval.
 
 ```bash
 git switch rebuild/product-foundation

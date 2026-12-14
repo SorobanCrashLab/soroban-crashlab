@@ -1,6 +1,6 @@
 # ADR 0018: Integration branch policy
 
-**Status:** Accepted
+**Status:** Accepted (amended 2026-12-14: branch is now the repository default)
 **Date:** 2026-12-14
 
 ## Context
@@ -24,7 +24,8 @@ review and promotion unpredictable.
 ## Decision
 
 Option 2. `main` remains untouched. `rebuild/product-foundation` is the
-integration branch. Contributors branch from it and target it. `main` is updated
+repository default branch and the integration branch; GitHub uses it as the
+base for new PRs. Contributors branch from it and target it. `main` is updated
 only after explicit owner approval; no automatic merge or force-push.
 
 ## Consequences

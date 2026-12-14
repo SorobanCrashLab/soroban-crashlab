@@ -4,7 +4,7 @@
 **Branch:** `rebuild/product-foundation`
 **Base:** `main` at `2d724ff5` (unchanged locally and remotely)
 **Scope:** discovery, foundation, real WASM execution, CI, documentation, backlog and publication
-**Status:** transformation delivered on the development branch; PR #2458 to `main` opened after owner approval, not merged
+**Status:** development branch is the repository default; PR #2458 to `main` opened after owner approval, not merged
 
 ---
 

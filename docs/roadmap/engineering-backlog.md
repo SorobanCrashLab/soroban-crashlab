@@ -68,7 +68,7 @@ Run pnpm --dir apps/web exec tsc --noEmit, pnpm --dir apps/web run lint and pnpm
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -116,7 +116,7 @@ Run tsc --noEmit and the affected Vitest route tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -164,7 +164,7 @@ Run tsc --noEmit and e2e/a11y.spec.ts.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -212,7 +212,7 @@ Run tsc --noEmit and the artifact-security unit tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -261,7 +261,7 @@ Run node scripts/audit-env.mjs and review its diff.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -312,7 +312,7 @@ Run the importer with --dry-run and diff its output against the JSON.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -361,7 +361,7 @@ Grep generated bodies for the forbidden string and review a sample in GitHub.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -411,7 +411,7 @@ Run cargo test --workspace --all-targets and a CLI campaign against a fresh WASM
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -461,7 +461,7 @@ Run cargo test --features host-runner and add tests with deliberately misleading
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -509,7 +509,7 @@ Extend tests/wasm_execution.rs with an unknown-entrypoint case and run it with C
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -556,7 +556,7 @@ Add tests with a minimal non-Soroban WASM module and the real artifact.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -607,7 +607,7 @@ Run the full Rust suite, wasm.yml steps and the repro_probe; compare digests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -655,7 +655,7 @@ Build twice with different SDK settings and assert the hashes differ and replay 
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -704,7 +704,7 @@ Unit tests for every severity rule; replay of old bundles still works.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -753,7 +753,7 @@ Run the same seed on two hosts and compare classes.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -801,7 +801,7 @@ Adversarial fixture that attempts unbounded allocation is terminated and classif
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -849,7 +849,7 @@ Run RPC-mode tests and assert the mode never returns success.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -898,7 +898,7 @@ Run the matrix workflow and verify the doc matches its results.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -946,7 +946,7 @@ Property test: every generated valid value round-trips through the SDK XDR codec
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -993,7 +993,7 @@ Unit tests asserting exact generated values for each type.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1041,7 +1041,7 @@ Integration tests across the full auth matrix with fresh WASM.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1088,7 +1088,7 @@ Property tests over generated structures; no unbounded allocation.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1136,7 +1136,7 @@ Integration test with a sequence that exposes a known state bug in a fixture con
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1183,7 +1183,7 @@ Integration test that advances the ledger and observes a TTL-dependent outcome.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1231,7 +1231,7 @@ Test that deliberately breaking the invariant produces a finding.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1278,7 +1278,7 @@ cargo test --features host-runner with the new scenarios.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1328,7 +1328,7 @@ Replay a real finding, then mutate the WASM and assert a mismatch.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1375,7 +1375,7 @@ Fault-injection test with a truncated newest generation.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1423,7 +1423,7 @@ Attempt to export a mock finding and assert refusal; export a real finding and r
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1470,7 +1470,7 @@ cargo test --test replay_equivalence and a CI job on two platforms.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1517,7 +1517,7 @@ Property test over a corpus of real host findings.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1564,7 +1564,7 @@ Run a mock and a host campaign and inspect both outputs.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1611,7 +1611,7 @@ CLI integration test with a stubbed or installed stellar CLI.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1658,7 +1658,7 @@ CLI integration tests asserting each exit code.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1705,7 +1705,7 @@ CLI tests for invalid and valid configurations.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1755,7 +1755,7 @@ End-to-end test importing a CLI-produced report into the API.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1803,7 +1803,7 @@ Playwright test in both mock and imported-report modes.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1850,7 +1850,7 @@ Unit tests with mocked failing endpoints; e2e integration test.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1897,7 +1897,7 @@ Review each analytics page against the catalogue in a PR checklist.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1945,7 +1945,7 @@ Run node scripts/test-migrations.mjs and driver conformance suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1992,7 +1992,7 @@ Open a scratch PR with an intentional lint error and confirm the block.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2039,7 +2039,7 @@ Run the exact CI clippy command with -D warnings.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2087,7 +2087,7 @@ Open a test PR adding a known-vulnerable dependency in a scratch branch.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2134,7 +2134,7 @@ Run the script and the scheduled job against the current tree.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2182,7 +2182,7 @@ Read-only API check after changes.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2230,7 +2230,7 @@ Run the benchmark suite against both pairs and compare results.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2278,7 +2278,7 @@ Run the benchmark twice and compare metrics.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2325,7 +2325,7 @@ Independent review of the raw artifacts by a maintainer.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2373,7 +2373,7 @@ Review each documented command actually runs.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2420,7 +2420,7 @@ Run every documented command and compare output.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2468,7 +2468,7 @@ Run node scripts/check-threat-model.mjs and review mappings.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2516,7 +2516,7 @@ Ask a new contributor to follow the guide in a dry run and report friction.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2564,7 +2564,7 @@ Doc-link check passes.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2612,7 +2612,7 @@ Run the harness and review any divergence manually.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2659,7 +2659,7 @@ Run against vulnerable and fixed fixtures (ENG-047).
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2707,7 +2707,7 @@ Run the prototype and attach the transcript.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2754,7 +2754,7 @@ Compare old and new minimizer on the same corpus.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 

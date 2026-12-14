@@ -61,7 +61,7 @@ Fix the errors first, then flip this check to required.
 ## How to add a new required check
 
 1. Add it to a logically named workflow with `permissions: contents: read` by default.
-2. Run it on `pull_request` and on both `main` and the active development branch.
+2. Run it on `pull_request` and on the default branch (`rebuild/product-foundation`) plus `main` for release verification.
 3. Make its failure message actionable (file, command, remediation).
 4. Update this table and get maintainer approval before enabling it in branch protection.
 5. Never use `|| true` to hide a failing test; classify the result explicitly and gate on the classification.

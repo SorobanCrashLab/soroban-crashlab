@@ -200,8 +200,9 @@ The stable local backlog is [`docs/roadmap/engineering-backlog.md`](docs/roadmap
 
 ## Contributing
 
-Contributors branch from `rebuild/product-foundation` and open PRs against that
-branch, not `main`. `main` is updated only after explicit owner approval.
+`rebuild/product-foundation` is the repository default branch and the base for
+all contributor PRs. GitHub selects it automatically. `main` is the
+promotion/release branch and is updated only after explicit owner approval.
 
 ```bash
 git switch rebuild/product-foundation
