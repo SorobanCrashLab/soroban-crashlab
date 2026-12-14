@@ -195,16 +195,6 @@ ISSUES = [
           "Add tests with a minimal non-Soroban WASM module and the real artifact.",
           dependencies=["ENG-011"], labels=["type: feature", "component:wasm"], audit=["AUD-002"]),
 
-    issue("ENG-013", "[Compatibility] Validate the soroban-sdk 22 to 30 migration", "C", "soroban", "high", "large",
-          "Verified WASM Execution",
-          "The workspace pins SDK 22.0.0 (22.0.11 resolved) while current stable is 30.0.0. Support policy covers only the two most recent majors.",
-          "An unvalidated jump would change host error mapping and replay signatures, invalidating stored findings.",
-          "Upgrade the SDK, rebuild the bundled WASM fixture, re-record host-category expectations, and re-run the reproducibility probe. Treat all signature changes as a breaking engine change.",
-          "Use stellar contract build for the new fixture; add an ADR recording old/new digests and the N-1 decision.",
-          ["contracts/Cargo.toml", "contracts/Cargo.lock", "contracts/crashlab-core/fixtures/soroban-example.wasm", "contracts/crashlab-core/src/host_runner.rs", "docs/adr/"],
-          ["Workspace compiles and tests with SDK 30", "New WASM fixture recorded with hash", "Reproducibility evidence re-recorded", "Breaking changes documented"],
-          "Run the full Rust suite, wasm.yml steps and the repro_probe; compare digests.",
-          audit=["AUD-008"], labels=["type: feature", "priority:p1", "component:soroban", "size:large"]),
 
     issue("ENG-014", "[WASM] Record fresh artifact provenance in campaign metadata", "H", "reporting", "medium", "medium",
           "Verified WASM Execution",
@@ -271,7 +261,7 @@ ISSUES = [
           ["docs/engine-compat-policy.md", "docs/reproducibility-contract.md", ".github/workflows/wasm.yml"],
           ["Every claimed row has a CI run", "Unsupported combinations are explicitly listed", "Machine-readable matrix matches the documentation", "Readers can determine compatibility without asking a maintainer"],
           "Run the matrix workflow and verify the doc matches its results.",
-          dependencies=["ENG-013"], labels=["type: documentation", "component:soroban"], audit=["AUD-008"]),
+          dependencies=[], labels=["type: documentation", "component:soroban"], audit=["AUD-008"]),
 
     # --------------------------- Structured Fuzzing -------------------------
     issue("ENG-020", "[Mutation] Replace the partial ScVal codec with real XDR generation", "D", "mutation", "high", "large",

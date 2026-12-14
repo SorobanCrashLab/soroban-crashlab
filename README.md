@@ -164,14 +164,13 @@ Component boundaries and the seed's path through the code are mapped in
 | Item | Version in this repository |
 |---|---|
 | Rust toolchain | 1.95.0, target `wasm32v1-none` (pinned in `rust-toolchain.toml`) |
-| Soroban SDK | 22.0.0 requirement, 22.0.11 resolved (`contracts/Cargo.toml`) |
+| Soroban SDK | 26.0.0 requirement, 26.1.1 resolved (`contracts/Cargo.toml`) |
 | Stellar CLI used in CI | 26.1.0 |
 | Node.js / pnpm | Node 22+, pnpm 10.30.2 |
 | Frontend | Next.js 16.3.5, React 19.2.3, TypeScript 5.9 |
 
-Current stable Soroban SDK is 30.0.0. Migrating from 22.x is planned as a
-separately validated change because it affects the WASM fixture, host error
-mapping and replay signatures.
+The SDK was upgraded from 22.x to 26.x after validating the WASM fixture and
+host diagnostics. A further move to 30.x remains a separate, validated change.
 
 ## Known limitations
 

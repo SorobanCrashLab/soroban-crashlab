@@ -381,7 +381,7 @@ CVSS. IDs are stable and referenced by the backlog.
 
 ## 5. Dependency and compatibility status
 
-- `soroban-sdk` 22.0.0 required / 22.0.11 resolved. Current stable is 30.0.0.
+- `soroban-sdk` 22.0.0 was required at audit time (22.0.11 resolved). It has since been upgraded to 26.x on the development branch; current stable is 30.0.0.
   Official support policy: the two most recent majors receive security fixes.
 - Current SDK requires Rust 1.91.0 in its own workspace and builds only for
   `wasm32v1-none` via `stellar contract build`; stellar-cli major must be ≥ SDK major.

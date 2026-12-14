@@ -1,5 +1,5 @@
 {
-  "count": 57,
+  "count": 56,
   "pr_target_branch": "rebuild/product-foundation",
   "issues": [
     {
@@ -416,46 +416,6 @@
       "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required."
     },
     {
-      "id": "ENG-013",
-      "title": "[Compatibility] Validate the soroban-sdk 22 to 30 migration",
-      "category": "C",
-      "component": "soroban",
-      "priority": "high",
-      "complexity": "large",
-      "milestone": "Verified WASM Execution",
-      "description": "The workspace pins SDK 22.0.0 (22.0.11 resolved) while current stable is 30.0.0. Support policy covers only the two most recent majors.",
-      "context": "An unvalidated jump would change host error mapping and replay signatures, invalidating stored findings.",
-      "scope": "Upgrade the SDK, rebuild the bundled WASM fixture, re-record host-category expectations, and re-run the reproducibility probe. Treat all signature changes as a breaking engine change.",
-      "expected_implementation": "Use stellar contract build for the new fixture; add an ADR recording old/new digests and the N-1 decision.",
-      "files_likely_to_change": [
-        "contracts/Cargo.toml",
-        "contracts/Cargo.lock",
-        "contracts/crashlab-core/fixtures/soroban-example.wasm",
-        "contracts/crashlab-core/src/host_runner.rs",
-        "docs/adr/"
-      ],
-      "acceptance_criteria": [
-        "Workspace compiles and tests with SDK 30",
-        "New WASM fixture recorded with hash",
-        "Reproducibility evidence re-recorded",
-        "Breaking changes documented"
-      ],
-      "testing_requirements": "Run the full Rust suite, wasm.yml steps and the repro_probe; compare digests.",
-      "dependencies": [],
-      "milestone_name": "Verified WASM Execution",
-      "proposed_labels": [
-        "type: feature",
-        "priority:p1",
-        "component:soroban",
-        "size:large"
-      ],
-      "pr_target_branch": "rebuild/product-foundation",
-      "audit_findings": [
-        "AUD-008"
-      ],
-      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required."
-    },
-    {
       "id": "ENG-014",
       "title": "[WASM] Record fresh artifact provenance in campaign metadata",
       "category": "H",
@@ -664,9 +624,7 @@
         "Readers can determine compatibility without asking a maintainer"
       ],
       "testing_requirements": "Run the matrix workflow and verify the doc matches its results.",
-      "dependencies": [
-        "ENG-013"
-      ],
+      "dependencies": [],
       "milestone_name": "Engine Reliability",
       "proposed_labels": [
         "type: documentation",

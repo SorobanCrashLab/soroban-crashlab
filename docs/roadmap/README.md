@@ -8,7 +8,7 @@ edit them by hand.
 ## Scope
 
 This backlog was derived from `docs/audits/initial-repository-audit.md` and the
-verified state of the code. It contains 57 substantial engineering issues, not a
+verified state of the code. It contains 56 substantial engineering issues, not a
 padded target of 400. Tasks that are already completed on
 `rebuild/product-foundation` are deliberately absent. The MIT licence work
 (ENG-001) was completed after owner approval; its published issue #2400 was

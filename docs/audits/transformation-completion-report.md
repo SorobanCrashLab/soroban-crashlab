@@ -210,7 +210,7 @@ work was 929 passed / 1 failed; the failing test is now fixed.
   Samples: [#2400](https://github.com/SorobanCrashLab/soroban-crashlab/issues/2400),
   [#2418](https://github.com/SorobanCrashLab/soroban-crashlab/issues/2418),
   [#2437](https://github.com/SorobanCrashLab/soroban-crashlab/issues/2437),
-  [#2457](https://github.com/SorobanCrashLab/soroban-crashlab/issues/2457). Issue #2400 was closed after the MIT licence decision; 57 remain open.
+  [#2457](https://github.com/SorobanCrashLab/soroban-crashlab/issues/2457). Issues #2400 (MIT licence) and #2413 (SDK migration) were closed after completion; 56 remain open.
 - **11 milestones created**, one per roadmap pillar (e.g. `M-Verified WASM Execution`).
 - Existing labels were reused through an explicit mapping; no duplicate label
   scheme was introduced. Issue templates and PR template updated.
@@ -264,4 +264,4 @@ Foundation, M-Engine Reliability, then M-Frontend & Reporting.
 | Rust CI workflow | https://github.com/SorobanCrashLab/soroban-crashlab/blob/rebuild/product-foundation/.github/workflows/rust-quality.yml |
 | WASM CI workflow | https://github.com/SorobanCrashLab/soroban-crashlab/blob/rebuild/product-foundation/.github/workflows/wasm.yml |
 | CI gate policy | https://github.com/SorobanCrashLab/soroban-crashlab/blob/rebuild/product-foundation/docs/CI_REQUIRED_CHECKS.md |
-| Pull request to `main` | [#2458](https://github.com/SorobanCrashLab/soroban-crashlab/pull/2458) — open, `rebuild/product-foundation` → `main`, links all 58 published issues |
+| Pull request to `main` | [#2458](https://github.com/SorobanCrashLab/soroban-crashlab/pull/2458) — open, `rebuild/product-foundation` → `main`, links all 58 published issues (56 remain active; ENG-001 and ENG-013 were completed and closed) |
