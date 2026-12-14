@@ -1,6 +1,6 @@
 name: Feature request
 description: Request a new feature or improvement to an existing capability.
-labels: ["type:docs", "priority:p1", "area:docs"]
+labels: ["type: feature", "priority:p2"]
 body:
   - type: markdown
     attributes:

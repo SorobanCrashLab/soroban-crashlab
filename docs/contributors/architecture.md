@@ -183,7 +183,7 @@ hides a control with a linked explanation, and
 redirects unauthorized deep links to the
 [`/403`](../../apps/web/src/app/403/page.tsx) recovery page. This mirror is
 advisory only — the server remains the enforcer. See
-[ADR-0012](../adr/0012-capability-driven-ui-gating.md).
+[ADR-0014](../adr/0014-capability-driven-ui-gating.md).
 Live updates for a run stream over
 [`api/runs/[id]/stream`](../../apps/web/src/app/api/runs/[id]/stream) via
 [`run-stream.ts`](../../apps/web/src/lib/run-stream.ts). With no backend

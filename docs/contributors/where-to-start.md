@@ -92,9 +92,10 @@ new issues; this batch still carries them, and they mean what is written above.
 ## Contribution workflow recap
 
 1. **Claim** the issue with a comment; wait for assignment (Wave timers apply).
-2. **Branch** from `main`: `issue/<number>-<slug>` per
-   [CONTRIBUTING.md](../../CONTRIBUTING.md#branch-naming) (the issues' shorthand
-   "Branch `issue-<n>`" means the same thing).
+2. **Branch** from `rebuild/product-foundation`: `issue/<number>-<slug>` per
+   [CONTRIBUTING.md](../../CONTRIBUTING.md#branching-and-pull-requests) (the
+   issues' shorthand "Branch `issue-<n>`" means the same thing). PRs target the
+   development branch, not `main`.
 3. **PR title** is a conventional commit — the issue's "Conventional subject"
    line is the title to use. [`semantic-pr.yml`](../../.github/workflows/semantic-pr.yml)
    rejects anything else (lowercase subject, no trailing period).

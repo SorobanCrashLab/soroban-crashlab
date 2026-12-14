@@ -208,7 +208,7 @@ pnpm --dir apps/web run lint
 pnpm --dir apps/web run build
 ```
 
-- Fix: if `npm ci` still fails, paste the full install error into your issue or PR instead of only the final `next` or `eslint` message.
+- Fix: if `pnpm install --frozen-lockfile` still fails, paste the full install error into your issue or PR instead of only the final `next` or `eslint` message.
 
 ### `cargo test --all-targets` fails before compilation starts
 
@@ -300,13 +300,35 @@ cargo -V
 
 Also paste the exact failing command and the first relevant error block.
 
-## Branch naming
+## Branching and pull requests
 
-Create branches from `main` using the convention `issue/<number>-<kebab-case-description>`.
+`main` is protected and stable. During this transformation the integration
+branch is `rebuild/product-foundation`. Branch from it and target it with every
+PR; do not target `main` unless the owner explicitly approves a promotion.
 
 ```bash
-git checkout -b issue/137-contributing-md
+git switch rebuild/product-foundation
+git pull origin rebuild/product-foundation
+git switch -b feat/short-description     # or issue/<number>-<kebab-case-description>
 ```
+
+Every PR must reference an issue, include tests for the behaviour it changes,
+update documentation when behaviour changes, and pass the required checks listed
+in [`docs/CI_REQUIRED_CHECKS.md`](docs/CI_REQUIRED_CHECKS.md). A PR is not merged
+merely because it compiles.
+
+Real contract execution requires the `host-runner` feature and a compiled WASM
+artifact:
+
+```bash
+bash scripts/contracts/build-soroban-example.sh
+cd contracts
+export CRASHLAB_CONTRACT_WASM="$PWD/target/wasm32v1-none/release/soroban_example.wasm"
+cargo test -p crashlab-core --features host-runner
+```
+
+The default runner is `mock` and does not execute contracts; do not use its
+output as evidence about a contract.
 
 ## Pull Request process
 
