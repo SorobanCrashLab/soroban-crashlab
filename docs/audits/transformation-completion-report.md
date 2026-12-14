@@ -4,7 +4,7 @@
 **Branch:** `rebuild/product-foundation`
 **Base:** `main` at `2d724ff5` (unchanged locally and remotely)
 **Scope:** discovery, foundation, real WASM execution, CI, documentation, backlog and publication
-**Status:** transformation delivered on the development branch; no merge to `main`
+**Status:** transformation delivered on the development branch; PR #2458 to `main` opened after owner approval, not merged
 
 ---
 
@@ -49,7 +49,7 @@ Headline findings:
 - **AUD-013 (critical frontend):** 171 TypeScript errors; no engine-to-web data
   path; dashboard served deterministic fixtures with mock state visible only in
   settings.
-- **AUD-016/017/018/019:** missing LICENSE and Code of Conduct, duplicate ADR
+- **AUD-016/017/018/019:** missing LICENSE (resolved with MIT) and Code of Conduct, duplicate ADR
   0012 numbering, conflicting branch policy, and three conflicting local backlog
   catalogues.
 - **AUD-020:** a flaky test asserted exact equality on a wall-clock-derived float.
@@ -204,7 +204,7 @@ work was 929 passed / 1 failed; the failing test is now fixed.
 
 - Development branch created from untouched `main` and pushed:
   `rebuild/product-foundation`.
-- No PR to `main` was created or merged, as required.
+- PR [#2458](https://github.com/SorobanCrashLab/soroban-crashlab/pull/2458) was opened from `rebuild/product-foundation` to `main` after owner approval. It has not been merged.
 - **58 issues published**, verified on GitHub with a deduplicated ledger at
   `docs/roadmap/publication-ledger.json`. Issue numbers run from #2400 to #2457.
   Samples: [#2400](https://github.com/SorobanCrashLab/soroban-crashlab/issues/2400),
@@ -264,4 +264,4 @@ Foundation, M-Engine Reliability, then M-Frontend & Reporting.
 | Rust CI workflow | https://github.com/SorobanCrashLab/soroban-crashlab/blob/rebuild/product-foundation/.github/workflows/rust-quality.yml |
 | WASM CI workflow | https://github.com/SorobanCrashLab/soroban-crashlab/blob/rebuild/product-foundation/.github/workflows/wasm.yml |
 | CI gate policy | https://github.com/SorobanCrashLab/soroban-crashlab/blob/rebuild/product-foundation/docs/CI_REQUIRED_CHECKS.md |
-| Pull request to `main` | None created — requires explicit owner approval |
+| Pull request to `main` | [#2458](https://github.com/SorobanCrashLab/soroban-crashlab/pull/2458) — open, `rebuild/product-foundation` → `main`, links all 58 published issues |
