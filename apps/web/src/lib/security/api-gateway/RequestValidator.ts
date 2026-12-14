@@ -221,7 +221,7 @@ export class RequestValidator {
 
       // Validate params (path parameters)
       if (rule.params) {
-        const pathParams = this.extractPathParams(pattern, pathname);
+        const pathParams = this.extractPathParams(pathname, pathname);
         const result = rule.params.safeParse(pathParams);
         if (!result.success) {
           allErrors.push(...this.formatZodErrors(result.error, 'params'));
@@ -391,11 +391,11 @@ export class RequestValidator {
    * Format Zod errors into ValidationError array
    */
   private formatZodErrors(error: ZodError, prefix: string): ValidationError[] {
-    return error.errors.map(err => ({
+    return error.issues.map(err => ({
       field: `${prefix}.${err.path.join('.')}`,
       message: err.message,
       code: err.code.toUpperCase(),
-      received: err.received,
+      received: (err as { received?: unknown }).received,
     }));
   }
 

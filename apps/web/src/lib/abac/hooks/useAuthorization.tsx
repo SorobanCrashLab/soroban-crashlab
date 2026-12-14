@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useState, useContext, createContext } from 'react';
 import type { Action, PrincipalAttributes, Resource, ContextAttributes } from '../attributes';
 import type { PolicyDecision } from '../PolicyEngine';
-import { getPolicyCache } from '../PolicyCache';
+import { getPolicyCache as _getPolicyCache } from '../PolicyCache';
 import { logger } from '@/lib/logger';
 
 // ─── Authorization Context ───────────────────────────────────────────────────
@@ -266,7 +266,7 @@ export function useABACCan(role: string | null | undefined, code: string): boole
   const { checkPermission, principal } = useAuthorization();
 
   const [result, setResult] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!role || !principal) {

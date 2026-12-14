@@ -24,7 +24,7 @@ export interface TieredLimitDecision {
 
 export interface TieredLimiterConfig {
   /** Custom policies (uses defaults if not provided) */
-  policies?: RateLimitPolicy;
+  policies?: Record<string, RateLimitPolicy>;
   /** Enable debug logging */
   debug?: boolean;
   /** Custom identity resolver */
@@ -61,7 +61,10 @@ export class TieredLimiter {
   private config: Required<TieredLimiterConfig>;
 
   constructor(config: TieredLimiterConfig = {}) {
-    this.engine = new RateLimitEngine({ rateLimit: config.policies ?? DEFAULT_GATEWAY_POLICIES.rateLimit });
+    this.engine = new RateLimitEngine({
+      ...DEFAULT_GATEWAY_POLICIES,
+      rateLimit: config.policies ?? DEFAULT_GATEWAY_POLICIES.rateLimit,
+    });
     this.config = {
       policies: config.policies ?? DEFAULT_GATEWAY_POLICIES.rateLimit,
       debug: config.debug ?? false,

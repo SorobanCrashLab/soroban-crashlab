@@ -11,7 +11,7 @@
  * - GitOps synchronization support
  */
 
-import { selectRecordDriver, readPositiveIntegerEnv } from '@/lib/storage/record-driver';
+import { selectRecordDriver, readPositiveIntegerEnv as _readPositiveIntegerEnv } from '@/lib/storage/record-driver';
 import { logger } from '@/lib/logger';
 
 // Policy Types

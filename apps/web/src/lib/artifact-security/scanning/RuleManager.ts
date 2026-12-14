@@ -5,8 +5,8 @@
  * Handles rule updates, validation, and compilation.
  */
 
-import { writeFile, readFile, mkdir, readdir, rm, copyFile, stat } from 'node:fs/promises';
-import { join, dirname, basename, extname } from 'node:path';
+import { writeFile, readFile, mkdir, readdir, rm, copyFile as _copyFile, stat as _stat } from 'node:fs/promises';
+import { join, dirname, basename, extname as _extname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { YARAEngine } from './YARAEngine.js';
 import { YARARule, YARACompiledRules } from './YARAEngine.js';
@@ -133,7 +133,7 @@ export class RuleManager {
   /**
    * Parse YARA content
    */
-  private parseYARAContent(content: string, sourceFile: string): YARARule[] {
+  private parseYARAContent(content: string, _sourceFile: string): YARARule[] {
     const rules: YARARule[] = [];
     const lines = content.split('\n');
     
@@ -177,6 +177,7 @@ export class RuleManager {
       }
       else if (!inStrings && !inCondition && currentRule && trimmed.includes('=')) {
         const [key, ...valueParts] = trimmed.split('=');
+        currentRule.meta = currentRule.meta ?? {};
         currentRule.meta[key.trim()] = valueParts.join('=').trim().replace(/^"|"$/g, '');
       }
       else if (inStrings && currentRule && trimmed.startsWith('$')) {
@@ -409,7 +410,7 @@ export class RuleManager {
    * Validate rule syntax
    */
   async validateRuleSyntax(content: string): Promise<{ valid: boolean; errors: string[] }> {
-    const errors: string[] = [];
+    const _errors: string[] = [];
     
     // Write to temp file
     const tempFile = join(tmpdir(), `yara-validate-${Date.now()}.yar`);

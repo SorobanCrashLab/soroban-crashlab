@@ -7,7 +7,7 @@
  * - Cryptographic commitments
  */
 
-import { logger } from '@/lib/logger';
+import { logger as _logger } from '@/lib/logger';
 
 // ─── Hash Functions ───────────────────────────────────────────────────────────
 
@@ -282,7 +282,7 @@ export class MerkleTree {
     }
 
     const leftIndex = node.left?.index ?? -1;
-    const rightIndex = node.right?.index ?? -1;
+    const _rightIndex = node.right?.index ?? -1;
 
     if (leafIndex < (leftIndex ?? 0)) {
       if (node.right) proof.push(node.right);
@@ -337,7 +337,7 @@ export class TamperEvidenceManager {
    */
   commit(data: string, id?: string): string {
     // Create content hash
-    const contentHash = HashFunction.sha256(data);
+    const _contentHash = HashFunction.sha256(data);
 
     // Add to hash chain
     const chainEntry = this.hashChainInstance.add(data, id);

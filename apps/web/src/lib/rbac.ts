@@ -73,6 +73,8 @@ export interface RbacPrincipal {
   identityValue: string;
   /** Stable, secret-free string written to the audit log. */
   subject: string;
+  /** Tenant scope, when the principal was resolved inside a tenant. */
+  tenantId?: string;
   /** False when no usable credential was presented. */
   authenticated: boolean;
 }

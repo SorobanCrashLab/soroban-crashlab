@@ -76,7 +76,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (action === 'load-feed') {
       // Load a threat intelligence feed
       const body = await request.json();
-      const { name, url, intervalMs } = body;
+      const { name, url, _intervalMs } = body;
       
       if (!name || !url) {
         return NextResponse.json(

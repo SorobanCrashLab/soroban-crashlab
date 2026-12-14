@@ -9,6 +9,8 @@ import { createHash, randomBytes } from 'node:crypto';
  *  2. Double-submit token flow for routes where header checks are insufficient.
  */
 
+export type CsrfAuthClass = 'bearer-token' | 'browser-session' | 'public';
+
 export interface CsrfOptions {
   /** How the route is authenticated. */
   authClass?: CsrfAuthClass;

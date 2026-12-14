@@ -32,7 +32,7 @@ export const WebhookCreateSchema = z.object({
   secret: z.string().optional(),
   maxRetries: z.number().int().nonnegative().optional(),
   timeoutMs: z.number().int().positive().optional(),
-  headers: z.record(z.string()).optional(),
+  headers: z.record(z.string(), z.string()).optional(),
 }).strip();
 
 export const WebhookUpdateSchema = z.object({
@@ -42,5 +42,5 @@ export const WebhookUpdateSchema = z.object({
   secret: z.string().nullable().optional(),
   maxRetries: z.number().int().nonnegative().optional(),
   timeoutMs: z.number().int().positive().optional(),
-  headers: z.record(z.string()).nullable().optional(),
+  headers: z.record(z.string(), z.string()).nullable().optional(),
 }).strip();

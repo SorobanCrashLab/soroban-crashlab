@@ -208,7 +208,7 @@ export function useQuarantine(
     try {
       const buffer = await quarantineManager.getArtifactBuffer(entryId);
       if (!buffer) return null;
-      return new Blob([buffer]);
+      return new Blob([new Uint8Array(buffer)]);
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Failed to download'));
       throw err;

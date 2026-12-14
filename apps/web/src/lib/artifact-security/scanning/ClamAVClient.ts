@@ -6,7 +6,7 @@
  */
 
 import { createConnection, Socket } from 'node:net';
-import { readFile } from 'node:fs/promises';
+import { readFile as _readFile } from 'node:fs/promises';
 import { ScanResult, ScanVerdict, ScanMatch, ScannerConfig, DEFAULT_SCANNER_CONFIG } from './ScanResult.js';
 
 export interface ClamAVResponse {
@@ -39,23 +39,23 @@ export class ClamAVClient {
 
       this.socket.setTimeout(this.config.timeoutMs);
 
-      this.socket.on('connect', () => {
+      this.socket!.on('connect', () => {
         this.connected = true;
         resolve();
       });
 
-      this.socket.on('error', (error) => {
+      this.socket!.on('error', (error) => {
         this.connected = false;
         reject(new Error(`ClamAV connection failed: ${error.message}`));
       });
 
-      this.socket.on('timeout', () => {
+      this.socket!.on('timeout', () => {
         this.connected = false;
         this.socket?.destroy();
         reject(new Error('ClamAV connection timeout'));
       });
 
-      this.socket.on('close', () => {
+      this.socket!.on('close', () => {
         this.connected = false;
       });
     });
@@ -165,11 +165,11 @@ export class ClamAVClient {
         }
       };
 
-      this.socket.on('data', onData);
+      this.socket!.on('data', onData);
 
       // Send INSTREAM command
       // Format: "INSTREAM\n" followed by chunks of [length][data] and ending with [0]
-      this.socket.write('zINSTREAM\0'); // z = compressed, INSTREAM command
+      this.socket!.write('zINSTREAM\0'); // z = compressed, INSTREAM command
       
       // Send data in chunks (max 1024 bytes per chunk for ClamAV)
       const chunkSize = 1024;
@@ -177,13 +177,13 @@ export class ClamAVClient {
         const chunk = buffer.subarray(i, Math.min(i + chunkSize, buffer.length));
         const length = Buffer.alloc(4);
         length.writeUInt32BE(chunk.length, 0);
-        this.socket.write(Buffer.concat([length, chunk]));
+        this.socket!.write(Buffer.concat([length, chunk]));
       }
       
       // Send terminating zero-length chunk
       const zeroLength = Buffer.alloc(4);
       zeroLength.writeUInt32BE(0, 0);
-      this.socket.write(zeroLength);
+      this.socket!.write(zeroLength);
     });
   }
 
@@ -221,8 +221,8 @@ export class ClamAVClient {
         }
       };
 
-      this.socket.on('data', onData);
-      this.socket.write(`SCAN ${filePath}\n`);
+      this.socket!.on('data', onData);
+      this.socket!.write(`SCAN ${filePath}\n`);
     });
   }
 

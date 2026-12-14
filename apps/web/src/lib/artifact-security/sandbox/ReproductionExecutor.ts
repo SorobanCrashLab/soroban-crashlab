@@ -5,12 +5,15 @@
  * Handles artifact mounting, execution, result collection, and attestation.
  */
 
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+
 import { SandboxManager } from './SandboxManager.js';
-import { SandboxProfileConfig, DEFAULT_REPRODUCTION_PROFILE } from './SandboxProfile.js';
+import { SandboxProfileConfig as _SandboxProfileConfig, DEFAULT_REPRODUCTION_PROFILE as _DEFAULT_REPRODUCTION_PROFILE } from './SandboxProfile.js';
 import { SandboxAttestation, ExecutionRequest, ExecutionResult } from './SandboxManager.js';
 import { ReproducerPackage, ReproducerVerifier } from '../verification/ReproducerVerifier.js';
 import { MalwareScanner } from '../scanning/MalwareScanner.js';
-import { QuarantineManager, QuarantineReason } from '../quarantine/QuarantineManager.js';
+import { QuarantineManager, QuarantineReason as _QuarantineReason } from '../quarantine/QuarantineManager.js';
 
 export interface ReproductionConfig {
   sandboxManager: SandboxManager;
@@ -168,7 +171,7 @@ export class ReproductionExecutor {
    */
   private async scanAndQuarantineArtifacts(
     artifacts: ArtifactInput[],
-    executionId: string
+    _executionId: string
   ): Promise<QuarantineInfo> {
     for (const artifact of artifacts) {
       const { results, decision } = await this.config.malwareScanner.scanBuffer(
@@ -214,7 +217,7 @@ export class ReproductionExecutor {
     executionId: string,
     request: ReproductionRequest
   ): Promise<ExecutionContext> {
-    const tempDir = await import('node:fs/promises').then(fs => fs.mkdtemp(join(import('node:os').tmpdir(), `crashlab-${executionId}-`)));
+    const tempDir = await import('node:fs/promises').then(fs => fs.mkdtemp(join(tmpdir(), `crashlab-${executionId}-`)));
     const mountPaths = new Map<string, string>();
 
     // Write artifact files to temp directory
@@ -296,7 +299,7 @@ export class ReproductionExecutor {
    */
   private async collectArtifacts(
     context: ExecutionContext,
-    request: ReproductionRequest
+    _request: ReproductionRequest
   ): Promise<ProducedArtifact[]> {
     const outputDir = join(context.tempDir, 'output');
     const artifacts: ProducedArtifact[] = [];

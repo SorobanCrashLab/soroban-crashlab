@@ -172,11 +172,11 @@ export async function analyzeRunDiff(
 export async function analyzeEntropyAndSecurity(
   payload: string | Uint8Array,
   options?: AnalysisInvokeOptions,
-): Promise<AnalysisResponseEnvelope<'scan_entropy'>> {
+): Promise<AnalysisResponseEnvelope<AnalysisOperation>> {
   return runAnalysisTask(
     {
       operation: 'scan_entropy',
-      payload,
+      payload: typeof payload === 'string' ? payload : new Uint8Array(payload),
     },
     options,
   );

@@ -17,7 +17,7 @@ export interface AggregatedSpan {
 export function aggregateProfile(samples: Array<{ spanId: string }>): AggregatedSpan[] {
   const byId = new Map<string, AggregatedSpan>();
   for (const s of samples) {
-    const span = byId.get(s.spanId) ?? { id: s.spanId, durationMs: 0 };
+    const span: AggregatedSpan = byId.get(s.spanId) ?? ({ id: s.spanId, durationMs: 0 } as AggregatedSpan);
     byId.set(s.spanId, span);
   }
   return [...byId.values()];

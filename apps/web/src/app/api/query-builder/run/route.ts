@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 const bodySchema = z
   .object({
     query: z.unknown(),
-    params: z.record(z.union([z.string().max(500), z.number(), z.boolean(), z.null()])).optional(),
+    params: z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean(), z.null()])).optional(),
     mode: z.enum(['run', 'explain']).default('run'),
   })
   .strict();

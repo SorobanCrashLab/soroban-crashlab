@@ -35,10 +35,18 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   
   const decision = await tieredLimiter.check(request);
 
-  // Build response with rate limit headers
-  const response = decision.allowed 
-    ? NextResponse.next() 
-    : tieredLimiter.build429Response(decision);
+  // Build response with rate limit headers. The limiter returns a standard
+  // Response for 429s; wrap it so callers always get a NextResponse.
+  let response: NextResponse;
+  if (decision.allowed) {
+    response = NextResponse.next();
+  } else {
+    const denied = tieredLimiter.build429Response(decision);
+    response = NextResponse.json(await denied.json(), {
+      status: denied.status,
+      headers: denied.headers,
+    });
+  }
 
   // Apply rate limit headers to the response
   const headers = tieredLimiter.buildHeaders(decision);

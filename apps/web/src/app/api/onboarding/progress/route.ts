@@ -21,7 +21,7 @@ export async function GET() {
     }
     
     return NextResponse.json({ progress });
-  } catch (error) {
+  } catch (_error) {
     return NextResponse.json(
       { error: 'Failed to load progress' },
       { status: 500 }
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
 
     const progress = onboardingProgressStore.load(MOCK_USER_ID, MOCK_WORKSPACE_ID);
     return NextResponse.json({ progress });
-  } catch (error) {
+  } catch (_error) {
     return NextResponse.json(
       { error: 'Failed to update progress' },
       { status: 500 }

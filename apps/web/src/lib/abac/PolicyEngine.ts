@@ -155,7 +155,7 @@ export class CedarPolicyEngine {
     }
 
     // Get active policy version
-    const activeVersion = await getActivePolicyVersion();
+    const _activeVersion = await getActivePolicyVersion();
 
     // Build evaluation context
     const evalContext = this.buildEvalContext(principal, resource, context);
@@ -297,7 +297,7 @@ export class CedarPolicyEngine {
 
     const principal = context.principal as Record<string, unknown>;
     const resource = context.resource as Record<string, unknown>;
-    const requestContext = context.context as Record<string, unknown>;
+    const _requestContext = context.context as Record<string, unknown>;
 
     // Check for admin bypass
     if (principal.role === 'admin') {
@@ -411,7 +411,7 @@ export class OpaPolicyEngine {
     action: Action,
     resource: Resource,
     context: ContextAttributes,
-    options: PolicyEvalOptions = {},
+    _options: PolicyEvalOptions = {},
   ): Promise<PolicyDecision> {
     // Implementation would use OPA WASM for evaluation
     return {

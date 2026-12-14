@@ -5,7 +5,7 @@
 import type { Resource, RunAttributes, ContextAttributes, Action } from '../attributes';
 import { getResourceResolver } from './ResourceResolver';
 import { PolicyEvaluator } from '../PolicyEngine';
-import { logger } from '@/lib/logger';
+import { logger as _logger } from '@/lib/logger';
 
 /**
  * Run resource adapter.
@@ -67,7 +67,7 @@ export class RunResource {
    */
   async listAccessibleRuns(
     principalId: string,
-    action: Action = 'view',
+    _action: Action = 'view',
     campaignId?: string,
   ): Promise<Resource[]> {
     // In production, this would query with ABAC filters

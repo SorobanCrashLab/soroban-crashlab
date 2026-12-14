@@ -6,9 +6,9 @@
  */
 
 import { spawn, SpawnOptions } from 'node:child_process';
-import { writeFile, readFile, mkdir, rm, mkdtemp } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
+import { writeFile, readFile as _readFile, mkdir, rm, mkdtemp } from 'node:fs/promises';
+import { join, dirname as _dirname } from 'node:path';
+import { tmpdir as _tmpdir } from 'node:os';
 import { v4 as uuidv4 } from 'uuid';
 
 export interface RunscConfig {
@@ -265,7 +265,7 @@ export class GVisorIntegration {
     options: RunOptions = {}
   ): Promise<RunResult> {
     const runId = uuidv4();
-    const config = this.buildRunConfig(options);
+    const _config = this.buildRunConfig(options);
 
     const runscArgs = [
       'run',

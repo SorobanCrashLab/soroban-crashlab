@@ -426,7 +426,7 @@ describe("buildDailyRateSeries", () => {
     ]);
   });
 
-  it("leaves calendar gaps as gaps (2026-02-03 is absent, not zero)", () => {
+  it("leaves calendar _gaps (2026-02-03 is absent, not zero)", () => {
     expect(buildDailyRateSeries(chartData).map((p) => p.date)).not.toContain(
       "2026-02-03",
     );

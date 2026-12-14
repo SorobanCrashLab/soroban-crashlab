@@ -6,14 +6,14 @@
  */
 
 import { spawn, ChildProcess, SpawnOptions } from 'node:child_process';
-import { writeFile, readFile, mkdir, rm, mkdtemp } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { writeFile, readFile, mkdir, rm as _rm, mkdtemp as _mkdtemp } from 'node:fs/promises';
+import { join, dirname as _dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { v4 as uuidv4 } from 'uuid';
 import {
   SandboxProfileConfig,
   SandboxRuntime,
-  ResourceLimits,
+  ResourceLimits as _ResourceLimits,
   DEFAULT_REPRODUCTION_PROFILE,
   profileToGVisorConfig,
   profileToKataConfig,
@@ -497,9 +497,9 @@ export class SandboxManager {
    * Execute with Firecracker
    */
   private async executeFirecracker(
-    container: SandboxContainer,
-    request: ExecutionRequest,
-    executionId: string
+    _container: SandboxContainer,
+    _request: ExecutionRequest,
+    _executionId: string
   ): Promise<ExecutionResult> {
     // Firecracker execution would use firecracker/jailer directly
     throw new Error('Firecracker execution not implemented');
@@ -588,7 +588,7 @@ export class SandboxManager {
   /**
    * Get resource usage for a process
    */
-  private async getResourceUsage(pid: number): Promise<ResourceUsage> {
+  private async getResourceUsage(_pid: number): Promise<ResourceUsage> {
     // In a real implementation, this would read from /proc/pid/stat, cgroups, etc.
     // For now, return empty usage
     return this.emptyResourceUsage();
@@ -695,7 +695,7 @@ export class SandboxManager {
     }
     
     // Kill any remaining executions
-    for (const [id, child] of this.activeExecutions) {
+    for (const [_id, child] of this.activeExecutions) {
       child.kill('SIGKILL');
     }
     this.activeExecutions.clear();

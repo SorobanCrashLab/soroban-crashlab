@@ -10,7 +10,7 @@
  * timestamps or pass an absolute fallback.
  */
 
-const DEFAULT_TIMEZONE = 'UTC';
+const _DEFAULT_TIMEZONE = 'UTC';
 
 /**
  * Format bytes with locale-aware decimal separator and unit labels.

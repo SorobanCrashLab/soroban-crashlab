@@ -21,3 +21,5 @@ export * from './IntegrityBadge';
 export * from './DegradedStorageBanner';
 export * from './OfflineBanner';
 export * from './StaleBadge';
+
+export { TextField as Input } from './TextField';

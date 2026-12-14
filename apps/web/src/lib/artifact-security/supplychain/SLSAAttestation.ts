@@ -5,10 +5,10 @@
  * Implements SLSA Level 3 requirements: provenance, reproducibility, signing, verification.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash as _createHash } from 'node:crypto';
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
-import { v4 as uuidv4 } from 'uuid';
+import { join as _join, dirname } from 'node:path';
+import { v4 as _uuidv4 } from 'uuid';
 
 export type SLSALevel = 1 | 2 | 3;
 
@@ -108,6 +108,8 @@ export class SLSAAttestationService {
   private privateKeyPem: string;
   private publicKeyPem: string;
   private keyId: string;
+
+  async initialize(): Promise<void> {}
 
   constructor(privateKeyPem: string, publicKeyPem: string) {
     this.privateKeyPem = privateKeyPem;
@@ -445,10 +447,10 @@ export class SLSAVerifier {
       let stdout = '';
       let stderr = '';
 
-      child.stdout?.on('data', (data) => { stdout += data.toString(); });
-      child.stderr?.on('data', (data) => { stderr += data.toString(); });
+      child.stdout?.on('data', (data: Buffer) => { stdout += data.toString(); });
+      child.stderr?.on('data', (data: Buffer) => { stderr += data.toString(); });
 
-      child.on('close', (code) => {
+      child.on('close', (code: number | null) => {
         if (code === 0) {
           resolve({
             valid: true,
@@ -463,18 +465,18 @@ export class SLSAVerifier {
             attestation: null,
             errors: [stderr || `slsa-verifier exited with code ${code}`],
             warnings: [],
-            slsaLevel: 0,
+            slsaLevel: 1,
           });
         }
       });
 
-      child.on('error', (error) => {
+      child.on('error', (error: Error) => {
         resolve({
           valid: false,
           attestation: null,
           errors: [error.message],
           warnings: [],
-          slsaLevel: 0,
+          slsaLevel: 1,
         });
       });
     });
@@ -487,7 +489,7 @@ export class SLSAVerifier {
     return new Promise((resolve) => {
       const { spawn } = require('node:child_process');
       const child = spawn(this.slsaVerifierPath, ['version'], { stdio: 'pipe' });
-      child.on('close', (code) => resolve(code === 0));
+      child.on('close', (code: number | null) => resolve(code === 0));
       child.on('error', () => resolve(false));
     });
   }

@@ -162,12 +162,12 @@ export class ResourceResolver {
 
   private getFromCache(type: ResourceType, id: string): Resource | null {
     // Use a cache key from the policy cache
-    const key = `resource:${type}:${id}`;
+    const _key = `resource:${type}:${id}`;
     // This is a simplified cache - in production you'd want a proper cache per resource type
     return null;
   }
 
-  private setCache(type: ResourceType, id: string, resource: Resource): void {
+  private setCache(_type: ResourceType, _id: string, _resource: Resource): void {
     // Cache the resolved resource
   }
 
@@ -246,7 +246,7 @@ export class ResourceResolver {
    */
   private async mockResolveArtifact(id: string): Promise<ArtifactAttributes | null> {
     // Artifacts are linked to runs
-    const [runId, artifactId] = id.split('-');
+    const [runId, _artifactId] = id.split('-');
     const run = await this.resolveRun(runId + '-001');
 
     if (run) {
@@ -308,9 +308,9 @@ export class ResourceResolver {
    * Find resources by attribute.
    */
   async findByAttribute<T extends ResourceAttributes>(
-    type: ResourceType,
-    attribute: keyof T,
-    value: unknown,
+    _type: ResourceType,
+    _attribute: keyof T,
+    _value: unknown,
   ): Promise<Resource[]> {
     // This would query the storage backend
     // For now, return empty array

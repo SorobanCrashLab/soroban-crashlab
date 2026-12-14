@@ -10,7 +10,7 @@
 
 import { selectPolicyStore, type PolicyRecord } from './PolicyStore';
 import { validatePolicyString } from './PolicyValidator';
-import { PolicyTester, type PolicyTestCase } from './PolicyTester';
+import { PolicyTester as _PolicyTester, type PolicyTestCase as _PolicyTestCase } from './PolicyTester';
 import { logger } from '@/lib/logger';
 
 // ─── GitOps Configuration ───────────────────────────────────────────────────

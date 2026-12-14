@@ -27,7 +27,7 @@ export const dynamic = 'force-dynamic';
 
 function validationError(error: z.ZodError) {
   return NextResponse.json(
-    { error: { code: 'VALIDATION_FAILED', message: 'Invalid request body', details: error.errors } },
+    { error: { code: 'VALIDATION_FAILED', message: 'Invalid request body', details: error.issues } },
     { status: 400 },
   );
 }

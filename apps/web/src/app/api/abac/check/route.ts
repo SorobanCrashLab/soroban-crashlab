@@ -1,6 +1,7 @@
+import type { UserRole } from '@/lib/abac/attributes';
 import { NextRequest, NextResponse } from 'next/server';
 import { PolicyEvaluator } from '@/lib/abac/PolicyEngine';
-import type { ContextAttributes, PrincipalAttributes, Resource } from '@/lib/abac/attributes';
+import type { ContextAttributes, PrincipalAttributes, Resource as _Resource } from '@/lib/abac/attributes';
 import { logAuthorizationEvent } from '@/lib/abac/audit/AuditLogger';
 import { logger } from '@/lib/logger';
 
@@ -28,8 +29,8 @@ export async function POST(request: NextRequest) {
       evalPrincipal = {
         id: 'anonymous',
         identityType: 'anonymous',
-        subject: 'anonymous',
-        roles: ['guest'],
+        identityValue: 'anonymous',
+        role: 'guest' as UserRole,
         teams: [],
         groups: [],
         riskScore: 100,
@@ -52,12 +53,7 @@ export async function POST(request: NextRequest) {
 
     // Evaluate policy
     const evaluator = PolicyEvaluator.getInstance();
-    const decision = await evaluator.evaluate({
-      principal: evalPrincipal,
-      action,
-      resource,
-      context: evalContext,
-    });
+    const decision = await evaluator.evaluate(evalPrincipal, action, resource, evalContext);
 
     const latencyMs = Date.now() - startTime;
 
@@ -66,14 +62,13 @@ export async function POST(request: NextRequest) {
       principal: {
         id: evalPrincipal.id,
         identityType: evalPrincipal.identityType,
-        subject: evalPrincipal.subject,
+        subject: evalPrincipal.identityValue,
         authenticated: evalPrincipal.identityType !== 'anonymous',
       },
       action,
       resource: {
         type: resource.type,
         id: String((resource.attributes as Record<string, unknown>).id ?? 'unknown'),
-        attributes: resource.attributes,
       },
       decision: decision.permitted ? 'permit' : 'deny',
       reason: decision.reason,

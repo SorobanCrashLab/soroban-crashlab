@@ -3,8 +3,8 @@
 import { useState, useMemo } from 'react';
 import { Card, Input, Badge, Button } from '@/components';
 import { PageHeader } from '@/components/PageHeader';
-import { codePatterns, categories, type CategoryId } from '@/lib/pattern-catalog';
-import { ChartBarIcon, CogIcon, LightBulbIcon, Square2StackIcon, ShieldCheckIcon, LinkIcon, CodeBracketIcon, DatabaseIcon, GlobeIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import { codePatterns, categories, type CategoryId as _CategoryId } from '@/lib/pattern-catalog';
+import { ChartBarIcon, CogIcon, LightBulbIcon, Square2StackIcon, ShieldCheckIcon, LinkIcon, CodeBracketIcon, CircleStackIcon as _CircleStackIcon, GlobeAltIcon as _GlobeAltIcon, UserGroupIcon as _UserGroupIcon } from '@heroicons/react/24/outline';
 
 const iconMap: Record<string, React.ElementType> = {
   UI: ChartBarIcon,
@@ -41,14 +41,14 @@ export default function PatternCatalogPage() {
             <Button
               onClick={() => window.open('docs/contributors/generator-guide.md', '_blank')}
               className="btn-outline"
-              size="sm"
+             
             >
               Generator Guide
             </Button>
             <Button
               onClick={() => window.open('docs/contributors/cli-guide.md', '_blank')}
               className="btn-outline"
-              size="sm"
+             
             >
               CLI Guide
             </Button>
@@ -64,13 +64,8 @@ export default function PatternCatalogPage() {
               type="search"
               placeholder="Search patterns..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
               className="w-full"
-              prefix={
-                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.355-4.355m0 0A7.5 7.5 0 1116.65 16.65" />
-                </svg>
-              }
             />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -79,7 +74,7 @@ export default function PatternCatalogPage() {
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
                 className={`${selectedCategory === cat ? 'btn-primary' : 'btn-outline'}`}
-                size="sm"
+               
               >
                 {cat}
               </Button>
@@ -114,7 +109,7 @@ export default function PatternCatalogPage() {
             </div>
             <div className="flex flex-wrap gap-1 mb-4">
               {pattern.tags.map((tag) => (
-                <Badge key={tag} variant="outline" size="sm" className="text-xs">
+                <Badge key={tag} variant="info" className="text-xs">
                   {tag}
                 </Badge>
               ))}
@@ -140,7 +135,7 @@ export default function PatternCatalogPage() {
               setSelectedCategory('All');
             }}
             className="btn-outline mt-4"
-            size="sm"
+           
           >
             Clear filters
           </Button>

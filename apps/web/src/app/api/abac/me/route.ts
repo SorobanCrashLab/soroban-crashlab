@@ -1,3 +1,4 @@
+import type { UserRole } from '@/lib/abac/attributes';
 import { NextRequest, NextResponse } from 'next/server';
 import type { PrincipalAttributes } from '@/lib/abac/attributes';
 import { logger } from '@/lib/logger';
@@ -14,7 +15,8 @@ export async function GET(request: NextRequest) {
     const principal: PrincipalAttributes = {
       id: authHeader ? `user:${Buffer.from(authHeader.split(' ')[1] ?? '').toString('base64').substring(0, 8)}` : 'anonymous',
       identityType: authHeader ? 'github' : 'anonymous',
-      subject: authHeader ? 'authenticated-user' : 'anonymous',
+      role: 'analyst' as UserRole,
+      identityValue: authHeader ? 'authenticated-user' : 'anonymous',
       roles: authHeader ? ['analyst'] : ['guest'],
       teams: authHeader ? ['default'] : [],
       groups: [],

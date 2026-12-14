@@ -8,8 +8,8 @@
 import { createSign, createPrivateKey, createPublicKey, generateKeyPairSync, KeyObject } from 'node:crypto';
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
-import { SigningKey } from './VerificationPolicy.js';
+import { tmpdir as _tmpdir } from 'node:os';
+import { SigningKey as _SigningKey } from './VerificationPolicy.js';
 
 export interface SigningOptions {
   algorithm?: 'ed25519' | 'ecdsa-p256' | 'rsa-pss-sha256';
@@ -53,7 +53,10 @@ export class BundleSigner {
    * Generate a new Ed25519 key pair
    */
   static generateKeyPair(algorithm: 'ed25519' | 'ecdsa-p256' = 'ed25519'): KeyPair {
-    const { privateKey, publicKey } = generateKeyPairSync(algorithm);
+    const pair = algorithm === 'ecdsa-p256'
+      ? generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+      : generateKeyPairSync('ed25519');
+    const { privateKey, publicKey } = pair as { privateKey: KeyObject; publicKey: KeyObject };
     
     const privateKeyPem = privateKey.export({ format: 'pem', type: 'pkcs8' }).toString();
     const publicKeyPem = publicKey.export({ format: 'pem', type: 'spki' }).toString();
@@ -197,7 +200,7 @@ export class BundleSigner {
       const publicKey = createPublicKey({ key: publicKeyPem, format: 'pem', type: 'spki' });
       const signature = Buffer.from(signatureB64, 'base64');
       
-      const verify = createSign('sha256'); // Use createVerify in real implementation
+      const _verify = createSign('sha256'); // Use createVerify in real implementation
       // Actually need createVerify:
       const { createVerify } = require('node:crypto');
       const verifyObj = createVerify('sha256');

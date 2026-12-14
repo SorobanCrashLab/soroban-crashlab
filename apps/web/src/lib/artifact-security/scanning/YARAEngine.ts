@@ -9,7 +9,7 @@ import { spawn, SpawnOptions } from 'node:child_process';
 import { readFile, writeFile, mkdir, access, constants } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
-import { ScanResult, ScanVerdict, ScanMatch, ScannerConfig, DEFAULT_SCANNER_CONFIG } from './ScanResult.js';
+import { ScanResult, ScanVerdict as _ScanVerdict, ScanMatch, ScannerConfig, DEFAULT_SCANNER_CONFIG } from './ScanResult.js';
 
 export interface YARARule {
   name: string;
@@ -205,7 +205,7 @@ export class YARAEngine {
   /**
    * Parse YARA rule content (simplified parser)
    */
-  private parseYARAContent(content: string, sourceFile: string): YARARule[] {
+  private parseYARAContent(content: string, _sourceFile: string): YARARule[] {
     const rules: YARARule[] = [];
     const lines = content.split('\n');
     
@@ -255,6 +255,7 @@ export class YARAEngine {
       // Meta entries
       else if (inStrings === false && inCondition === false && currentRule && trimmed.includes('=')) {
         const [key, ...valueParts] = trimmed.split('=');
+        currentRule.meta = currentRule.meta ?? {};
         currentRule.meta[key.trim()] = valueParts.join('=').trim().replace(/^"|"$/g, '');
       }
       // String definitions

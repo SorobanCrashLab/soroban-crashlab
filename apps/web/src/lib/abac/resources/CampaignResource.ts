@@ -5,7 +5,7 @@
 import type { Resource, CampaignAttributes, ContextAttributes, Action } from '../attributes';
 import { getResourceResolver } from './ResourceResolver';
 import { PolicyEvaluator } from '../PolicyEngine';
-import { logger } from '@/lib/logger';
+import { logger as _logger } from '@/lib/logger';
 
 /**
  * Campaign resource adapter.
@@ -67,7 +67,7 @@ export class CampaignResource {
    */
   async listAccessibleCampaigns(
     principalId: string,
-    action: Action = 'view',
+    _action: Action = 'view',
   ): Promise<Resource[]> {
     // In production, this would query with ABAC filters
     // For now, return all campaigns

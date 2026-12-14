@@ -6,7 +6,7 @@
  */
 
 import { writeFile, readFile, mkdir, readdir } from 'node:fs/promises';
-import { join, dirname, extname, basename } from 'node:path';
+import { join, dirname, extname as _extname, basename as _basename } from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
 import { createHash } from 'node:crypto';
 
@@ -289,7 +289,7 @@ export class SBOMGenerator {
    * Generate SBOM from Cargo.lock
    */
   async generateFromCargo(cargoLockPath: string, options: GenerateOptions = {}): Promise<CycloneDXBOM> {
-    const content = await readFile(cargoLockPath, 'utf-8');
+    const _content = await readFile(cargoLockPath, 'utf-8');
     // Parse Cargo.lock (TOML) - simplified
     const components: SBOMComponent[] = [];
     
@@ -453,13 +453,13 @@ export class SBOMGenerator {
         referenceType: r.type,
         referenceLocator: r.url,
       })),
-    }));
+    })) as SPDXPackage[];
 
     const relationships: SPDXRelationship[] = [
       { spdxElementId: 'SPDXRef-DOCUMENT', relationshipType: 'DESCRIBES', relatedSpdxElement: 'SPDXRef-Package-0' },
     ];
 
-    for (const dep of cycloneDx.dependencies || []) {
+    for (const _dep of cycloneDx.dependencies || []) {
       // Would map refs to SPDXIDs
     }
 
@@ -576,7 +576,7 @@ export class SBOMGenerator {
   /**
    * Generate dependency graph
    */
-  private generateDependencies(components: SBOMComponent[]): SBOMDependency[] {
+  private generateDependencies(_components: SBOMComponent[]): SBOMDependency[] {
     // Would build actual dependency graph
     // For now, return empty
     return [];

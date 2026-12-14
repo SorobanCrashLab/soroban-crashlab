@@ -13,7 +13,7 @@ export const POST = withRouteErrorHandling(
 
     const validation = JiraCreateIssueSchema.safeParse(bodyResult.body);
     if (!validation.success) {
-      return jsonError(validation.error.errors[0].message, 400);
+      return jsonError(validation.error.issues[0].message, 400);
     }
     const payload = validation.data;
 
