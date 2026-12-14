@@ -42,9 +42,8 @@ export const DEFAULT_FILES = [
  * entry is `file:target`; remove it once fixed so the check covers it again.
  */
 const KNOWN_BROKEN = new Set([
-  // The README states an MIT license but the repository has no LICENSE file.
-  // Adding one is a licensing decision for the maintainers.
-  'README.md:LICENSE',
+  // No known-broken links. The MIT LICENSE file was added on 2026-12-14 after
+  // owner approval; keep this set empty rather than allowing drift.
 ]);
 
 /** GitHub's heading → anchor rule (lowercase, drop punctuation, spaces → dashes). */

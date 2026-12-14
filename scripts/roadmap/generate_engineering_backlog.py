@@ -70,16 +70,6 @@ def issue(
 
 ISSUES = [
     # ----------------------------- Repository Foundation --------------------
-    issue("ENG-001", "[Repo] Decide and add a LICENSE file", "A", "docs", "high", "small",
-          "Repository Foundation",
-          "The README claims MIT and the doc-link checker allowlists the broken LICENSE link, but no licence file is tracked. Contributors cannot know the terms under which they are contributing.",
-          "This is a maintainer decision, not a mechanical file creation. The owner must choose the licence before any file is added; the issue is blocked until then.",
-          "Add one licence file at the repository root and remove the allowlist exception in the doc-link checker. Do not change licences retroactively.",
-          "After owner approval, write the chosen licence text to LICENSE and update README and scripts/check-doc-links.mjs.",
-          ["LICENSE (new)", "README.md", "scripts/check-doc-links.mjs"],
-          ["Owner decision recorded in an ADR or issue comment", "LICENSE exists at root", "Doc-link checker no longer allowlists README.md:LICENSE", "README licence section matches the file"],
-          "Run node scripts/check-doc-links.mjs and confirm the allowlist is gone.",
-          labels=["type: documentation", "priority:p1", "area:docs"], audit=["AUD-016"]),
 
     issue("ENG-002", "[Web] Restore TypeScript typecheck to a clean state", "K", "frontend", "critical", "large",
           "Repository Foundation",

@@ -198,7 +198,7 @@ work was 929 passed / 1 failed; the failing test is now fixed.
 - ADRs 0015–0019; duplicate 0012 renumbered; doc-link gate passes.
 - `CONTRIBUTING.md` and PR/issue templates now specify the development branch.
 - `docs/roadmap/` is the canonical backlog with a regeneration script and QC notes.
-- `CODE_OF_CONDUCT.md` added. **LICENSE still pending owner decision** (ENG-001).
+- `CODE_OF_CONDUCT.md` and MIT `LICENSE` added after owner approval (ENG-001 / issue #2400 closed).
 
 ## H. GitHub community infrastructure
 
@@ -210,7 +210,7 @@ work was 929 passed / 1 failed; the failing test is now fixed.
   Samples: [#2400](https://github.com/SorobanCrashLab/soroban-crashlab/issues/2400),
   [#2418](https://github.com/SorobanCrashLab/soroban-crashlab/issues/2418),
   [#2437](https://github.com/SorobanCrashLab/soroban-crashlab/issues/2437),
-  [#2457](https://github.com/SorobanCrashLab/soroban-crashlab/issues/2457).
+  [#2457](https://github.com/SorobanCrashLab/soroban-crashlab/issues/2457). Issue #2400 was closed after the MIT licence decision; 57 remain open.
 - **11 milestones created**, one per roadmap pillar (e.g. `M-Verified WASM Execution`).
 - Existing labels were reused through an explicit mapping; no duplicate label
   scheme was introduced. Issue templates and PR template updated.
@@ -233,7 +233,7 @@ work was 929 passed / 1 failed; the failing test is now fixed.
 - RPC remains fabricated (ENG-018); no real resource isolation (ENG-017).
 - No engine-to-web report schema (ENG-037); mock state not prominent (ENG-038).
 - SDK 22 → 30 migration unvalidated (ENG-013).
-- No LICENSE (ENG-001), stale milestones (ENG-046), inconsistent legacy backlog
+- Stale milestones (ENG-046), inconsistent legacy backlog
   catalogues (ENG-007).
 
 **Known limitations**

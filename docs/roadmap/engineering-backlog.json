@@ -1,44 +1,7 @@
 {
-  "count": 58,
+  "count": 57,
   "pr_target_branch": "rebuild/product-foundation",
   "issues": [
-    {
-      "id": "ENG-001",
-      "title": "[Repo] Decide and add a LICENSE file",
-      "category": "A",
-      "component": "docs",
-      "priority": "high",
-      "complexity": "small",
-      "milestone": "Repository Foundation",
-      "description": "The README claims MIT and the doc-link checker allowlists the broken LICENSE link, but no licence file is tracked. Contributors cannot know the terms under which they are contributing.",
-      "context": "This is a maintainer decision, not a mechanical file creation. The owner must choose the licence before any file is added; the issue is blocked until then.",
-      "scope": "Add one licence file at the repository root and remove the allowlist exception in the doc-link checker. Do not change licences retroactively.",
-      "expected_implementation": "After owner approval, write the chosen licence text to LICENSE and update README and scripts/check-doc-links.mjs.",
-      "files_likely_to_change": [
-        "LICENSE (new)",
-        "README.md",
-        "scripts/check-doc-links.mjs"
-      ],
-      "acceptance_criteria": [
-        "Owner decision recorded in an ADR or issue comment",
-        "LICENSE exists at root",
-        "Doc-link checker no longer allowlists README.md:LICENSE",
-        "README licence section matches the file"
-      ],
-      "testing_requirements": "Run node scripts/check-doc-links.mjs and confirm the allowlist is gone.",
-      "dependencies": [],
-      "milestone_name": "Repository Foundation",
-      "proposed_labels": [
-        "type: documentation",
-        "priority:p1",
-        "area:docs"
-      ],
-      "pr_target_branch": "rebuild/product-foundation",
-      "audit_findings": [
-        "AUD-016"
-      ],
-      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required."
-    },
     {
       "id": "ENG-002",
       "title": "[Web] Restore TypeScript typecheck to a clean state",

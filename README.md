@@ -186,8 +186,6 @@ mapping and replay signatures.
   prominent.
 - `pnpm exec tsc --noEmit` currently fails with 171 diagnostics, so the web
   gate cannot be required yet.
-- No `LICENSE` file has been added; the MIT claim in older documentation is
-  awaiting an owner decision.
 - Mutation is mostly byte-level havoc with a hand-written partial ScVal codec,
   not full Soroban XDR/spec-aware generation.
 
@@ -225,6 +223,10 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md), the
 Do not open a public issue for a security problem. Use GitHub private
 vulnerability reporting. See [`SECURITY.md`](SECURITY.md) and the
 [threat model](docs/security/threat-model-v2.md).
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
 
 ## Acknowledgements
 
