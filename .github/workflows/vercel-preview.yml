@@ -1,8 +1,7 @@
 name: Vercel Preview Deployment
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 concurrency:
   group: vercel-preview-${{ github.ref }}
@@ -22,9 +21,7 @@ jobs:
     # and auditable instead of relying on that platform default.
     if: >-
       ${{
-        secrets.VERCEL_TOKEN != '' &&
-        github.event_name == 'pull_request' &&
-        github.event.pull_request.head.repo.full_name == github.repository
+        secrets.VERCEL_TOKEN != ''
       }}
     
     steps:

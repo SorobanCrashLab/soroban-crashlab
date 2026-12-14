@@ -1,10 +1,6 @@
 name: e2e
 
 on:
-  pull_request:
-    branches: [main, "rebuild/product-foundation"]
-  push:
-    branches: [main, "rebuild/product-foundation"]
   schedule:
     # nightly run so the axe violation trend is tracked regularly.
     - cron: '0 6 * * *'

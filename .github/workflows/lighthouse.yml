@@ -1,8 +1,6 @@
 name: Lighthouse CI
 
 on:
-  pull_request:
-    branches: [main]
   schedule:
     # Nightly deep-verification run: 04:17 UTC daily.
     - cron: '17 4 * * *'

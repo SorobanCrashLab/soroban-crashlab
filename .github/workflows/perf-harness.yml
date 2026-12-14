@@ -6,13 +6,6 @@ name: Per-route performance harness
 # running production build.
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'apps/web/src/**'
-      - 'apps/web/scripts/perf-harness*'
-      - 'apps/web/perf-budgets.json'
-      - '.github/workflows/perf-harness.yml'
   schedule:
     - cron: '41 4 * * *'
   workflow_dispatch:

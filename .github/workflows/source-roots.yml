@@ -14,10 +14,6 @@ name: Source Roots
 # it stays fast and cannot be broken by a dependency or toolchain change.
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:

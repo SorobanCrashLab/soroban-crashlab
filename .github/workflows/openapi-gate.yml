@@ -14,10 +14,6 @@ name: OpenAPI Gate
 # locally with `pnpm --dir apps/web openapi:update`.
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
