@@ -197,7 +197,8 @@ The near-term order is: verified WASM execution (in progress), engine
 reliability and host-derived classification, host-backed replay and regression
 conversion, a versioned engine-to-web report schema, structured mutation,
 benchmarks with vulnerable/fixed contract pairs, and contributor infrastructure.
-The stable local backlog is being assembled in `docs/roadmap/`.
+The stable local backlog is [`docs/roadmap/engineering-backlog.md`](docs/roadmap/engineering-backlog.md)
+(58 quality-checked issues).
 
 ## Contributing
 
