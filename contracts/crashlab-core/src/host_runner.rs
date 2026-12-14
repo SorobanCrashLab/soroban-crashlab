@@ -648,13 +648,17 @@ fn invoke_and_categorize(
     let budget = env.cost_estimate().budget();
     diagnostics.cpu_instruction_cost = Some(budget.cpu_instruction_cost());
     diagnostics.memory_bytes_cost = Some(budget.memory_bytes_cost());
-    diagnostics.ledger_touch_count = env.host().get_last_invocation_resources().map(|resources| {
-        u64::from(
-            resources
-                .read_entries
-                .saturating_add(resources.write_entries),
-        )
-    });
+    // SDK 26 splits ledger touches into disk, in-memory and write entries.
+    // The diagnostic keeps the historical combined count so stored signatures
+    // remain comparable across the supported host versions.
+    diagnostics.ledger_touch_count = env
+        .host()
+        .get_last_invocation_resources()
+        .map(|resources| {
+            u64::from(resources.disk_read_entries)
+                .saturating_add(u64::from(resources.memory_read_entries))
+                .saturating_add(u64::from(resources.write_entries))
+        });
 
     ObservedInvocation {
         category,

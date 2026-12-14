@@ -7,8 +7,10 @@ use std::vec::Vec;
 
 use soroban_sdk::testutils::Address as _;
 use soroban_sdk::testutils::Events as _;
-use soroban_sdk::xdr::ToXdr as _;
-use soroban_sdk::{symbol_short, Address, Bytes, Env, FromVal, IntoVal, TryIntoVal, Val};
+use soroban_sdk::xdr::{ContractEventBody, ScAddress, ScVal, ToXdr as _};
+use soroban_sdk::{
+    symbol_short, Address, Bytes, Env, FromVal, IntoVal, TryFromVal, TryIntoVal, Val,
+};
 
 use crate::{ContractError, TokenContract, TokenContractClient};
 
@@ -698,6 +700,18 @@ fn test_supply_equals_sum_of_balances() {
 /// One published event, with the host topic vector copied into a plain one.
 type PublishedEvent = (Address, Vec<Val>, Val);
 
+/// Host `Val` → XDR `ScVal`. SDK 26+ exposes captured events only in XDR form.
+fn val_to_scval(env: &Env, val: &Val) -> ScVal {
+    let bytes: Bytes = val.to_xdr(env);
+    bytes.into()
+}
+
+/// XDR `ScVal` → host `Val`, so the event assertions keep their original
+/// semantics rather than switching to raw byte comparisons.
+fn scval_to_val(env: &Env, sc: &ScVal) -> Val {
+    Val::try_from_val(env, sc).expect("XDR value must decode into a host value")
+}
+
 /// `Val` deliberately has no `PartialEq`, so event values are compared through
 /// their canonical XDR form, which is a stable value identity across the host
 /// boundary.
@@ -730,8 +744,24 @@ impl EventRecorder {
     fn frame(env: &Env) -> Vec<PublishedEvent> {
         env.events()
             .all()
+            .events()
             .iter()
-            .map(|(publisher, topics, data)| (publisher.clone(), topics.iter().collect(), data))
+            .map(|event| {
+                let body = match &event.body {
+                    ContractEventBody::V0(v0) => v0,
+                };
+                let publisher_sc = ScVal::Address(ScAddress::Contract(
+                    event.contract_id.clone().expect("event has a contract id"),
+                ));
+                let publisher =
+                    Address::from_val(env, &scval_to_val(env, &publisher_sc));
+                let topics = body
+                    .topics
+                    .iter()
+                    .map(|sc| scval_to_val(env, sc))
+                    .collect();
+                (publisher, topics, scval_to_val(env, &body.data))
+            })
             .collect()
     }
 
