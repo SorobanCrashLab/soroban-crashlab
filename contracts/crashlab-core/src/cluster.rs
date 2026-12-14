@@ -186,9 +186,7 @@ pub fn normalize_signature(raw: &str, rules: &NormalizationRules) -> NormalizedS
         // long enough to plausibly be amounts.
         let min_digits = rules.amount_min_digits;
         text = typed_amount_re()
-            .replace_all(&text, |caps: &Captures| {
-                bucket_digits(&caps[1], &caps[2])
-            })
+            .replace_all(&text, |caps: &Captures| bucket_digits(&caps[1], &caps[2]))
             .into_owned();
         text = bare_amount_re()
             .replace_all(&text, |caps: &Captures| {
@@ -316,7 +314,11 @@ impl FailureCluster {
     fn new(key: &ClusterKey, obs: &FailureObservation) -> Self {
         let taxonomy_class = key.taxonomy_class.as_str().to_string();
         Self {
-            id: cluster_id(&taxonomy_class, &key.normalized_signature, key.rules_version),
+            id: cluster_id(
+                &taxonomy_class,
+                &key.normalized_signature,
+                key.rules_version,
+            ),
             taxonomy_class,
             normalized_signature: key.normalized_signature.clone(),
             rules_version: key.rules_version,
@@ -523,11 +525,7 @@ mod tests {
     #[test]
     fn masks_addresses_with_ordinals() {
         let rules = NormalizationRules::v1();
-        let preimage = format!(
-            "transfer from={} to={}",
-            addr("aaaa"),
-            addr("bbbb")
-        );
+        let preimage = format!("transfer from={} to={}", addr("aaaa"), addr("bbbb"));
         let normalized = normalize_signature(&preimage, &rules);
         assert_eq!(normalized.text, "transfer from=Address@0 to=Address@1");
     }
@@ -600,7 +598,11 @@ mod tests {
             .collect();
 
         let store = cluster_observations(&observations, rules);
-        assert_eq!(store.cluster_count(), 1, "address variants must share a cluster");
+        assert_eq!(
+            store.cluster_count(),
+            1,
+            "address variants must share a cluster"
+        );
         let cluster = &store.clusters()[0];
         assert_eq!(cluster.count, 64);
         assert_eq!(cluster.taxonomy_class, "auth");
@@ -620,7 +622,11 @@ mod tests {
             // Group A: transfer with from/to addresses (0xAAAA / 0xBBBB).
             FailureObservation::new(
                 FailureClass::Auth,
-                format!("sig:token:transfer:from={}:to={}", addr("aaaa"), addr("bbbb")),
+                format!(
+                    "sig:token:transfer:from={}:to={}",
+                    addr("aaaa"),
+                    addr("bbbb")
+                ),
                 1,
                 24,
                 10,
@@ -628,7 +634,11 @@ mod tests {
             // Group A': same structure, different addresses → merges with A.
             FailureObservation::new(
                 FailureClass::Auth,
-                format!("sig:token:transfer:from={}:to={}", addr("cccc"), addr("dddd")),
+                format!(
+                    "sig:token:transfer:from={}:to={}",
+                    addr("cccc"),
+                    addr("dddd")
+                ),
                 2,
                 24,
                 20,
@@ -729,10 +739,22 @@ mod tests {
         let rules = NormalizationRules::v1();
         let mut observations = Vec::new();
         for i in 0..5 {
-            observations.push(FailureObservation::new(FailureClass::Auth, "sig:a", i, 4, i));
+            observations.push(FailureObservation::new(
+                FailureClass::Auth,
+                "sig:a",
+                i,
+                4,
+                i,
+            ));
         }
         for i in 0..2 {
-            observations.push(FailureObservation::new(FailureClass::State, "sig:b", 100 + i, 4, i));
+            observations.push(FailureObservation::new(
+                FailureClass::State,
+                "sig:b",
+                100 + i,
+                4,
+                i,
+            ));
         }
         let clusters = cluster_observations(&observations, rules);
         let ordered = clusters.clusters();

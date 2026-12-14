@@ -176,14 +176,12 @@ mod tests {
 
     #[test]
     fn report_json_carries_schema_and_per_case_outcomes() {
-        let scenarios = vec![
-            FailureScenario {
-                seed_id: 9,
-                input_payload: "zz".into(),
-                mode: "none".into(),
-                failure_class: "runtime-failure".into(),
-            },
-        ];
+        let scenarios = vec![FailureScenario {
+            seed_id: 9,
+            input_payload: "zz".into(),
+            mode: "none".into(),
+            failure_class: "runtime-failure".into(),
+        }];
         let summary = run_regression_suite(&scenarios);
         let report: serde_json::Value =
             serde_json::from_str(&summary.to_report_json().unwrap()).unwrap();

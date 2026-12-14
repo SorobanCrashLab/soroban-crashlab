@@ -27,11 +27,12 @@ pub const MAX_DECOMPRESSED_ARTIFACT_BYTES: usize = crate::bundle_persist::MAX_BU
 /// Compression level configuration for artifact storage.
 ///
 /// Determines the balance between compression ratio and CPU usage.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CompressionLevel {
     /// Fast compression (level 3) - good for high-throughput campaigns.
     Fast,
     /// Default compression (level 6) - balanced approach.
+    #[default]
     Default,
     /// Maximum compression (level 9) - best for long-term storage.
     Maximum,
@@ -45,12 +46,6 @@ impl CompressionLevel {
             CompressionLevel::Default => Compression::default(),
             CompressionLevel::Maximum => Compression::best(),
         }
-    }
-}
-
-impl Default for CompressionLevel {
-    fn default() -> Self {
-        CompressionLevel::Default
     }
 }
 
@@ -145,7 +140,7 @@ pub fn decompress_artifact(compressed: &[u8]) -> Result<CaseBundle, BundlePersis
             limit: MAX_COMPRESSED_ARTIFACT_BYTES,
         });
     }
-    let mut decoder = GzDecoder::new(compressed);
+    let decoder = GzDecoder::new(compressed);
     let mut json = Vec::new();
     decoder
         .take(MAX_DECOMPRESSED_ARTIFACT_BYTES as u64 + 1)
@@ -180,7 +175,7 @@ pub fn decompress_artifact(compressed: &[u8]) -> Result<CaseBundle, BundlePersis
 pub fn measure_compression_ratio(bundle: &CaseBundle) -> Result<f64, BundlePersistError> {
     let original_size = save_sanitized_case_bundle_json(bundle)?.len() as f64;
     let compressed_size = compress_artifact(bundle)?.len() as f64;
-    
+
     if original_size == 0.0 {
         Ok(0.0)
     } else {
@@ -259,8 +254,8 @@ mod tests {
     #[test]
     fn compression_level_default_works() {
         let bundle = sample_bundle();
-        let compressed = compress_artifact_with_level(&bundle, CompressionLevel::Default)
-            .expect("compress");
+        let compressed =
+            compress_artifact_with_level(&bundle, CompressionLevel::Default).expect("compress");
         let restored = decompress_artifact(&compressed).expect("decompress");
         assert_eq!(restored.seed.id, bundle.seed.id);
     }
@@ -319,10 +314,7 @@ mod tests {
         let compressed = compress_artifact(&bundle).expect("compress");
         let truncated = &compressed[..compressed.len().saturating_sub(10)];
         let result = decompress_artifact(truncated);
-        assert!(
-            result.is_err(),
-            "truncated gzip should fail decompression"
-        );
+        assert!(result.is_err(), "truncated gzip should fail decompression");
     }
 
     #[test]
@@ -454,7 +446,10 @@ mod tests {
         });
         bundle.failure_payload = vec![b'x'; 4096];
         let ratio = measure_compression_ratio(&bundle).expect("ratio");
-        assert!(ratio < 0.3, "highly repetitive data should compress to <30%");
+        assert!(
+            ratio < 0.3,
+            "highly repetitive data should compress to <30%"
+        );
     }
 
     #[test]
@@ -541,7 +536,10 @@ mod tests {
 
         assert_eq!(restored.signature.category, original_sig.category);
         assert_eq!(restored.signature.digest, original_sig.digest);
-        assert_eq!(restored.signature.signature_hash, original_sig.signature_hash);
+        assert_eq!(
+            restored.signature.signature_hash,
+            original_sig.signature_hash
+        );
     }
 
     #[test]
@@ -587,7 +585,10 @@ mod tests {
         let compressed_size = compress_artifact(&bundle).expect("compress").len() as f64;
         let expected_ratio = compressed_size / original_size;
 
-        assert!((ratio - expected_ratio).abs() < 0.001, "ratio calculation should match");
+        assert!(
+            (ratio - expected_ratio).abs() < 0.001,
+            "ratio calculation should match"
+        );
     }
 
     #[test]

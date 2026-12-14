@@ -3,8 +3,8 @@
 //! Validates fixture files for schema conformance, naming conventions,
 //! and metadata integrity.
 
-use std::fmt;
 use regex::Regex;
+use std::fmt;
 
 /// Severity level of a linting issue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -204,14 +204,14 @@ impl FixtureLinter {
         let type_report = self.lint_fixture_type(fixture_type);
         all_issues.extend(type_report.issues);
 
-        if self.config.require_failure_category {
-            if failure_category.is_none() || failure_category.map_or(false, |c| c.is_empty()) {
-                all_issues.push(LintIssue {
-                    level: LintLevel::Error,
-                    message: "failure_category is required but missing".to_string(),
-                    line: None,
-                });
-            }
+        if self.config.require_failure_category
+            && (failure_category.is_none() || failure_category.is_some_and(|c| c.is_empty()))
+        {
+            all_issues.push(LintIssue {
+                level: LintLevel::Error,
+                message: "failure_category is required but missing".to_string(),
+                line: None,
+            });
         }
 
         let has_errors = all_issues.iter().any(|i| i.level >= LintLevel::Error);
@@ -274,7 +274,7 @@ mod tests {
     #[test]
     fn test_id_naming_convention() {
         let linter = FixtureLinter::new();
-        
+
         let valid_patterns = vec![
             "fix-test",
             "seed-crash-001",
@@ -288,8 +288,7 @@ mod tests {
             assert!(
                 report.passed,
                 "ID '{}' should be valid but got issues: {:?}",
-                id,
-                report.issues
+                id, report.issues
             );
         }
     }
@@ -308,7 +307,7 @@ mod tests {
     #[test]
     fn test_fixture_type_validation() {
         let linter = FixtureLinter::new();
-        
+
         assert!(linter.lint_fixture_type("seed").passed);
         assert!(linter.lint_fixture_type("bundle").passed);
         assert!(linter.lint_fixture_type("corpus").passed);

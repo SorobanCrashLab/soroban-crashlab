@@ -1,7 +1,5 @@
-use crashlab_core::{
-    save_case_bundle_json, to_bundle, CaseSeed, CrashSignature,
-};
 use crashlab_core::bundle_persist::CaseBundleDocument;
+use crashlab_core::{save_case_bundle_json, to_bundle, CaseSeed, CrashSignature};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -40,7 +38,7 @@ fn write_mismatched_bundle(dir: &PathBuf, name: &str, seed: CaseSeed) -> PathBuf
         provenance: None,
         original_seed: None,
         shrink_lineage: None,
-    engine_version: crashlab_core::engine_version::ENGINE_VERSION.to_string(),
+        engine_version: crashlab_core::engine_version::ENGINE_VERSION.to_string(),
     };
     let path = dir.join(name);
     let bytes = serde_json::to_vec(&doc).expect("serialize doc");

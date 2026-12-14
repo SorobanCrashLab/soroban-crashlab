@@ -13,8 +13,8 @@
 //! - `1` — at least one lint error or critical issue was found.
 //! - `2` — a file could not be read or parsed.
 
-use crashlab_core::{FixtureLinter, LintLevel};
 use crashlab_core::fixture_manifest::FixtureManifest;
+use crashlab_core::{FixtureLinter, LintLevel};
 
 fn main() {
     let paths: Vec<String> = std::env::args().skip(1).collect();
@@ -81,7 +81,10 @@ fn main() {
     }
 
     if error_count > 0 {
-        eprintln!("lint failed: {error_count} error(s) found across {} fixture(s).", all_ids.len());
+        eprintln!(
+            "lint failed: {error_count} error(s) found across {} fixture(s).",
+            all_ids.len()
+        );
         std::process::exit(1);
     }
 

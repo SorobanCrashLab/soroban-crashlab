@@ -470,7 +470,10 @@ impl ArtifactStore for LocalArtifactStore {
         }
         Self::write_atomic(&path, &json_bytes)?;
         let expires_at = Self::now_epoch_secs().saturating_add(ttl_secs);
-        Self::write_atomic(&self.ttl_path(artifact_id), expires_at.to_string().as_bytes())?;
+        Self::write_atomic(
+            &self.ttl_path(artifact_id),
+            expires_at.to_string().as_bytes(),
+        )?;
 
         Self::metadata_from_file(artifact_id, &path)
     }
@@ -498,7 +501,7 @@ impl ArtifactStore for LocalArtifactStore {
             let entry = entry?;
             let path = entry.path();
 
-            if path.extension().map_or(false, |ext| ext == "json") {
+            if path.extension().is_some_and(|ext| ext == "json") {
                 if let Some(file_stem) = path.file_stem() {
                     if let Some(artifact_id) = file_stem.to_str() {
                         // Expired artifacts are not listed; the sweep below
@@ -593,7 +596,7 @@ impl MemoryArtifactStore {
         let entry = guard.get(artifact_id)?;
         if entry
             .expires_at_epoch
-            .map_or(false, |expiry| Self::now_epoch_secs() >= expiry)
+            .is_some_and(|expiry| Self::now_epoch_secs() >= expiry)
         {
             guard.remove(artifact_id);
             return None;
@@ -663,7 +666,7 @@ impl ArtifactStore for MemoryArtifactStore {
     fn list_artifacts(&self) -> Result<Vec<ArtifactMetadata>, StorageError> {
         let mut guard = self.entries.lock().unwrap_or_else(|e| e.into_inner());
         let now = Self::now_epoch_secs();
-        guard.retain(|_, entry| entry.expires_at_epoch.map_or(true, |expiry| now < expiry));
+        guard.retain(|_, entry| entry.expires_at_epoch.is_none_or(|expiry| now < expiry));
 
         let mut artifacts: Vec<ArtifactMetadata> = guard
             .iter()

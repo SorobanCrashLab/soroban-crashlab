@@ -1,8 +1,7 @@
 use crate::{
-    BundlePersistError, CaseBundle, CrashSignature, EnvironmentFingerprint, FailureClass,
-    ReplayEnvironmentReport, bundle_persist::load_case_bundle_json,
-    check_bundle_replay_environment, classify, classify_failure, signatures_match,
-    stable_failure_class_for_bundle,
+    bundle_persist::load_case_bundle_json, check_bundle_replay_environment, classify,
+    classify_failure, signatures_match, stable_failure_class_for_bundle, BundlePersistError,
+    CaseBundle, CrashSignature, EnvironmentFingerprint, FailureClass, ReplayEnvironmentReport,
 };
 use std::fmt;
 use std::fs;
@@ -202,7 +201,9 @@ pub fn replay_mismatch_message(result: &ReplayResult) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{CaseBundle, CaseSeed, EnvironmentFingerprint, ReplayAxis, save_case_bundle_json, to_bundle};
+    use crate::{
+        save_case_bundle_json, to_bundle, CaseBundle, CaseSeed, EnvironmentFingerprint, ReplayAxis,
+    };
 
     #[test]
     fn replay_matches_original_bundle_signature() {
@@ -252,7 +253,9 @@ mod tests {
         };
         let result = replay_seed_bundle(&bundle);
         // The category is now based on FailureClass, not "runtime-failure"
-        assert!(result.expected.category == "runtime-failure" || result.expected.category == "auth");
+        assert!(
+            result.expected.category == "runtime-failure" || result.expected.category == "auth"
+        );
         assert_eq!(result.expected_class, FailureClass::Auth);
         assert_eq!(result.actual_class, FailureClass::Auth);
         // matches may be false if categories don't align exactly, but classes should match
@@ -342,7 +345,9 @@ mod tests {
         });
         bundle.engine_version = "999.0.0".to_string();
         match replay_seed_bundle_checked(&bundle, false) {
-            Err(ReplayError::EngineMismatch { expected, found, .. }) => {
+            Err(ReplayError::EngineMismatch {
+                expected, found, ..
+            }) => {
                 assert_eq!(expected, "999.0.0");
                 assert_eq!(found, crate::engine_version::ENGINE_VERSION);
             }

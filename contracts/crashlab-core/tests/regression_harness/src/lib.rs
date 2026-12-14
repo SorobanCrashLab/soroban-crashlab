@@ -8,8 +8,8 @@
 
 #[cfg(test)]
 mod tests {
-    use crashlab_core::{replay_seed_bundle, CaseBundle, CaseSeed, CrashSignature};
     use crashlab_core::taxonomy::{classify_failure, FailureClass};
+    use crashlab_core::{replay_seed_bundle, CaseBundle, CaseSeed, CrashSignature};
 
     /// Example manually-written regression test following the same pattern
     /// that generated snippets use.
@@ -33,7 +33,7 @@ mod tests {
             environment: None,
             failure_payload: vec![],
             rpc_envelope: None,
-        engine_version: crashlab_core::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crashlab_core::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let result = replay_seed_bundle(&bundle);
@@ -67,15 +67,24 @@ mod tests {
         }
         // Payloads used by harness fixtures must classify to the labels we assert.
         assert_eq!(
-            classify_failure(&CaseSeed { id: 1, payload: vec![0x13, 0x4c, 0xdb] }),
+            classify_failure(&CaseSeed {
+                id: 1,
+                payload: vec![0x13, 0x4c, 0xdb]
+            }),
             FailureClass::Xdr
         );
         assert_eq!(
-            classify_failure(&CaseSeed { id: 42, payload: vec![0xb6, 0xa0, 0xdf] }),
+            classify_failure(&CaseSeed {
+                id: 42,
+                payload: vec![0xb6, 0xa0, 0xdf]
+            }),
             FailureClass::Auth
         );
         assert_eq!(
-            classify_failure(&CaseSeed { id: 99, payload: vec![] }),
+            classify_failure(&CaseSeed {
+                id: 99,
+                payload: vec![]
+            }),
             FailureClass::EmptyInput
         );
     }

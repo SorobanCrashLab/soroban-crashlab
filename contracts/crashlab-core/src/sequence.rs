@@ -1153,7 +1153,7 @@ mod tests {
         let mut rng = SeededPrng::new(42);
         for _ in 0..200 {
             let len = config.sample_length(&mut rng);
-            assert!(len >= 3 && len <= 5, "out of bounds: {len}");
+            assert!((3..=5).contains(&len), "out of bounds: {len}");
         }
     }
 
@@ -1217,7 +1217,7 @@ mod tests {
         };
 
         let original_sig = signature_of(&seed);
-        let shrunk = shrink_sequence(&seed, 1, 1, &signature_of);
+        let shrunk = shrink_sequence(&seed, 1, 1, signature_of);
 
         // The divergent first step (the state-bearing prefix) is retained.
         assert_eq!(shrunk.steps[0].invocation, vec![0xFF]);
@@ -1234,7 +1234,7 @@ mod tests {
             digest: 0,
             signature_hash: 0,
         };
-        let shrunk = shrink_sequence(&seed, 2, 1, &signature_of);
+        let shrunk = shrink_sequence(&seed, 2, 1, signature_of);
         assert_eq!(shrunk.steps.len(), 2, "stopped at min_steps");
     }
 

@@ -21,12 +21,10 @@ fn main() {
         eprintln!("serialize: {e}");
         process::exit(1);
     });
-    io::stdout()
-        .write_all(&out)
-        .unwrap_or_else(|e| {
-            eprintln!("write: {e}");
-            process::exit(1);
-        });
+    io::stdout().write_all(&out).unwrap_or_else(|e| {
+        eprintln!("write: {e}");
+        process::exit(1);
+    });
 }
 
 fn read_input() -> Vec<u8> {

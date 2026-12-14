@@ -44,14 +44,10 @@ fn is_credential_token_char(byte: u8) -> bool {
 fn redact_inline_credential_tokens(bytes: &mut [u8]) {
     let mut index = 0;
     while index < bytes.len() {
-        let Some(prefix) = INLINE_CREDENTIAL_PREFIXES
-            .iter()
-            .copied()
-            .find(|prefix| {
-                let end = index + prefix.len();
-                end <= bytes.len() && bytes[index..end].eq_ignore_ascii_case(prefix)
-            })
-        else {
+        let Some(prefix) = INLINE_CREDENTIAL_PREFIXES.iter().copied().find(|prefix| {
+            let end = index + prefix.len();
+            end <= bytes.len() && bytes[index..end].eq_ignore_ascii_case(prefix)
+        }) else {
             index += 1;
             continue;
         };
@@ -239,27 +235,122 @@ impl SanitizationContext {
     pub fn new() -> Self {
         let rules = vec![
             // ── credentials ──────────────────────────────────────────────
-            SanitizationRule::new("credential", b"authorization", RedactionStrategy::ReplaceWithX, true),
-            SanitizationRule::new("credential", b"token", RedactionStrategy::ReplaceWithX, true),
-            SanitizationRule::new("credential", b"api_key", RedactionStrategy::ReplaceWithX, true),
-            SanitizationRule::new("credential", b"apikey", RedactionStrategy::ReplaceWithX, true),
-            SanitizationRule::new("credential", b"x-api-key", RedactionStrategy::ReplaceWithX, true),
-            SanitizationRule::new("credential", b"password", RedactionStrategy::ReplaceWithX, true),
-            SanitizationRule::new("credential", b"secret", RedactionStrategy::ReplaceWithX, true),
-            SanitizationRule::new("credential", b"session", RedactionStrategy::ReplaceWithX, true),
-            SanitizationRule::new("credential", b"cookie", RedactionStrategy::ReplaceWithX, true),
-            SanitizationRule::new("credential", b"set-cookie", RedactionStrategy::ReplaceWithX, true),
+            SanitizationRule::new(
+                "credential",
+                b"authorization",
+                RedactionStrategy::ReplaceWithX,
+                true,
+            ),
+            SanitizationRule::new(
+                "credential",
+                b"token",
+                RedactionStrategy::ReplaceWithX,
+                true,
+            ),
+            SanitizationRule::new(
+                "credential",
+                b"api_key",
+                RedactionStrategy::ReplaceWithX,
+                true,
+            ),
+            SanitizationRule::new(
+                "credential",
+                b"apikey",
+                RedactionStrategy::ReplaceWithX,
+                true,
+            ),
+            SanitizationRule::new(
+                "credential",
+                b"x-api-key",
+                RedactionStrategy::ReplaceWithX,
+                true,
+            ),
+            SanitizationRule::new(
+                "credential",
+                b"password",
+                RedactionStrategy::ReplaceWithX,
+                true,
+            ),
+            SanitizationRule::new(
+                "credential",
+                b"secret",
+                RedactionStrategy::ReplaceWithX,
+                true,
+            ),
+            SanitizationRule::new(
+                "credential",
+                b"session",
+                RedactionStrategy::ReplaceWithX,
+                true,
+            ),
+            SanitizationRule::new(
+                "credential",
+                b"cookie",
+                RedactionStrategy::ReplaceWithX,
+                true,
+            ),
+            SanitizationRule::new(
+                "credential",
+                b"set-cookie",
+                RedactionStrategy::ReplaceWithX,
+                true,
+            ),
             // ── system identifiers ────────────────────────────────────────
-            SanitizationRule::new("hostname", b"host=", RedactionStrategy::ReplaceWithCanonical("[HOST]"), false),
-            SanitizationRule::new("hostname", b"hostname=", RedactionStrategy::ReplaceWithCanonical("[HOST]"), false),
-            SanitizationRule::new("hostname", b"node_id=", RedactionStrategy::ReplaceWithCanonical("[HOST]"), false),
-            SanitizationRule::new("hostname", b"instance=", RedactionStrategy::ReplaceWithCanonical("[HOST]"), false),
+            SanitizationRule::new(
+                "hostname",
+                b"host=",
+                RedactionStrategy::ReplaceWithCanonical("[HOST]"),
+                false,
+            ),
+            SanitizationRule::new(
+                "hostname",
+                b"hostname=",
+                RedactionStrategy::ReplaceWithCanonical("[HOST]"),
+                false,
+            ),
+            SanitizationRule::new(
+                "hostname",
+                b"node_id=",
+                RedactionStrategy::ReplaceWithCanonical("[HOST]"),
+                false,
+            ),
+            SanitizationRule::new(
+                "hostname",
+                b"instance=",
+                RedactionStrategy::ReplaceWithCanonical("[HOST]"),
+                false,
+            ),
             // ── environment paths ─────────────────────────────────────────
-            SanitizationRule::new("path", b"/home/", RedactionStrategy::ReplaceWithCanonical("[PATH]"), false),
-            SanitizationRule::new("path", b"/Users/", RedactionStrategy::ReplaceWithCanonical("[PATH]"), false),
-            SanitizationRule::new("path", b"/tmp/", RedactionStrategy::ReplaceWithCanonical("[PATH]"), false),
-            SanitizationRule::new("path", b"/var/", RedactionStrategy::ReplaceWithCanonical("[PATH]"), false),
-            SanitizationRule::new("path", b"C:\\", RedactionStrategy::ReplaceWithCanonical("[PATH]"), false),
+            SanitizationRule::new(
+                "path",
+                b"/home/",
+                RedactionStrategy::ReplaceWithCanonical("[PATH]"),
+                false,
+            ),
+            SanitizationRule::new(
+                "path",
+                b"/Users/",
+                RedactionStrategy::ReplaceWithCanonical("[PATH]"),
+                false,
+            ),
+            SanitizationRule::new(
+                "path",
+                b"/tmp/",
+                RedactionStrategy::ReplaceWithCanonical("[PATH]"),
+                false,
+            ),
+            SanitizationRule::new(
+                "path",
+                b"/var/",
+                RedactionStrategy::ReplaceWithCanonical("[PATH]"),
+                false,
+            ),
+            SanitizationRule::new(
+                "path",
+                b"C:\\",
+                RedactionStrategy::ReplaceWithCanonical("[PATH]"),
+                false,
+            ),
         ];
         Self { rules }
     }
@@ -289,7 +380,8 @@ impl SanitizationReport {
 
     fn record(&mut self, category: &str) {
         self.redaction_count += 1;
-        *self.redaction_categories
+        *self
+            .redaction_categories
             .entry(category.to_string())
             .or_insert(0) += 1;
     }
@@ -299,10 +391,7 @@ impl SanitizationReport {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SanitizationError {
     /// The failure classification category changed after redaction.
-    CategoryChanged {
-        original: String,
-        sanitized: String,
-    },
+    CategoryChanged { original: String, sanitized: String },
     /// The sanitized bundle failed to round-trip through the loader.
     LoadFailed(String),
 }
@@ -310,8 +399,14 @@ pub enum SanitizationError {
 impl std::fmt::Display for SanitizationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            SanitizationError::CategoryChanged { original, sanitized } => {
-                write!(f, "sanitization changed failure category: {original} -> {sanitized}")
+            SanitizationError::CategoryChanged {
+                original,
+                sanitized,
+            } => {
+                write!(
+                    f,
+                    "sanitization changed failure category: {original} -> {sanitized}"
+                )
             }
             SanitizationError::LoadFailed(msg) => {
                 write!(f, "sanitized bundle failed loader round-trip: {msg}")
@@ -332,7 +427,10 @@ impl std::error::Error for SanitizationError {}
 /// The scan is deterministic: rules are evaluated left-to-right in declaration
 /// order. When a rule matches, its [`RedactionStrategy`] is applied and the
 /// scan advances past the replacement so that overlapping matches are safe.
-pub fn sanitize_payload_with_context(payload: &[u8], context: &SanitizationContext) -> (Vec<u8>, SanitizationReport) {
+pub fn sanitize_payload_with_context(
+    payload: &[u8],
+    context: &SanitizationContext,
+) -> (Vec<u8>, SanitizationReport) {
     let mut out = payload.to_vec();
     let mut report = SanitizationReport::empty();
     let mut index = 0;
@@ -373,14 +471,20 @@ pub fn sanitize_payload_with_context(payload: &[u8], context: &SanitizationConte
                 if out.get(value_start) == Some(&b'"') {
                     value_start += 1;
                 }
-                while out.get(value_start).is_some_and(|b| b.is_ascii_whitespace()) {
+                while out
+                    .get(value_start)
+                    .is_some_and(|b| b.is_ascii_whitespace())
+                {
                     value_start += 1;
                 }
                 match out.get(value_start) {
                     Some(b'=') | Some(b':') => value_start += 1,
                     _ => continue, // not a valid key-value, skip this rule at this position
                 }
-                while out.get(value_start).is_some_and(|b| b.is_ascii_whitespace()) {
+                while out
+                    .get(value_start)
+                    .is_some_and(|b| b.is_ascii_whitespace())
+                {
                     value_start += 1;
                 }
                 // Skip optional opening quote on value
@@ -390,15 +494,14 @@ pub fn sanitize_payload_with_context(payload: &[u8], context: &SanitizationConte
                     value_start += 1;
                 }
                 // Bearer special-case for Authorization header
-                if pat.eq_ignore_ascii_case(b"authorization") {
-                    if out[value_start..]
+                if pat.eq_ignore_ascii_case(b"authorization")
+                    && out[value_start..]
                         .get(..7)
                         .is_some_and(|p| p.eq_ignore_ascii_case(b"bearer "))
-                    {
-                        value_start += 7;
-                        if value_start < out.len() {
-                            value_start += 1; // skip leading space after "bearer"
-                        }
+                {
+                    value_start += 7;
+                    if value_start < out.len() {
+                        value_start += 1; // skip leading space after "bearer"
                     }
                 }
 
@@ -418,7 +521,8 @@ pub fn sanitize_payload_with_context(payload: &[u8], context: &SanitizationConte
                     }
                     RedactionStrategy::ReplaceWithCanonical(sentinel) => {
                         let replacement = sentinel.as_bytes();
-                        let len_diff = replacement.len() as isize - (value_end - value_start) as isize;
+                        let len_diff =
+                            replacement.len() as isize - (value_end - value_start) as isize;
                         if len_diff == 0 {
                             out[value_start..value_end].copy_from_slice(replacement);
                         } else if len_diff < 0 {
@@ -462,7 +566,8 @@ pub fn sanitize_payload_with_context(payload: &[u8], context: &SanitizationConte
                     }
                     RedactionStrategy::ReplaceWithCanonical(sentinel) => {
                         let replacement = sentinel.as_bytes();
-                        let len_diff = replacement.len() as isize - (value_end - value_start) as isize;
+                        let len_diff =
+                            replacement.len() as isize - (value_end - value_start) as isize;
                         if len_diff == 0 {
                             out[value_start..value_end].copy_from_slice(replacement);
                         } else if len_diff < 0 {
@@ -501,7 +606,10 @@ pub fn sanitize_payload_with_context(payload: &[u8], context: &SanitizationConte
 }
 
 /// Sanitizes a seed payload using the given context.
-pub fn sanitize_seed_with_context(seed: &CaseSeed, context: &SanitizationContext) -> (CaseSeed, SanitizationReport) {
+pub fn sanitize_seed_with_context(
+    seed: &CaseSeed,
+    context: &SanitizationContext,
+) -> (CaseSeed, SanitizationReport) {
     let (payload, report) = sanitize_payload_with_context(&seed.payload, context);
     (
         CaseSeed {
@@ -515,7 +623,10 @@ pub fn sanitize_seed_with_context(seed: &CaseSeed, context: &SanitizationContext
 /// Attempts lightweight JSON-aware stripping of sensitive keys from a JSON
 /// payload. Falls back to byte-level sanitization when the payload is not
 /// valid JSON.
-fn sanitize_json_payload(payload: &[u8], context: &SanitizationContext) -> (Vec<u8>, SanitizationReport) {
+fn sanitize_json_payload(
+    payload: &[u8],
+    context: &SanitizationContext,
+) -> (Vec<u8>, SanitizationReport) {
     let text = match std::str::from_utf8(payload) {
         Ok(t) => t,
         Err(_) => return sanitize_payload_with_context(payload, context),
@@ -532,7 +643,11 @@ fn sanitize_json_payload(payload: &[u8], context: &SanitizationContext) -> (Vec<
     (out, report)
 }
 
-fn strip_sensitive_keys_json(value: &mut serde_json::Value, context: &SanitizationContext, report: &mut SanitizationReport) {
+fn strip_sensitive_keys_json(
+    value: &mut serde_json::Value,
+    context: &SanitizationContext,
+    report: &mut SanitizationReport,
+) {
     match value {
         serde_json::Value::Object(map) => {
             for (key, val) in map.iter_mut() {
@@ -580,7 +695,7 @@ pub fn sanitize_bundle_with_context(
         environment: bundle.environment.clone(),
         failure_payload,
         rpc_envelope: None,
-    engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
     };
 
     (sanitized, report)
@@ -622,14 +737,12 @@ pub fn sanitize_and_validate_bundle(
         provenance: None,
         original_seed: None,
         shrink_lineage: None,
-    engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
     };
-    let json = serde_json::to_vec(&doc).map_err(|e| {
-        SanitizationError::LoadFailed(format!("serialize: {e}"))
-    })?;
-    let loaded: CaseBundleDocument = serde_json::from_slice(&json).map_err(|e| {
-        SanitizationError::LoadFailed(format!("deserialize: {e}"))
-    })?;
+    let json = serde_json::to_vec(&doc)
+        .map_err(|e| SanitizationError::LoadFailed(format!("serialize: {e}")))?;
+    let loaded: CaseBundleDocument = serde_json::from_slice(&json)
+        .map_err(|e| SanitizationError::LoadFailed(format!("deserialize: {e}")))?;
     if loaded.seed != sanitized.seed {
         return Err(SanitizationError::LoadFailed(
             "seed mismatch after round-trip".to_string(),
@@ -667,7 +780,7 @@ pub fn sanitize_bundle_document_for_sharing(bundle: &CaseBundle) -> CaseBundleDo
         provenance: None,
         original_seed: None,
         shrink_lineage: None,
-    engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
     }
 }
 
@@ -784,7 +897,7 @@ mod tests {
             environment: None,
             failure_payload: b"Authorization: Bearer super-secret-token\npanic: trap".to_vec(),
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let sanitized = sanitize_bundle_for_sharing(&bundle);
@@ -809,7 +922,7 @@ mod tests {
             environment: None,
             failure_payload: b"Set-Cookie: session=abc123; Path=/".to_vec(),
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let sanitized = sanitize_bundle_for_sharing(&bundle);
@@ -837,7 +950,7 @@ mod tests {
             environment: None,
             failure_payload: vec![],
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let sanitized = sanitize_bundle_for_sharing(&bundle);
@@ -861,7 +974,7 @@ mod tests {
             environment: None,
             failure_payload: b"cookie=session-123".to_vec(),
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let json = String::from_utf8(save_sanitized_case_bundle_json(&bundle).unwrap()).unwrap();
@@ -885,7 +998,7 @@ mod tests {
             environment: None,
             failure_payload: b"Authorization: Bearer super-secret-token".to_vec(),
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let sanitized_bundle = sanitize_bundle_for_sharing(&bundle);
@@ -919,7 +1032,7 @@ mod tests {
             environment: None,
             failure_payload: vec![],
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let scenario = sanitized_failure_scenario(&bundle, "public");
@@ -1035,7 +1148,7 @@ mod tests {
             environment: None,
             failure_payload: failure.to_vec(),
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let (sanitized, report) = sanitize_bundle_with_context(&bundle, &ctx);
@@ -1060,7 +1173,7 @@ mod tests {
             environment: None,
             failure_payload: b"token=secret123\nhost=prod".to_vec(),
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let (sanitized, report) = sanitize_bundle_with_context(&bundle, &ctx);
@@ -1083,7 +1196,7 @@ mod tests {
             environment: None,
             failure_payload: vec![],
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let result = sanitize_and_validate_bundle(&bundle, &SanitizationContext::default());
@@ -1106,7 +1219,7 @@ mod tests {
                 environment: None,
                 failure_payload: vec![],
                 rpc_envelope: None,
-            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+                engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
             }
         };
         let bundles = vec![make_bundle(3), make_bundle(1), make_bundle(2)];

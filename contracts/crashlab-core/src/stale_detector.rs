@@ -153,19 +153,20 @@ impl Heartbeat {
 /// Writes a fresh heartbeat file into the target directory.
 pub fn write_heartbeat(dir: &std::path::Path) -> std::io::Result<()> {
     let hb = Heartbeat::now();
-    let bytes = serde_json::to_vec_pretty(&hb)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+    let bytes = serde_json::to_vec_pretty(&hb).map_err(std::io::Error::other)?;
     std::fs::write(dir.join(HEARTBEAT_FILE_NAME), bytes)
 }
 
 /// Writes a heartbeat with an explicit timestamp into the target directory.
-pub fn write_heartbeat_at(dir: &std::path::Path, timestamp: chrono::DateTime<chrono::Utc>) -> std::io::Result<()> {
+pub fn write_heartbeat_at(
+    dir: &std::path::Path,
+    timestamp: chrono::DateTime<chrono::Utc>,
+) -> std::io::Result<()> {
     let hb = Heartbeat {
         timestamp,
         pid: std::process::id(),
     };
-    let bytes = serde_json::to_vec_pretty(&hb)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+    let bytes = serde_json::to_vec_pretty(&hb).map_err(std::io::Error::other)?;
     std::fs::write(dir.join(HEARTBEAT_FILE_NAME), bytes)
 }
 
@@ -179,7 +180,9 @@ pub fn read_heartbeat(dir: &std::path::Path) -> Option<Heartbeat> {
     }
     if let Ok(meta) = std::fs::metadata(&path) {
         if let Ok(mtime) = meta.modified() {
-            let dur = mtime.duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+            let dur = mtime
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default();
             return Some(Heartbeat {
                 timestamp: chrono::DateTime::<chrono::Utc>::from(std::time::UNIX_EPOCH + dur),
                 pid: 0,
@@ -190,7 +193,11 @@ pub fn read_heartbeat(dir: &std::path::Path) -> Option<Heartbeat> {
 }
 
 /// Checks whether a run has a live heartbeat within the given TTL threshold.
-pub fn is_heartbeat_alive(dir: &std::path::Path, ttl: chrono::Duration, now: chrono::DateTime<chrono::Utc>) -> bool {
+pub fn is_heartbeat_alive(
+    dir: &std::path::Path,
+    ttl: chrono::Duration,
+    now: chrono::DateTime<chrono::Utc>,
+) -> bool {
     if let Some(hb) = read_heartbeat(dir) {
         let age = now.signed_duration_since(hb.timestamp);
         if age <= ttl && age >= -chrono::Duration::seconds(5) {
@@ -348,7 +355,11 @@ mod tests {
 
         let now = chrono::Utc::now();
         assert!(is_heartbeat_alive(&tmp, chrono::Duration::seconds(10), now));
-        assert!(!is_heartbeat_alive(&tmp, chrono::Duration::seconds(10), now + chrono::Duration::seconds(20)));
+        assert!(!is_heartbeat_alive(
+            &tmp,
+            chrono::Duration::seconds(10),
+            now + chrono::Duration::seconds(20)
+        ));
 
         let _ = std::fs::remove_dir_all(&tmp);
     }

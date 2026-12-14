@@ -75,9 +75,7 @@ mod tests {
             PERSISTED_FORMATS_WITH_ROUND_TRIP_TEST.contains(&format),
             "format {format} lacks a registered round-trip property test"
         );
-        is_byte_identical_round_trip(line, |v| {
-            Ok(serde_json::to_string(v).expect("serialize"))
-        })
+        is_byte_identical_round_trip(line, |v| Ok(serde_json::to_string(v).expect("serialize")))
     }
 
     #[test]

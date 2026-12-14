@@ -39,7 +39,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crashlab_core::{CaseSeed, save_case_bundle_json, to_bundle};
+    use crashlab_core::{save_case_bundle_json, to_bundle, CaseSeed};
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
 

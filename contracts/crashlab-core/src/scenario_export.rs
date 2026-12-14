@@ -404,14 +404,17 @@ mod tests {
     /// Builds a bundle whose seed payload is genuinely empty, bypassing the
     /// deterministic mutation applied by [`to_bundle`].
     fn empty_input_bundle(id: u64) -> CaseBundle {
-        let seed = CaseSeed { id, payload: vec![] };
+        let seed = CaseSeed {
+            id,
+            payload: vec![],
+        };
         CaseBundle {
             seed: seed.clone(),
             signature: crate::classify(&seed),
             environment: None,
             failure_payload: Vec::new(),
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         }
     }
 
@@ -582,7 +585,10 @@ mod tests {
         assert!(fixture.contains("replay_seed_bundle"));
         assert!(fixture.contains("assert_eq!(result.actual.category"));
         // The category is now based on FailureClass, not "runtime-failure"
-        assert!(fixture.contains("result.actual.category") || fixture.contains("result.expected.category"));
+        assert!(
+            fixture.contains("result.actual.category")
+                || fixture.contains("result.expected.category")
+        );
     }
 
     #[test]
@@ -662,9 +668,15 @@ mod tests {
         let json = export_failing_seed_json(&bundle, "none").unwrap();
 
         assert!(json.contains("\"seed_id\""), "missing seed_id field");
-        assert!(json.contains("\"input_payload\""), "missing input_payload field");
+        assert!(
+            json.contains("\"input_payload\""),
+            "missing input_payload field"
+        );
         assert!(json.contains("\"mode\""), "missing mode field");
-        assert!(json.contains("\"failure_class\""), "missing failure_class field");
+        assert!(
+            json.contains("\"failure_class\""),
+            "missing failure_class field"
+        );
     }
 
     #[test]

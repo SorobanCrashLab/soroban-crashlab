@@ -6,9 +6,8 @@
 //! Input: file path to WASM binary (argument) or default to soroban-example build artifact
 //! Output: JSON document with SHA256 hash, file size, and metadata
 
-use sha2::{Sha256, Digest};
 use serde::Serialize;
-use serde_json;
+use sha2::{Digest, Sha256};
 use std::env;
 use std::fs;
 use std::io::{self, Write};
@@ -55,12 +54,14 @@ fn main() {
 fn get_wasm_path() -> PathBuf {
     let mut args = env::args();
     let _ = args.next(); // skip program name
-    
+
     if let Some(path) = args.next() {
         PathBuf::from(path)
     } else {
         // Default to soroban-example build artifact relative to crashlab-core
-        PathBuf::from("../soroban-example/target/wasm32-unknown-unknown/release/soroban_example.wasm")
+        PathBuf::from(
+            "../soroban-example/target/wasm32-unknown-unknown/release/soroban_example.wasm",
+        )
     }
 }
 
@@ -85,9 +86,8 @@ fn compute_hash(wasm_path: &Path) -> Result<WasmHashExport, String> {
     };
 
     // Read the WASM binary
-    let bytes = fs::read(&resolved_path).map_err(|e| {
-        format!("failed to read wasm file at {:?}: {}", wasm_path, e)
-    })?;
+    let bytes = fs::read(&resolved_path)
+        .map_err(|e| format!("failed to read wasm file at {:?}: {}", wasm_path, e))?;
 
     if bytes.is_empty() {
         return Err(format!("wasm file is empty: {:?}", wasm_path));
@@ -135,7 +135,7 @@ mod tests {
         create_test_wasm(&test_path, test_data).expect("setup");
 
         let export = compute_hash(&test_path).expect("compute hash");
-        
+
         assert_eq!(export.file_size_bytes, test_data.len() as u64);
         assert!(!export.sha256_hash.is_empty());
         assert_eq!(export.format_version, "1.0");
@@ -187,7 +187,7 @@ mod tests {
     fn wasm_hash_export_differs_for_different_content() {
         let path1 = temp_wasm_path("content1");
         let path2 = temp_wasm_path("content2");
-        
+
         create_test_wasm(&path1, b"short").expect("setup path1");
         create_test_wasm(&path2, b"this is much longer content").expect("setup path2");
 
@@ -213,7 +213,7 @@ mod tests {
         };
 
         let json = serde_json::to_string_pretty(&export).expect("serialize");
-        
+
         // Verify JSON contains expected fields
         assert!(json.contains("wasm_path"));
         assert!(json.contains("/path/to/contract.wasm"));

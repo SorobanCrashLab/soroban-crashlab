@@ -216,7 +216,10 @@ mod tests {
     #[test]
     fn prng_mutator_is_deterministic_for_same_inputs() {
         let m = PrngMutator;
-        let seed = CaseSeed { id: 5, payload: vec![1, 2, 3] };
+        let seed = CaseSeed {
+            id: 5,
+            payload: vec![1, 2, 3],
+        };
         let a = m.mutate(&seed, &mut 42u64);
         let b = m.mutate(&seed, &mut 42u64);
         assert_eq!(a, b);
@@ -225,7 +228,10 @@ mod tests {
     #[test]
     fn prng_mutator_different_rng_states_produce_different_outputs() {
         let m = PrngMutator;
-        let seed = CaseSeed { id: 5, payload: vec![1, 2, 3] };
+        let seed = CaseSeed {
+            id: 5,
+            payload: vec![1, 2, 3],
+        };
         let a = m.mutate(&seed, &mut 1u64);
         let b = m.mutate(&seed, &mut 2u64);
         assert_ne!(a.payload, b.payload);
@@ -234,7 +240,10 @@ mod tests {
     #[test]
     fn prng_mutator_advances_rng_state() {
         let m = PrngMutator;
-        let seed = CaseSeed { id: 1, payload: vec![0] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![0],
+        };
         let mut rng = 99u64;
         let before = rng;
         m.mutate(&seed, &mut rng);
@@ -244,7 +253,10 @@ mod tests {
     #[test]
     fn prng_mutator_preserves_structure_of_seed_payload() {
         let m = PrngMutator;
-        let seed = CaseSeed { id: 5, payload: vec![1, 2, 3, 4, 5] };
+        let seed = CaseSeed {
+            id: 5,
+            payload: vec![1, 2, 3, 4, 5],
+        };
         let out = m.mutate(&seed, &mut 42u64);
 
         assert!(
@@ -258,7 +270,10 @@ mod tests {
     #[test]
     fn prng_mutator_empty_payload_produces_one_byte() {
         let m = PrngMutator;
-        let seed = CaseSeed { id: 7, payload: vec![] };
+        let seed = CaseSeed {
+            id: 7,
+            payload: vec![],
+        };
         let out = m.mutate(&seed, &mut 0u64);
         assert_eq!(out.payload.len(), 1);
     }
@@ -266,7 +281,10 @@ mod tests {
     #[test]
     fn prng_mutator_preserves_seed_id() {
         let m = PrngMutator;
-        let seed = CaseSeed { id: 42, payload: vec![0xFF; 8] };
+        let seed = CaseSeed {
+            id: 42,
+            payload: vec![0xFF; 8],
+        };
         let out = m.mutate(&seed, &mut 0u64);
         assert_eq!(out.id, 42);
     }

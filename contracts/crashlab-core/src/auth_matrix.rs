@@ -265,9 +265,10 @@ impl MatrixReport {
     /// Returns the FailureClass for a given mode's result, using
     /// stable_failure_class_for_bundle for legacy-safe classification.
     pub fn failure_class_for_mode(&self, mode: AuthMode) -> Option<FailureClass> {
-        self.results.iter().find(|r| r.mode == mode).map(|r| {
-            stable_failure_class_for_bundle(&self.seed, &r.signature)
-        })
+        self.results
+            .iter()
+            .find(|r| r.mode == mode)
+            .map(|r| stable_failure_class_for_bundle(&self.seed, &r.signature))
     }
 }
 
@@ -351,7 +352,10 @@ pub fn run_matrix_for_seeds<F>(
 where
     F: FnMut(&CaseSeed, AuthMode) -> Result<CrashSignature, SimulationError>,
 {
-    seeds.iter().map(|seed| run_matrix(seed, &mut runner)).collect()
+    seeds
+        .iter()
+        .map(|seed| run_matrix(seed, &mut runner))
+        .collect()
 }
 
 /// A human-readable mismatch summary for a MatrixReport, including FailureClass
@@ -470,9 +474,10 @@ mod tests {
 
         assert_eq!(report.mismatches.len(), 6);
         // No two non-Record modes should appear as a mismatch pair.
-        let non_record_pair = report.mismatches.iter().any(|&(a, b)| {
-            a != AuthMode::Record && b != AuthMode::Record
-        });
+        let non_record_pair = report
+            .mismatches
+            .iter()
+            .any(|&(a, b)| a != AuthMode::Record && b != AuthMode::Record);
         assert!(!non_record_pair);
     }
 
@@ -562,8 +567,14 @@ mod tests {
         assert_eq!(AuthMode::Enforce.to_string(), "enforce");
         assert_eq!(AuthMode::EnforceAdmin.to_string(), "enforce_admin");
         assert_eq!(AuthMode::EnforceOther.to_string(), "enforce_other");
-        assert_eq!(AuthMode::EnforceAdminOther.to_string(), "enforce_admin_other");
-        assert_eq!(AuthMode::EnforceMockSigned.to_string(), "enforce_mock_signed");
+        assert_eq!(
+            AuthMode::EnforceAdminOther.to_string(),
+            "enforce_admin_other"
+        );
+        assert_eq!(
+            AuthMode::EnforceMockSigned.to_string(),
+            "enforce_mock_signed"
+        );
         assert_eq!(AuthMode::Record.to_string(), "record");
         assert_eq!(
             AuthMode::RecordAllowNonroot.to_string(),
@@ -601,44 +612,65 @@ mod tests {
 
     #[test]
     fn empty_seed_runs_through_all_modes() {
-        let empty = CaseSeed { id: 1, payload: vec![] };
+        let empty = CaseSeed {
+            id: 1,
+            payload: vec![],
+        };
         let report = run_matrix(&empty, |s, _| {
             Ok(CrashSignature {
                 category: crate::taxonomy::classify_failure(s).as_str().to_string(),
                 digest: 0,
                 signature_hash: 0,
             })
-        }).unwrap();
+        })
+        .unwrap();
         assert!(report.is_consistent());
-        assert_eq!(report.failure_class_for_mode(AuthMode::Enforce), Some(FailureClass::EmptyInput));
+        assert_eq!(
+            report.failure_class_for_mode(AuthMode::Enforce),
+            Some(FailureClass::EmptyInput)
+        );
     }
 
     #[test]
     fn oversized_seed_runs_through_all_modes() {
-        let oversized = CaseSeed { id: 2, payload: vec![0xA0; 65] };
+        let oversized = CaseSeed {
+            id: 2,
+            payload: vec![0xA0; 65],
+        };
         let report = run_matrix(&oversized, |s, _| {
             Ok(CrashSignature {
                 category: crate::taxonomy::classify_failure(s).as_str().to_string(),
                 digest: 0,
                 signature_hash: 0,
             })
-        }).unwrap();
+        })
+        .unwrap();
         assert!(report.is_consistent());
-        assert_eq!(report.failure_class_for_mode(AuthMode::Record), Some(FailureClass::OversizedInput));
+        assert_eq!(
+            report.failure_class_for_mode(AuthMode::Record),
+            Some(FailureClass::OversizedInput)
+        );
     }
 
     #[test]
     fn invalid_enum_tag_seed_consistent_across_modes() {
-        let invalid = CaseSeed { id: 3, payload: vec![0xE0, 0xFF] };
+        let invalid = CaseSeed {
+            id: 3,
+            payload: vec![0xE0, 0xFF],
+        };
         let report = run_matrix(&invalid, |s, _| {
             Ok(CrashSignature {
                 category: crate::taxonomy::classify_failure(s).as_str().to_string(),
                 digest: 0,
                 signature_hash: 0,
             })
-        }).unwrap();
+        })
+        .unwrap();
         assert!(report.is_consistent());
-        assert_eq!(report.failure_class_for_mode(AuthMode::Enforce), Some(FailureClass::InvalidEnumTag));
+        assert_eq!(
+            report.failure_class_for_mode(AuthMode::Enforce),
+            Some(FailureClass::InvalidEnumTag)
+        );
     }
 
     #[test]
@@ -658,7 +690,8 @@ mod tests {
                     signature_hash: 2,
                 })
             }
-        }).unwrap();
+        })
+        .unwrap();
         assert!(!report.is_consistent());
         // 4 strict-enforce variants diverge from the other 3.
         assert_eq!(report.mismatches.len(), 4 * 3);
@@ -669,13 +702,14 @@ mod tests {
     #[test]
     fn determinism_test_same_seed_and_runner_yield_identical_reports() {
         let s = seed(100);
-        let mut runner = |s: &CaseSeed, mode: AuthMode| -> Result<CrashSignature, SimulationError> {
-            let digest = s.payload.len() as u64 + (mode as u64);
-            Ok(sig(digest))
-        };
+        let mut runner =
+            |s: &CaseSeed, mode: AuthMode| -> Result<CrashSignature, SimulationError> {
+                let digest = s.payload.len() as u64 + (mode as u64);
+                Ok(sig(digest))
+            };
         let report1 = run_matrix(&s, &mut runner).unwrap();
         let report2 = run_matrix(&s, &mut runner).unwrap();
-        
+
         assert_eq!(report1.mismatches, report2.mismatches);
         for (r1, r2) in report1.results.iter().zip(report2.results.iter()) {
             assert_eq!(r1.mode, r2.mode);
@@ -686,12 +720,15 @@ mod tests {
     #[test]
     fn mismatch_summary_formats_correctly() {
         let s = seed(5); // Payload: [1, 2, 3] -> Xdr
-        // Give each mode a distinct category so every pair is a mismatch.
-        let report = run_matrix(&s, |_, mode| Ok(CrashSignature {
-            category: mode.to_string(),
-            digest: mode as u64,
-            signature_hash: mode as u64,
-        })).unwrap();
+                         // Give each mode a distinct category so every pair is a mismatch.
+        let report = run_matrix(&s, |_, mode| {
+            Ok(CrashSignature {
+                category: mode.to_string(),
+                digest: mode as u64,
+                signature_hash: mode as u64,
+            })
+        })
+        .unwrap();
 
         let summary = format_mismatch_summary(&report);
         assert!(summary.contains("seed 5:"));
@@ -704,36 +741,38 @@ mod tests {
 
     #[test]
     fn integration_fuzzer_bundle_replay() {
-        use crate::bundle_persist::{save_case_bundle_json, load_case_bundle_json};
+        use crate::bundle_persist::{load_case_bundle_json, save_case_bundle_json};
+        use crate::classify;
         use crate::replay::replay_seed_bundle;
         use crate::CaseBundle;
-        use crate::classify;
 
         let s = seed(6);
         let reports = run_matrix_for_seeds(&[s.clone()], |s, _| {
             // Use the actual classify() function to get realistic signature values
             Ok(classify(s))
         });
-        
+
         let report = reports.into_iter().next().unwrap().unwrap();
         assert!(report.is_consistent());
-        
+
         let bundle = CaseBundle {
             seed: report.seed.clone(),
             signature: report.results[0].signature.clone(),
             environment: None,
             failure_payload: vec![],
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let bytes = save_case_bundle_json(&bundle).unwrap();
         let loaded_bundle = load_case_bundle_json(&bytes).unwrap();
-        
+
         let replay_result = replay_seed_bundle(&loaded_bundle);
-        assert!(replay_result.matches, 
-            "Replay mismatch: expected={:?}, actual={:?}", 
-            replay_result.expected, replay_result.actual);
+        assert!(
+            replay_result.matches,
+            "Replay mismatch: expected={:?}, actual={:?}",
+            replay_result.expected, replay_result.actual
+        );
         assert_eq!(replay_result.expected_class, FailureClass::Xdr); // Payload [1, 2, 3] begins with 1 -> Xdr
     }
 
@@ -742,8 +781,8 @@ mod tests {
     #[test]
     #[cfg(feature = "host-runner")]
     fn host_runner_works_with_matrix() {
-        use crate::HostContractRunner;
         use crate::runner::ContractRunner;
+        use crate::HostContractRunner;
 
         // Create a host runner with mock authorizations enabled
         let mut host_runner = HostContractRunner::new();
@@ -761,7 +800,7 @@ mod tests {
         // Verify the matrix detected no mismatches when all modes produce the same signature
         assert!(report.is_consistent());
         assert_eq!(report.results.len(), AuthMode::ALL.len());
-        
+
         // Verify each mode got the expected result
         for result in &report.results {
             assert_eq!(result.signature, first_result);
@@ -771,8 +810,8 @@ mod tests {
     #[test]
     #[cfg(feature = "host-runner")]
     fn host_runner_executes_multiple_seeds_with_matrix() {
-        use crate::HostContractRunner;
         use crate::runner::ContractRunner;
+        use crate::HostContractRunner;
 
         let seeds = vec![seed(100), seed(101), seed(102)];
         let mut host_runner = HostContractRunner::new();
@@ -780,11 +819,14 @@ mod tests {
         // Execute each seed through the host runner and verify they all work with matrix
         for test_seed in seeds {
             let sig = host_runner.run_seed(&test_seed).unwrap();
-            
+
             // Verify this signature works through the matrix
             let report = run_matrix(&test_seed, |_, _| Ok(sig.clone())).unwrap();
-            assert!(report.is_consistent(), 
-                "Seed {} should produce consistent signature across modes", test_seed.id);
+            assert!(
+                report.is_consistent(),
+                "Seed {} should produce consistent signature across modes",
+                test_seed.id
+            );
             assert_eq!(report.seed.id, test_seed.id);
         }
     }
@@ -792,8 +834,8 @@ mod tests {
     #[test]
     #[cfg(feature = "host-runner")]
     fn determinism_test_host_runner_produces_consistent_signatures() {
-        use crate::HostContractRunner;
         use crate::runner::ContractRunner;
+        use crate::HostContractRunner;
 
         let seed = seed(200);
         let mut runner1 = HostContractRunner::new();
@@ -811,18 +853,18 @@ mod tests {
         // Verify they work correctly through the matrix
         let sig1_clone = sig1.clone();
         let report1 = run_matrix(&seed, |_, _| Ok(sig1_clone.clone())).unwrap();
-        
+
         let sig2_clone = sig2.clone();
         let report2 = run_matrix(&seed, |_, _| Ok(sig2_clone.clone())).unwrap();
-        
+
         assert_eq!(report1.mismatches, report2.mismatches);
     }
 
     #[test]
     #[cfg(feature = "host-runner")]
     fn host_runner_with_mock_auths_disabled() {
-        use crate::HostContractRunner;
         use crate::runner::ContractRunner;
+        use crate::HostContractRunner;
 
         // Create a runner with mock authorizations disabled
         let mut runner_no_mock = HostContractRunner::with_mock_auths(false);
@@ -830,7 +872,7 @@ mod tests {
 
         // Execute the seed and verify it produces a valid signature
         let sig = runner_no_mock.run_seed(&seed).unwrap();
-        
+
         // Verify the signature can be used with matrix without errors
         let sig_clone = sig.clone();
         let report = run_matrix(&seed, |_, _| Ok(sig_clone.clone())).unwrap();
@@ -856,8 +898,14 @@ mod tests {
         assert_eq!(AuthMode::Enforce.signer_set(), SignerSet::None);
         assert_eq!(AuthMode::EnforceAdmin.signer_set(), SignerSet::Admin);
         assert_eq!(AuthMode::EnforceOther.signer_set(), SignerSet::Other);
-        assert_eq!(AuthMode::EnforceAdminOther.signer_set(), SignerSet::AdminAndOther);
-        assert_eq!(AuthMode::EnforceMockSigned.signer_set(), SignerSet::AdminAndOther);
+        assert_eq!(
+            AuthMode::EnforceAdminOther.signer_set(),
+            SignerSet::AdminAndOther
+        );
+        assert_eq!(
+            AuthMode::EnforceMockSigned.signer_set(),
+            SignerSet::AdminAndOther
+        );
         assert_eq!(AuthMode::Record.signer_set(), SignerSet::None);
         assert_eq!(AuthMode::RecordAllowNonroot.signer_set(), SignerSet::None);
     }
@@ -898,4 +946,3 @@ mod tests {
         assert_eq!(MISSING_AUTH_CATEGORY, "missing-auth");
     }
 }
-

@@ -162,7 +162,10 @@ pub fn validate_seed(seed: &CaseSeed) -> Result<(), Vec<SeedValidationError>> {
 }
 
 /// Validates a list of seeds against a schema.
-pub fn validate_seeds(seeds: &[CaseSeed], schema: &SeedSchema) -> Result<(), (usize, u64, Vec<SeedValidationError>)> {
+pub fn validate_seeds(
+    seeds: &[CaseSeed],
+    schema: &SeedSchema,
+) -> Result<(), (usize, u64, Vec<SeedValidationError>)> {
     for (i, seed) in seeds.iter().enumerate() {
         if let Err(errors) = seed.validate(schema) {
             return Err((i, seed.id, errors));
@@ -218,9 +221,7 @@ mod tests {
         let result = seed.validate(&schema);
         assert!(result.is_err());
         let errors = result.unwrap_err();
-        assert!(errors.contains(&SeedValidationError::InsufficientEntropy {
-            payload_len: 16
-        }));
+        assert!(errors.contains(&SeedValidationError::InsufficientEntropy { payload_len: 16 }));
     }
 
     #[test]
@@ -237,8 +238,14 @@ mod tests {
     fn validate_seeds_returns_error_details() {
         let schema = SeedSchema::with_payload_bounds(1, 64);
         let seeds = vec![
-            CaseSeed { id: 1, payload: vec![1] },
-            CaseSeed { id: 2, payload: vec![] }, // Invalid for min_payload_len: 1
+            CaseSeed {
+                id: 1,
+                payload: vec![1],
+            },
+            CaseSeed {
+                id: 2,
+                payload: vec![],
+            }, // Invalid for min_payload_len: 1
         ];
         let result = validate_seeds(&seeds, &schema);
         assert!(result.is_err());

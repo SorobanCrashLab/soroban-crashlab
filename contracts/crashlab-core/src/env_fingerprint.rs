@@ -91,10 +91,7 @@ impl ReplayAxis {
     /// (reproducibility contract §3/§4): they are reported as warnings, but a
     /// difference on them alone never marks the replay as materially divergent.
     pub fn is_material(self) -> bool {
-        matches!(
-            self,
-            ReplayAxis::Os | ReplayAxis::Arch | ReplayAxis::Family
-        )
+        matches!(self, ReplayAxis::Os | ReplayAxis::Arch | ReplayAxis::Family)
     }
 
     /// The section of `docs/reproducibility-contract.md` that documents this axis.
@@ -252,7 +249,8 @@ pub fn check_replay_environment(
     for axis in ReplayAxis::ALL {
         let recorded_value = rec.axis_value(axis);
         let current_value = current.axis_value(axis);
-        if recorded_value.is_empty() || current_value.is_empty() || recorded_value == current_value {
+        if recorded_value.is_empty() || current_value.is_empty() || recorded_value == current_value
+        {
             continue;
         }
 
@@ -306,7 +304,14 @@ mod tests {
     #[test]
     fn capture_records_extended_axes() {
         let fp = EnvironmentFingerprint::capture();
-        assert_eq!(fp.endian, if cfg!(target_endian = "big") { "big" } else { "little" });
+        assert_eq!(
+            fp.endian,
+            if cfg!(target_endian = "big") {
+                "big"
+            } else {
+                "little"
+            }
+        );
         assert_eq!(fp.pointer_width, usize::BITS.to_string());
         assert_eq!(fp.path_separator, std::path::MAIN_SEPARATOR_STR);
     }
@@ -484,9 +489,17 @@ mod tests {
         let report = check_replay_environment(Some(&recorded), &current);
         assert_eq!(
             report.differing_axes,
-            vec![ReplayAxis::Os, ReplayAxis::Arch, ReplayAxis::Endian, ReplayAxis::PathSeparator]
+            vec![
+                ReplayAxis::Os,
+                ReplayAxis::Arch,
+                ReplayAxis::Endian,
+                ReplayAxis::PathSeparator
+            ]
         );
-        assert_eq!(report.differing_axis_names(), "os, arch, endian, path_separator");
+        assert_eq!(
+            report.differing_axis_names(),
+            "os, arch, endian, path_separator"
+        );
         assert!(report.material_mismatch);
         assert_eq!(report.warnings.len(), report.differing_axes.len());
     }
@@ -510,7 +523,7 @@ mod tests {
             environment: Some(recorded_fp.clone()),
             failure_payload: Vec::new(),
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let current = EnvironmentFingerprint::new("windows", "x86_64", "windows", "0.1.0");
@@ -536,7 +549,7 @@ mod tests {
             environment: None,
             failure_payload: Vec::new(),
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
         let current = EnvironmentFingerprint::new("linux", "x86_64", "unix", "0.1.0");
         let report = check_bundle_replay_environment(&bundle, &current);

@@ -10,16 +10,8 @@ pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Parses `major.minor.patch` into a triple; unknown maps to 0.0.0.
 pub fn parse_version(v: &str) -> (u64, u64, u64) {
     let mut parts = v.split('.');
-    let major = parts
-        .next()
-        .unwrap_or("0")
-        .parse::<u64>()
-        .unwrap_or(0);
-    let minor = parts
-        .next()
-        .unwrap_or("0")
-        .parse::<u64>()
-        .unwrap_or(0);
+    let major = parts.next().unwrap_or("0").parse::<u64>().unwrap_or(0);
+    let minor = parts.next().unwrap_or("0").parse::<u64>().unwrap_or(0);
     let patch = parts
         .next()
         .unwrap_or("0")

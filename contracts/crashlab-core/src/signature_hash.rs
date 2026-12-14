@@ -158,7 +158,7 @@ fn fnv1a_byte(hash: u64, byte: u8) -> u64 {
 pub fn hash_category_payload(category: &str, payload: &[u8]) -> u64 {
     let mut hasher = SignatureHasher::new();
     hasher.push_category(category);
-    hasher.add_field("__payload__", &hex::encode(payload));
+    hasher.add_field("__payload__", hex::encode(payload));
     hasher.finish()
 }
 

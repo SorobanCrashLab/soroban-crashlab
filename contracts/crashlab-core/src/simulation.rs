@@ -193,7 +193,9 @@ pub fn timeout_crash_signature(seed: &CaseSeed) -> CrashSignature {
 pub fn panic_crash_signature(seed: &CaseSeed, panic_message: &str) -> CrashSignature {
     let category = "internal-panic";
     // Include a hash of the panic message in the digest for uniqueness
-    let panic_hash = panic_message.bytes().fold(0u64, |acc, b| acc.wrapping_add(b as u64));
+    let panic_hash = panic_message
+        .bytes()
+        .fold(0u64, |acc, b| acc.wrapping_add(b as u64));
     let digest = seed.payload.iter().fold(seed.id, |acc, b| {
         acc.wrapping_mul(1099511628211).wrapping_add(*b as u64)
     }) ^ panic_hash;
@@ -256,14 +258,13 @@ where
 
     let seed_clone = seed.clone();
     let (tx, rx) = mpsc::channel();
-    
+
     let _handle = thread::spawn(move || {
         // Use catch_unwind to capture panics from the worker
         let result: Result<CrashSignature, String> = std::panic::catch_unwind(
-            std::panic::AssertUnwindSafe(|| {
-                runner(&seed_clone)
-            })
-        ).map_err(|panic_info| {
+            std::panic::AssertUnwindSafe(|| runner(&seed_clone)),
+        )
+        .map_err(|panic_info| {
             // Extract panic message if available
             if let Some(s) = panic_info.downcast_ref::<&str>() {
                 s.to_string()
@@ -278,12 +279,12 @@ where
     });
 
     let result = rx.recv_timeout(Duration::from_millis(config.timeout_ms));
-    
+
     // Always decrement thread counter when done
     decrement_thread_count();
 
     match result {
-        Ok(Ok(sig)) => sig,  // Normal completion
+        Ok(Ok(sig)) => sig, // Normal completion
         Ok(Err(panic_msg)) => {
             // Worker thread panicked - don't join (already terminated)
             panic_crash_signature(seed, &panic_msg)
@@ -300,10 +301,6 @@ where
     }
 }
 
-
-
-
-
 #[cfg(test)]
 mod tests {
 
@@ -319,7 +316,7 @@ mod tests {
             payload: vec![0x50],
         };
         let cfg = SimulationTimeoutConfig::new(5000);
-        let sig = run_simulation_with_timeout(&seed, &cfg, |s| classify(s));
+        let sig = run_simulation_with_timeout(&seed, &cfg, classify);
         assert_ne!(sig.category, "timeout");
     }
 
@@ -347,7 +344,7 @@ mod tests {
             payload: vec![1],
         };
         let cfg = SimulationTimeoutConfig::new(0);
-        let sig = run_simulation_with_timeout(&seed, &cfg, |s| classify(s));
+        let sig = run_simulation_with_timeout(&seed, &cfg, classify);
         assert_eq!(sig.category, "timeout");
     }
 
@@ -407,12 +404,12 @@ mod tests {
             payload: vec![1, 2, 3],
         };
         let cfg = SimulationTimeoutConfig::new(5000);
-        
+
         // Worker that panics
         let sig = run_simulation_with_timeout(&seed, &cfg, |_| {
             panic!("test panic message");
         });
-        
+
         assert_eq!(sig.category, "internal-panic");
     }
 
@@ -423,11 +420,11 @@ mod tests {
             payload: vec![1, 2, 3],
         };
         let cfg = SimulationTimeoutConfig::new(5000);
-        
+
         let sig = run_simulation_with_timeout(&seed, &cfg, |_| {
             panic!("unique panic for this test");
         });
-        
+
         assert_eq!(sig.category, "internal-panic");
         // The digest should be different from the seed id alone due to panic hash
         assert_ne!(sig.digest, seed.id);
@@ -441,12 +438,12 @@ mod tests {
         };
         // Long timeout should be enough
         let cfg = SimulationTimeoutConfig::new(5000);
-        
+
         let sig = run_simulation_with_timeout(&seed, &cfg, |_| {
             // Panic immediately but in a scope to ensure it's caught
             panic!("immediate panic");
         });
-        
+
         assert_eq!(sig.category, "internal-panic");
     }
 
@@ -464,7 +461,7 @@ mod tests {
         };
         let cfg = SimulationTimeoutConfig::new(5000);
 
-        let _sig = run_simulation_with_timeout(&seed, &cfg, |s| classify(s));
+        let _sig = run_simulation_with_timeout(&seed, &cfg, classify);
 
         let deadline = std::time::Instant::now() + StdDuration::from_millis(2000);
         loop {
@@ -488,10 +485,10 @@ mod tests {
             id: 104,
             payload: vec![10, 11, 12],
         };
-        
+
         let timeout_sig = timeout_crash_signature(&seed);
         let panic_sig = panic_crash_signature(&seed, "test panic");
-        
+
         assert_ne!(timeout_sig.category, panic_sig.category);
         assert_eq!(panic_sig.category, "internal-panic");
     }
@@ -502,10 +499,10 @@ mod tests {
             id: 105,
             payload: vec![13, 14, 15],
         };
-        
+
         let panic1 = panic_crash_signature(&seed, "message one");
         let panic2 = panic_crash_signature(&seed, "message two");
-        
+
         // Different panic messages should produce different digests
         assert_ne!(panic1.digest, panic2.digest);
     }

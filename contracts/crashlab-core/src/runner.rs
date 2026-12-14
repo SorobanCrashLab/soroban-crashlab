@@ -101,7 +101,10 @@ impl ContractRunner for MockRunner {
         Ok(CrashSignature {
             category: "runtime-failure".to_string(),
             digest: seed.id,
-            signature_hash: seed.payload.iter().fold(0u64, |acc, b| acc.wrapping_add(*b as u64)),
+            signature_hash: seed
+                .payload
+                .iter()
+                .fold(0u64, |acc, b| acc.wrapping_add(*b as u64)),
         })
     }
 }
@@ -127,10 +130,21 @@ impl std::fmt::Display for RunnerCreationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             RunnerCreationError::InvalidRunnerType { runner_type } => {
-                write!(f, "invalid runner type: '{}'. Supported types: mock, host, rpc", runner_type)
+                write!(
+                    f,
+                    "invalid runner type: '{}'. Supported types: mock, host, rpc",
+                    runner_type
+                )
             }
-            RunnerCreationError::FeatureNotEnabled { feature, runner_type } => {
-                write!(f, "runner type '{}' requires the '{}' feature to be enabled", runner_type, feature)
+            RunnerCreationError::FeatureNotEnabled {
+                feature,
+                runner_type,
+            } => {
+                write!(
+                    f,
+                    "runner type '{}' requires the '{}' feature to be enabled",
+                    runner_type, feature
+                )
             }
         }
     }
@@ -177,8 +191,7 @@ impl std::error::Error for RunnerCreationError {}
 /// # let mut runner = create_runner().expect("failed to create runner");
 /// ```
 pub fn create_runner() -> Result<Box<dyn ContractRunner>, RunnerCreationError> {
-    let runner_type = std::env::var("CRASHLAB_RUNNER")
-        .unwrap_or_else(|_| "mock".to_string());
+    let runner_type = std::env::var("CRASHLAB_RUNNER").unwrap_or_else(|_| "mock".to_string());
 
     match runner_type.as_str() {
         "mock" => Ok(Box::new(MockRunner::default())),
@@ -198,15 +211,17 @@ pub fn create_runner() -> Result<Box<dyn ContractRunner>, RunnerCreationError> {
         "rpc" => {
             #[cfg(feature = "rpc-runner")]
             {
-                let rpc_url = std::env::var("CRASHLAB_RPC_URL")
-                    .map_err(|_| RunnerCreationError::InvalidRunnerType {
+                let rpc_url = std::env::var("CRASHLAB_RPC_URL").map_err(|_| {
+                    RunnerCreationError::InvalidRunnerType {
                         runner_type: "rpc (CRASHLAB_RPC_URL not set)".to_string(),
-                    })?;
-                let contract_id = std::env::var("CRASHLAB_CONTRACT_ID")
-                    .map_err(|_| RunnerCreationError::InvalidRunnerType {
+                    }
+                })?;
+                let contract_id = std::env::var("CRASHLAB_CONTRACT_ID").map_err(|_| {
+                    RunnerCreationError::InvalidRunnerType {
                         runner_type: "rpc (CRASHLAB_CONTRACT_ID not set)".to_string(),
-                    })?;
-                
+                    }
+                })?;
+
                 crate::RpcContractRunner::with_contract(rpc_url, contract_id)
                     .map(|runner| Box::new(runner) as Box<dyn ContractRunner>)
                     .map_err(|e| RunnerCreationError::InvalidRunnerType {
@@ -221,9 +236,7 @@ pub fn create_runner() -> Result<Box<dyn ContractRunner>, RunnerCreationError> {
                 })
             }
         }
-        _ => Err(RunnerCreationError::InvalidRunnerType {
-            runner_type,
-        }),
+        _ => Err(RunnerCreationError::InvalidRunnerType { runner_type }),
     }
 }
 
@@ -277,22 +290,25 @@ mod tests {
 
     #[test]
     fn mock_runner_returns_signature_for_seed() {
-        let seed = CaseSeed { id: 1, payload: vec![1, 2, 3] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![1, 2, 3],
+        };
         let mut runner = MockRunner::default();
 
         let sig = runner.run_seed(&seed).unwrap();
 
         assert_eq!(sig.category, "runtime-failure");
         assert_eq!(sig.digest, 1);
-        assert_eq!(
-            sig.signature_hash,
-            1u64.wrapping_add(2).wrapping_add(3)
-        );
+        assert_eq!(sig.signature_hash, 1u64.wrapping_add(2).wrapping_add(3));
     }
 
     #[test]
     fn mock_runner_forced_transient_error() {
-        let seed = CaseSeed { id: 1, payload: vec![1] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![1],
+        };
         let mut runner = MockRunner {
             forced_error: Some(RunnerError::Transient {
                 message: "rpc timeout".to_string(),
@@ -310,7 +326,10 @@ mod tests {
 
     #[test]
     fn mock_runner_forced_permanent_error() {
-        let seed = CaseSeed { id: 1, payload: vec![1] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![1],
+        };
         let mut runner = MockRunner {
             forced_error: Some(RunnerError::Permanent {
                 message: "contract panic".to_string(),
@@ -328,7 +347,10 @@ mod tests {
 
     #[test]
     fn mock_runner_forced_misconfigured_error() {
-        let seed = CaseSeed { id: 1, payload: vec![1] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![1],
+        };
         let mut runner = MockRunner {
             forced_error: Some(RunnerError::Misconfigured {
                 message: "missing contract id".to_string(),
@@ -349,7 +371,10 @@ mod tests {
         let _env = RunnerEnvGuard::unset();
 
         let runner = create_runner();
-        assert!(runner.is_ok(), "create_runner should succeed with no env var");
+        assert!(
+            runner.is_ok(),
+            "create_runner should succeed with no env var"
+        );
     }
 
     #[test]
@@ -357,7 +382,10 @@ mod tests {
         let _env = RunnerEnvGuard::set("mock");
 
         let runner = create_runner();
-        assert!(runner.is_ok(), "create_runner should succeed with CRASHLAB_RUNNER=mock");
+        assert!(
+            runner.is_ok(),
+            "create_runner should succeed with CRASHLAB_RUNNER=mock"
+        );
     }
 
     #[test]
@@ -365,8 +393,11 @@ mod tests {
         let _env = RunnerEnvGuard::set("invalid");
 
         let result = create_runner();
-        assert!(result.is_err(), "create_runner should fail with invalid runner type");
-        
+        assert!(
+            result.is_err(),
+            "create_runner should fail with invalid runner type"
+        );
+
         if let Err(err) = result {
             assert_eq!(
                 err,
@@ -384,8 +415,11 @@ mod tests {
         #[cfg(not(feature = "host-runner"))]
         {
             let result = create_runner();
-            assert!(result.is_err(), "create_runner should fail without host-runner feature");
-            
+            assert!(
+                result.is_err(),
+                "create_runner should fail without host-runner feature"
+            );
+
             if let Err(err) = result {
                 assert_eq!(
                     err,
@@ -400,7 +434,10 @@ mod tests {
         #[cfg(feature = "host-runner")]
         {
             let runner = create_runner();
-            assert!(runner.is_ok(), "create_runner should succeed with host-runner feature and CRASHLAB_RUNNER=host");
+            assert!(
+                runner.is_ok(),
+                "create_runner should succeed with host-runner feature and CRASHLAB_RUNNER=host"
+            );
         }
     }
 
@@ -434,7 +471,10 @@ mod tests {
         let _env = RunnerEnvGuard::set("mock");
 
         let mut runner = create_runner().expect("failed to create runner");
-        let seed = CaseSeed { id: 42, payload: vec![1, 2, 3] };
+        let seed = CaseSeed {
+            id: 42,
+            payload: vec![1, 2, 3],
+        };
 
         let sig = runner.run_seed(&seed).expect("seed execution failed");
         assert_eq!(sig.digest, 42);
@@ -451,7 +491,10 @@ mod tests {
         #[cfg(not(feature = "rpc-runner"))]
         {
             let result = create_runner();
-            assert!(result.is_err(), "create_runner should fail without rpc-runner feature");
+            assert!(
+                result.is_err(),
+                "create_runner should fail without rpc-runner feature"
+            );
 
             if let Err(err) = result {
                 assert_eq!(
@@ -469,7 +512,10 @@ mod tests {
             // With the feature enabled and missing env vars, we expect a
             // configuration error (missing CRASHLAB_RPC_URL), not a feature error.
             let result = create_runner();
-            assert!(result.is_err(), "create_runner should fail without CRASHLAB_RPC_URL");
+            assert!(
+                result.is_err(),
+                "create_runner should fail without CRASHLAB_RPC_URL"
+            );
             if let Err(err) = result {
                 let msg = err.to_string();
                 assert!(msg.contains("rpc"), "Error should mention rpc: {}", msg);
@@ -486,12 +532,15 @@ mod tests {
 
         let result = create_runner();
         assert!(result.is_err());
-        
+
         // The error should mention missing CRASHLAB_RPC_URL
         if let Err(err) = result {
             let err_str = err.to_string();
-            assert!(err_str.contains("CRASHLAB_RPC_URL") || err_str.contains("rpc"), 
-                "Expected error about missing RPC URL, got: {}", err_str);
+            assert!(
+                err_str.contains("CRASHLAB_RPC_URL") || err_str.contains("rpc"),
+                "Expected error about missing RPC URL, got: {}",
+                err_str
+            );
         }
     }
 
@@ -502,7 +551,11 @@ mod tests {
             runner_type: "bad-value".to_string(),
         };
         let err_str = err.to_string();
-        assert!(err_str.contains("rpc"), "Supported types should include rpc: {}", err_str);
+        assert!(
+            err_str.contains("rpc"),
+            "Supported types should include rpc: {}",
+            err_str
+        );
 
         // FeatureNotEnabled correctly reports the rpc-runner feature name
         let feature_err = RunnerCreationError::FeatureNotEnabled {
@@ -525,4 +578,3 @@ mod tests {
         }
     }
 }
-

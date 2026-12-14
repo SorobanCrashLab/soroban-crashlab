@@ -665,7 +665,7 @@ fn test_supply_equals_sum_of_balances() {
     let mut sum: i128 = 0;
     for account in [&admin, &alice, &bob].iter() {
         sum = sum
-            .checked_add(client.balance(*account))
+            .checked_add(client.balance(account))
             .expect("balance sum overflowed");
     }
 

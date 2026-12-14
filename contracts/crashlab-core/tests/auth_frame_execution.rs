@@ -107,7 +107,10 @@ fn enforce_no_signers_transfer_classifies_as_missing_auth() {
         "Enforce/no-signers/transfer must be missing-auth, got: {}",
         sig.category
     );
-    assert!(diag.is_missing_auth(), "diagnostic must record missing-auth");
+    assert!(
+        diag.is_missing_auth(),
+        "diagnostic must record missing-auth"
+    );
     assert_eq!(
         diag.rejecting_call_site.as_deref(),
         Some("transfer"),
@@ -178,8 +181,8 @@ fn record_mode_never_produces_missing_auth() {
     let seeds = vec![
         seed(20, vec![0x02, 0x01]), // transfer
         seed(21, vec![0x03, 0x01]), // burn
-        seed(22, vec![0x00]),        // total_supply (no require_auth)
-        seed(23, vec![0x01]),        // initialize+balance (no require_auth)
+        seed(22, vec![0x00]),       // total_supply (no require_auth)
+        seed(23, vec![0x01]),       // initialize+balance (no require_auth)
     ];
 
     for s in &seeds {
@@ -246,8 +249,8 @@ fn differential_no_require_auth_seeds_are_consistent_across_modes() {
     let r = runner();
 
     for (id, payload) in &[
-        (40u64, vec![0x00u8]),        // total_supply on uninitialized → trap
-        (41u64, vec![0x01u8]),        // initialize+balance → success
+        (40u64, vec![0x00u8]), // total_supply on uninitialized → trap
+        (41u64, vec![0x01u8]), // initialize+balance → success
     ] {
         let s = seed(*id, payload.clone());
         let (sig_record, _) = r.run_seed_with_mode(&s, AuthMode::Record).unwrap();

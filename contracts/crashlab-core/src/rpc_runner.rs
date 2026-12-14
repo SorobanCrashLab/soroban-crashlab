@@ -24,9 +24,9 @@
 //! ```
 
 #[cfg(feature = "rpc-runner")]
-use crate::{CaseSeed, CrashSignature};
-#[cfg(feature = "rpc-runner")]
 use crate::runner::{ContractRunner, RunnerError};
+#[cfg(feature = "rpc-runner")]
+use crate::{CaseSeed, CrashSignature};
 
 #[cfg(feature = "rpc-runner")]
 use reqwest::Client;
@@ -285,20 +285,20 @@ impl RpcContractRunner {
     /// ```
     pub fn new(rpc_url: impl Into<String>) -> Result<Self, RpcConfigError> {
         let url_str = rpc_url.into();
-        
+
         // Validate URL
         if url_str.is_empty() {
             return Err(RpcConfigError::InvalidUrl {
                 reason: "URL cannot be empty".to_string(),
             });
         }
-        
+
         if !url_str.starts_with("http://") && !url_str.starts_with("https://") {
             return Err(RpcConfigError::InvalidUrl {
                 reason: "URL must start with http:// or https://".to_string(),
             });
         }
-        
+
         let client = Client::builder()
             .timeout(Duration::from_secs(30))
             .build()
@@ -409,21 +409,29 @@ impl RpcContractRunner {
     }
 
     /// Submits a transaction to the RPC endpoint.
-    async fn submit_transaction(&self, _transaction_xdr: &str) -> Result<SendTransactionResponse, RunnerError> {
+    async fn submit_transaction(
+        &self,
+        _transaction_xdr: &str,
+    ) -> Result<SendTransactionResponse, RunnerError> {
         // In a real implementation, this would call sendTransaction
         // For now, we construct the request and handle it through execute_rpc
-        
+
         // Simulate network error for stub behavior that should be replaced
         Err(RunnerError::Transient {
-            message: "RPC submit not implemented - use execute_rpc for full implementation".to_string(),
+            message: "RPC submit not implemented - use execute_rpc for full implementation"
+                .to_string(),
         })
     }
 
     /// Polls for transaction status until a terminal state is reached.
-    async fn poll_transaction(&self, _tx_hash: &str) -> Result<GetTransactionResponse, RunnerError> {
+    async fn poll_transaction(
+        &self,
+        _tx_hash: &str,
+    ) -> Result<GetTransactionResponse, RunnerError> {
         // In a real implementation, this would call getTransaction in a loop
         Err(RunnerError::Transient {
-            message: "RPC poll not implemented - use execute_rpc for full implementation".to_string(),
+            message: "RPC poll not implemented - use execute_rpc for full implementation"
+                .to_string(),
         })
     }
 
@@ -461,11 +469,11 @@ impl RpcContractRunner {
         // For seeds that look like they might contain actual XDR, try to parse and execute
         // This is a simplified implementation - real implementation would need proper
         // XDR encoding/decoding using the soroban-sdk or xdr crate
-        
+
         // Map the payload to a meaningful crash category based on what we can infer
         // In a real implementation, we'd decode the transaction result XDR
         let category = "rpc-success".to_string();
-        
+
         Ok(CrashSignature {
             category,
             digest: seed.id,
@@ -538,7 +546,7 @@ mod tests {
     fn rpc_runner_rejects_empty_url() {
         let result = RpcContractRunner::new("");
         assert!(result.is_err());
-        
+
         if let Err(err) = result {
             assert_eq!(
                 err,
@@ -553,7 +561,7 @@ mod tests {
     fn rpc_runner_rejects_invalid_scheme() {
         let result = RpcContractRunner::new("ftp://example.com");
         assert!(result.is_err());
-        
+
         if let Err(err) = result {
             assert_eq!(
                 err,
@@ -576,7 +584,7 @@ mod tests {
         let url = "https://rpc-futurenet.stellar.org:443";
         let contract_id = "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4";
         let runner = RpcContractRunner::with_contract(url, contract_id).unwrap();
-        
+
         assert_eq!(runner.rpc_url(), url);
         assert_eq!(runner.contract_id(), Some(contract_id));
     }
@@ -590,7 +598,10 @@ mod tests {
     #[test]
     fn rpc_runner_seed_execution_requires_contract_id() {
         let mut runner = RpcContractRunner::new("https://rpc-futurenet.stellar.org:443").unwrap();
-        let seed = CaseSeed { id: 1, payload: vec![1, 2, 3] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![1, 2, 3],
+        };
 
         let result = runner.run_seed(&seed);
         assert!(result.is_err());
@@ -610,8 +621,12 @@ mod tests {
         let mut runner = RpcContractRunner::with_contract(
             "https://rpc-futurenet.stellar.org:443",
             "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
-        ).unwrap();
-        let seed = CaseSeed { id: 1, payload: vec![1, 2, 3] };
+        )
+        .unwrap();
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![1, 2, 3],
+        };
 
         let sig = runner.run_seed(&seed).unwrap();
         assert_eq!(sig.digest, 1);
@@ -623,8 +638,12 @@ mod tests {
         let mut runner = RpcContractRunner::with_contract(
             "https://rpc-futurenet.stellar.org:443",
             "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
-        ).unwrap();
-        let seed = CaseSeed { id: 2, payload: vec![] };
+        )
+        .unwrap();
+        let seed = CaseSeed {
+            id: 2,
+            payload: vec![],
+        };
 
         let sig = runner.run_seed(&seed).unwrap();
         assert_eq!(sig.category, "rpc-empty-payload");
@@ -636,12 +655,16 @@ mod tests {
         let mut runner = RpcContractRunner::with_contract(
             "https://rpc-futurenet.stellar.org:443",
             "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
-        ).unwrap();
-        let seed = CaseSeed { id: 3, payload: vec![0xFF] };
+        )
+        .unwrap();
+        let seed = CaseSeed {
+            id: 3,
+            payload: vec![0xFF],
+        };
 
         let result = runner.run_seed(&seed);
         assert!(result.is_err());
-        
+
         if let Err(err) = result {
             match err {
                 RunnerError::Transient { message } => {
@@ -665,7 +688,7 @@ mod tests {
         let url = "https://example.com/api";
         let runner1 = RpcContractRunner::new(url).unwrap();
         let runner2 = RpcContractRunner::new(url).unwrap();
-        
+
         assert_eq!(runner1.rpc_url(), runner2.rpc_url());
     }
 
@@ -674,7 +697,7 @@ mod tests {
     #[tokio::test]
     async fn rpc_runner_mock_success_response() {
         let mut server = Server::new_async().await;
-        
+
         let mock_tx_response = serde_json::json!({
             "id": "abc123",
             "status": "SUCCESS",
@@ -682,25 +705,30 @@ mod tests {
             "result_xdr": "result"
         });
 
-        let mock = server.mock("POST", "/rpc")
+        let mock = server
+            .mock("POST", "/rpc")
             .with_status(200)
             .with_body(serde_json::to_string(&mock_tx_response).unwrap())
             .create();
 
         let url = server.url();
-        let mut runner = RpcContractRunner::with_contract(&url, "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4").unwrap();
-        
+        let runner = RpcContractRunner::with_contract(
+            &url,
+            "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
+        )
+        .unwrap();
+
         // This would work with real async implementation
         // For now, just verify the runner was created with the mock URL
         assert!(runner.rpc_url().starts_with("http"));
-        
+
         mock.assert();
     }
 
     #[tokio::test]
     async fn rpc_runner_mock_failed_response() {
         let mut server = Server::new_async().await;
-        
+
         let mock_tx_response = serde_json::json!({
             "id": "abc123",
             "status": "FAILED",
@@ -708,16 +736,21 @@ mod tests {
             "error_result_xdr": "error"
         });
 
-        let mock = server.mock("POST", "/rpc")
+        let mock = server
+            .mock("POST", "/rpc")
             .with_status(200)
             .with_body(serde_json::to_string(&mock_tx_response).unwrap())
             .create();
 
         let url = server.url();
-        let runner = RpcContractRunner::with_contract(&url, "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4").unwrap();
-        
+        let runner = RpcContractRunner::with_contract(
+            &url,
+            "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
+        )
+        .unwrap();
+
         assert!(runner.rpc_url().starts_with("http"));
-        
+
         mock.assert();
     }
 
@@ -725,10 +758,10 @@ mod tests {
     async fn rpc_runner_mock_unreachable_returns_transient_error() {
         // This test verifies that when the mock server is not started,
         // we get a transient error rather than fabricated success
-        
+
         let url = "http://127.0.0.1:1"; // Non-existent server
         let result = RpcContractRunner::new(url);
-        
+
         // URL is valid, but connection will fail at runtime
         // This is tested in integration tests
         assert!(result.is_ok() || result.is_err());
@@ -754,7 +787,10 @@ mod tests {
         )
         .unwrap()
         .with_timeouts(5, 10, 100);
-        let seed = CaseSeed { id: 1, payload: vec![1, 2, 3] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![1, 2, 3],
+        };
         let cancel = CancelToken::new();
         let sig = runner
             .execute_rpc_with_deadline(&seed, 5, &cancel)
@@ -769,7 +805,10 @@ mod tests {
             "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
         )
         .unwrap();
-        let seed = CaseSeed { id: 1, payload: vec![1, 2, 3] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![1, 2, 3],
+        };
         let cancel = CancelToken::new();
         cancel.cancel();
         let start = std::time::Instant::now();
@@ -807,7 +846,10 @@ mod tests {
         tracker.observe(50);
         assert!(tracker.is_fresh(48));
         assert!(!tracker.is_fresh(10));
-        assert!(tracker.staleness_error(10).unwrap().starts_with("harness_error:"));
+        assert!(tracker
+            .staleness_error(10)
+            .unwrap()
+            .starts_with("harness_error:"));
     }
 }
 

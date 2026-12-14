@@ -73,13 +73,13 @@ impl Default for RetryConfig {
 /// If `f` returns [`SimulationError::NonTransient`] or a successful result, the execution stops.
 pub fn execute_with_retry<F, T>(
     config: &RetryConfig,
-    mut prng: Option<&mut SeededPrng>,
+    prng: Option<&mut SeededPrng>,
     mut f: F,
 ) -> Result<T, SimulationError>
 where
     F: FnMut() -> Result<T, SimulationError>,
 {
-    execute_with_retry_counting(config, prng.as_deref_mut(), &mut f).0
+    execute_with_retry_counting(config, prng, &mut f).0
 }
 
 /// Retry execution with an attempt counter for fault-injection assertions.

@@ -134,15 +134,15 @@ mod tests {
 
     #[test]
     fn provenance_refs_round_trip() {
-        let meta = RunMetadata::new("run".to_string(), 1000).with_provenance_refs(
-            "run-42",
-            "0.1.0",
-            "deadbeef",
-        );
+        let meta = RunMetadata::new("run".to_string(), 1000)
+            .with_provenance_refs("run-42", "0.1.0", "deadbeef");
         let bytes = meta.save_json().unwrap();
         let loaded = RunMetadata::load_json(&bytes).unwrap();
         assert_eq!(loaded.run_id.as_deref(), Some("run-42"));
         assert_eq!(loaded.engine_version.as_deref(), Some("0.1.0"));
-        assert_eq!(loaded.environment_fingerprint_hash.as_deref(), Some("deadbeef"));
+        assert_eq!(
+            loaded.environment_fingerprint_hash.as_deref(),
+            Some("deadbeef")
+        );
     }
 }

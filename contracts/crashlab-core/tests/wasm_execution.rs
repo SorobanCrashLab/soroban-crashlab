@@ -1,0 +1,102 @@
+//! Compiled-WASM integration coverage.
+//!
+//! This test exercises the real execution path: a WASM artifact produced by
+//! `stellar contract build` is loaded through `HostContractRunner`, deployed
+//! into a Soroban test host, invoked, and the resulting host diagnostics are
+//! asserted. It is NOT a native Rust unit test of the contract.
+//!
+//! Set `CRASHLAB_CONTRACT_WASM` to the path of a freshly built `.wasm` (the
+//! `wasm.yml` workflow does this). Without it the artifact-specific test
+//! prints an explicit skip message; the bundled-fixture test below still runs.
+//!
+//! The two artifacts are intentionally built from different SDK toolchains and
+//! can report the same uninitialized-storage failure differently (a guest
+//! abort in the older fixture, a typed contract error in the fresh build).
+//! Both are valid host observations; the test asserts that a real failure was
+//! observed with diagnostics, never a fabricated category.
+
+#![cfg(feature = "host-runner")]
+
+use crashlab_core::{CaseSeed, ContractRunner, HostContractRunner};
+
+/// Bundled fixture, independent of `CRASHLAB_CONTRACT_WASM`.
+const BUNDLED_WASM: &[u8] = include_bytes!("../fixtures/soroban-example.wasm");
+
+fn seed(id: u64, payload: Vec<u8>) -> CaseSeed {
+    CaseSeed { id, payload }
+}
+
+fn assert_real_host_failure(category: &str, diagnostics: &crashlab_core::HostDiagnostics) {
+    assert_ne!(
+        category, "success",
+        "uninitialized read must fail in the host"
+    );
+    assert!(
+        category.starts_with("contract-") || category == "trap",
+        "unexpected host-derived category: {category}"
+    );
+    assert!(
+        diagnostics.error_code.is_some(),
+        "a real host failure carries an error code: {diagnostics:?}"
+    );
+    assert!(
+        diagnostics.cpu_instruction_cost.unwrap_or(0) > 0,
+        "a real host invocation consumes budget: {diagnostics:?}"
+    );
+    assert_eq!(
+        diagnostics.frame_summary.as_deref(),
+        Some("top-level entrypoint: total_supply")
+    );
+}
+
+#[test]
+fn bundled_fixture_executes_real_host_entrypoints() {
+    let mut runner = HostContractRunner::with_wasm(BUNDLED_WASM.to_vec());
+
+    let success = runner
+        .run_seed(&seed(1, vec![0x01]))
+        .expect("initialize + balance must execute in the host");
+    assert_eq!(success.category, "success", "host did not report success");
+
+    let failure = runner
+        .run_seed_with_diagnostics(&seed(2, vec![0x00]))
+        .expect("uninitialized total_supply must execute in the host");
+    assert_real_host_failure(&failure.signature.category, &failure.diagnostics);
+    assert_ne!(success.signature_hash, failure.signature.signature_hash);
+}
+
+#[test]
+fn freshly_compiled_artifact_executes_real_host_entrypoints() {
+    let Ok(path) = std::env::var("CRASHLAB_CONTRACT_WASM") else {
+        eprintln!(
+            "SKIP: CRASHLAB_CONTRACT_WASM is unset; set it to a freshly built \
+             soroban_example.wasm to run compiled-artifact coverage"
+        );
+        return;
+    };
+
+    let wasm = std::fs::read(&path)
+        .unwrap_or_else(|e| panic!("could not read compiled WASM at '{path}': {e}"));
+    assert_eq!(
+        &wasm[..4],
+        b"\0asm",
+        "artifact at '{path}' is not a WASM module"
+    );
+    assert!(
+        wasm.len() > 1_000,
+        "artifact at '{path}' is implausibly small"
+    );
+
+    let mut runner = HostContractRunner::with_wasm(wasm);
+
+    let success = runner
+        .run_seed(&seed(11, vec![0x01]))
+        .unwrap_or_else(|e| panic!("compiled WASM failed to execute initialize/balance: {e}"));
+    assert_eq!(success.category, "success");
+
+    let failure = runner
+        .run_seed_with_diagnostics(&seed(12, vec![0x00]))
+        .unwrap_or_else(|e| panic!("compiled WASM failed to execute total_supply: {e}"));
+    assert_real_host_failure(&failure.signature.category, &failure.diagnostics);
+    assert_ne!(success.signature_hash, failure.signature.signature_hash);
+}

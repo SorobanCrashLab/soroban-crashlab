@@ -648,7 +648,7 @@ impl RunProgress for CampaignHealth {
         self.monitor.record_case();
 
         let interval = self.emit_every_seeds.max(1);
-        if seeds_processed % interval == 0 {
+        if seeds_processed.is_multiple_of(interval) {
             self.emit_snapshot(seeds_processed);
         }
     }
@@ -740,7 +740,25 @@ mod tests {
         let line = snapshot.to_json_line().expect("serialize");
         let parsed = HealthSnapshot::from_json_line(&line).expect("parse");
 
-        assert_eq!(parsed, snapshot);
+        // `cases_per_second` is derived from wall-clock elapsed time. The
+        // JSON value round-trip can shift its last decimal, so compare it
+        // with a relative tolerance and require every other field to match
+        // exactly. This keeps the round-trip assertion meaningful without
+        // making CI depend on floating-point formatting.
+        let expected_rate = snapshot.throughput.cases_per_second;
+        let parsed_rate = parsed.throughput.cases_per_second;
+        assert!(
+            (parsed_rate - expected_rate).abs() <= expected_rate.abs() * 1e-12,
+            "throughput rate changed materially: {expected_rate} -> {parsed_rate}"
+        );
+        let expected = HealthSnapshot {
+            throughput: ThroughputMetrics {
+                cases_per_second: parsed_rate,
+                ..snapshot.throughput.clone()
+            },
+            ..snapshot.clone()
+        };
+        assert_eq!(parsed, expected);
         assert_eq!(parsed.schema_version, HEALTH_SNAPSHOT_SCHEMA_VERSION);
         assert_eq!(parsed.run_id, 9);
         assert_eq!(parsed.campaign_id.as_deref(), Some("campaign-1"));
@@ -824,9 +842,7 @@ mod tests {
             echo.diagnostics
                 .frame_summary
                 .as_ref()
-                .map_or(true, |summary| {
-                    summary.len() <= MAX_DIAGNOSTIC_FRAME_SUMMARY_BYTES
-                })
+                .is_none_or(|summary| summary.len() <= MAX_DIAGNOSTIC_FRAME_SUMMARY_BYTES)
         }));
 
         let mut legacy_value = serde_json::to_value(&snapshot).unwrap();
@@ -1019,10 +1035,9 @@ mod tests {
 
         fs::write(
             &path,
-            format!(
-                "{}",
-                "{broken}\n".repeat(MAX_CORRUPT_HEALTH_SNAPSHOT_LINES + 1)
-            ),
+            "{broken}\n"
+                .repeat(MAX_CORRUPT_HEALTH_SNAPSHOT_LINES + 1)
+                .to_string(),
         )
         .expect("write corrupt log");
         assert!(matches!(

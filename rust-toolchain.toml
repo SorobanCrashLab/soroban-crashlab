@@ -1,0 +1,11 @@
+# Pinned toolchain for the whole repository.
+#
+# Soroban contracts must be built for `wasm32v1-none`, which requires Rust
+# >= 1.84. `wasm32-unknown-unknown` is not a supported Soroban runtime target
+# on Rust >= 1.82. 1.95.0 is the toolchain used for the reproducibility
+# evidence recorded in docs/reproducibility-contract.md.
+[toolchain]
+channel = "1.95.0"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32v1-none"]
+profile = "minimal"

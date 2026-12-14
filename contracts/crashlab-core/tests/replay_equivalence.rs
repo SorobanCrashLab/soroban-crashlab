@@ -41,9 +41,9 @@
 //! libtest discards the output of passing tests otherwise.
 
 use crashlab_core::{
-    CaseSeed, EnvironmentFingerprint, ReplayAxis, SeededPrng, classify, classify_failure,
-    load_case_bundle_json, replay_mismatch_message, replay_seed_bundle, replay_success_message,
-    save_case_bundle_json, to_bundle,
+    classify, classify_failure, load_case_bundle_json, replay_mismatch_message, replay_seed_bundle,
+    replay_success_message, save_case_bundle_json, to_bundle, CaseSeed, EnvironmentFingerprint,
+    ReplayAxis, SeededPrng,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -66,21 +66,18 @@ const OVERSIZED_PAYLOAD: [u8; 65] = [0xA0; 65];
 /// discriminant bucket. (`timeout`, `internal-panic` and `unknown` are runner
 /// outcomes, not payload outcomes, so no seed can produce them.)
 const FIXED_SEEDS: &[(u64, &[u8])] = &[
-    (1_001, &[]),                       // empty-input
-    (1_002, &[0x00]),                   // xdr (bucket start)
-    (1_003, &[0x1F, 0x7F]),             // xdr (bucket end)
-    (1_004, &[0x20]),                   // state (bucket start)
-    (1_005, &[0x5F, 0x01, 0x02, 0x03]), // state (bucket end)
-    (1_006, &[0x60]),                   // budget (bucket start)
-    (1_007, &[0x9F, 0x10, 0x20]),       // budget (bucket end)
-    (1_008, &[0xA0]),                   // auth (bucket start)
-    (1_009, &[0xFF, 0xFF]),             // auth (bucket end)
-    (1_010, &[ENUM_MARKER, 0xFE]),      // invalid-enum-tag
-    (1_011, &OVERSIZED_PAYLOAD),        // oversized-input
-    (
-        1_012,
-        &[0x30, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77],
-    ), // state, multi-byte payload
+    (1_001, &[]),                                               // empty-input
+    (1_002, &[0x00]),                                           // xdr (bucket start)
+    (1_003, &[0x1F, 0x7F]),                                     // xdr (bucket end)
+    (1_004, &[0x20]),                                           // state (bucket start)
+    (1_005, &[0x5F, 0x01, 0x02, 0x03]),                         // state (bucket end)
+    (1_006, &[0x60]),                                           // budget (bucket start)
+    (1_007, &[0x9F, 0x10, 0x20]),                               // budget (bucket end)
+    (1_008, &[0xA0]),                                           // auth (bucket start)
+    (1_009, &[0xFF, 0xFF]),                                     // auth (bucket end)
+    (1_010, &[ENUM_MARKER, 0xFE]),                              // invalid-enum-tag
+    (1_011, &OVERSIZED_PAYLOAD),                                // oversized-input
+    (1_012, &[0x30, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77]), // state, multi-byte payload
 ];
 
 /// Seeds derived from a pinned PRNG stream. The constants are literals rather
@@ -188,8 +185,8 @@ fn golden_path() -> PathBuf {
 }
 
 fn golden_mode() -> String {
-    let mode = std::env::var("CRASHLAB_REPLAY_GOLDEN_MODE")
-        .unwrap_or_else(|_| "strict".to_string());
+    let mode =
+        std::env::var("CRASHLAB_REPLAY_GOLDEN_MODE").unwrap_or_else(|_| "strict".to_string());
     assert!(
         matches!(mode.as_str(), "strict" | "report" | "update"),
         "unknown CRASHLAB_REPLAY_GOLDEN_MODE {mode:?}: expected strict, report or update"
