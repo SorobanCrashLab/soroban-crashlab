@@ -1,7 +1,7 @@
 # Soroban Faultline — transformation completion report
 
 **Date:** 2026-12-14
-**Branch:** `rebuild/product-foundation` at `ff096a4d`
+**Branch:** `rebuild/product-foundation` at `c669ffb4`
 **Base:** `main` at `2d724ff5` (unchanged locally and remotely)
 **Scope:** discovery, foundation, real WASM execution, CI, documentation, backlog and publication
 **Status:** transformation delivered on the development branch; no merge to `main`
@@ -203,7 +203,7 @@ work was 929 passed / 1 failed; the failing test is now fixed.
 ## H. GitHub community infrastructure
 
 - Development branch created from untouched `main` and pushed:
-  `rebuild/product-foundation` at `ff096a4d80c319dd600d4da6692c0c843b7c61b0`.
+  `rebuild/product-foundation` at `c669ffb480c319dd600d4da6692c0c843b7c61b0`.
 - No PR to `main` was created or merged, as required.
 - **58 issues published**, verified on GitHub with a deduplicated ledger at
   `docs/roadmap/publication-ledger.json`. Issue numbers run from #2400 to #2457.
