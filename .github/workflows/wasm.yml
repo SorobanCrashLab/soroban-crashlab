@@ -1,0 +1,86 @@
+name: Soroban WASM validation
+
+# Required gate: compile the example contract with the official tooling,
+# validate the artifact, and execute it through the real Soroban host.
+# A default `mock` campaign is NOT evidence of WASM execution.
+on:
+  pull_request:
+  push:
+    branches: [main, "rebuild/product-foundation"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasm-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  STELLAR_CLI_VERSION: 26.1.0
+  WASM_PATH: contracts/target/wasm32v1-none/release/soroban_example.wasm
+
+jobs:
+  wasm:
+    name: build + validate + execute compiled WASM
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c
+        with:
+          toolchain: 1.95.0
+          components: rustfmt
+          targets: wasm32v1-none
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: contracts
+
+      - name: Install pinned Stellar CLI
+        run: cargo install --locked stellar-cli --version "$STELLAR_CLI_VERSION"
+        env:
+          CARGO_NET_RETRY: "5"
+
+      - name: Build example contract with stellar contract build
+        run: bash scripts/contracts/build-soroban-example.sh
+
+      - name: Validate WASM artifact structure and record checksum
+        shell: bash
+        run: |
+          test -f "$WASM_PATH" || { echo "::error::missing WASM artifact"; exit 1; }
+          python3 - "$WASM_PATH" <<'PY'
+          import pathlib, sys, hashlib
+          p = pathlib.Path(sys.argv[1])
+          data = p.read_bytes()
+          assert len(data) > 1000, f"artifact implausibly small: {len(data)} bytes"
+          assert data[:4] == b"\0asm", "artifact is not a WASM module"
+          assert data[4:8] == b"\x01\0\0\0", "unsupported WASM version"
+          print(f"wasm_bytes={len(data)}")
+          print(f"wasm_sha256={hashlib.sha256(data).hexdigest()}")
+          PY
+
+      - name: Host-runner unit tests (bundled fixture)
+        working-directory: contracts
+        run: cargo test -p crashlab-core --features host-runner --locked --lib
+
+      - name: Execute freshly compiled WASM through the host runner
+        working-directory: contracts
+        env:
+          CRASHLAB_CONTRACT_WASM: ${{ github.workspace }}/contracts/target/wasm32v1-none/release/soroban_example.wasm
+        run: |
+          cargo test -p crashlab-core --features host-runner --locked \
+            --test wasm_execution -- --nocapture
+
+      - name: Upload WASM artifact
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
+        with:
+          name: soroban-example-wasm
+          path: ${{ env.WASM_PATH }}
+          if-no-files-found: error
+          retention-days: 7

@@ -46,20 +46,23 @@ fi
 
 # ------------------------------------------------------- 2. shared SHA pins
 # `sort -u` collapses repeated uses of the *same* action, which is normal and
-# fine. Only a SHA carrying two or more *different* action names is a problem,
-# so the grouping below has to count distinct names per SHA, not occurrences.
+# fine. A SHA shared by actions in the same repository (e.g. the three
+# github/codeql-action/* actions) is also legitimate: they are one commit.
+# Only the same SHA used across *different* repositories indicates a copied
+# placeholder pin, so group by (sha, owner/repo).
 shared="$(
   grep -rhoE 'uses: [A-Za-z0-9_./-]+@[0-9a-f]{40}' .github/workflows/*.yml |
     sed -E 's/^uses: //' |
-    awk -F'@' '{ print $2, $1 }' |
+    awk -F'@' '{ split($1, p, "/"); print $2, p[1] "/" p[2], $1 }' |
     sort -u |
     awk '
       $1 != sha {
-        if (sha != "" && count > 1) printf "%s%s\n", report, ""
-        sha = $1; count = 0; report = ""
+        if (sha != "" && repos > 1) printf "%s%s\n", report, ""
+        sha = $1; delete seen; repos = 0; report = ""
       }
-      { count++; report = report "  " $2 "\n" }
-      END { if (sha != "" && count > 1) printf "%s%s", report, "" }
+      !seen[$2]++ { repos++ }
+      { report = report "  " $3 "\n" }
+      END { if (sha != "" && repos > 1) printf "%s%s", report, "" }
     '
 )"
 
@@ -73,6 +76,30 @@ if [[ -n "$shared" ]]; then
   status=1
 fi
 
+# ------------------------------------------- 3. mutable tag/branch references
+# The first two checks only inspect hex-looking refs, so `uses: foo@v4` used to
+# pass silently while still allowing upstream code to change under us. Local
+# (`./...`) actions and `docker://` refs are intentionally out of scope.
+mutable="$(
+  grep -rhoE 'uses: [^ ]+@[^ ]+' .github/workflows/*.yml |
+    sed -E 's/^uses: //' |
+    while IFS= read -r ref; do
+      [[ "$ref" == ./* || "$ref" == docker://* ]] && continue
+      sha="${ref##*@}"
+      [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || printf '%s\n' "$ref"
+    done | sort -u
+)"
+
+if [[ -n "$mutable" ]]; then
+  echo >&2
+  echo "Mutable action references (pin these to immutable commit SHAs):" >&2
+  echo "$mutable" >&2
+  echo >&2
+  echo "A version tag or branch can be moved upstream. Resolve it with:" >&2
+  echo "  gh api repos/<owner>/<repo>/git/ref/tags/<version>" >&2
+  status=1
+fi
+
 if [[ "$status" -ne 0 ]]; then
   echo >&2
   echo "Resolve each pin with:" >&2
@@ -81,4 +108,4 @@ if [[ "$status" -ne 0 ]]; then
   exit "$status"
 fi
 
-echo "All action pins are 40-character SHAs, each pinned to a single action."
+echo "All remote action pins are immutable 40-character SHAs, each pinned to a single action."

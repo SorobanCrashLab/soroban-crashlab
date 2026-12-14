@@ -17,7 +17,15 @@ jobs:
     name: Deploy Vercel Preview
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    if: ${{ secrets.VERCEL_TOKEN != '' && github.event_name == 'pull_request' }}
+    # Never deploy untrusted PR code with deployment secrets. GitHub withholds
+    # secrets from forks by default; this explicit guard makes the policy local
+    # and auditable instead of relying on that platform default.
+    if: >-
+      ${{
+        secrets.VERCEL_TOKEN != '' &&
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository
+      }}
     
     steps:
       - name: Checkout Code
@@ -34,7 +42,8 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@latest
+        # Pin the CLI: an unversioned install is a supply-chain moving target.
+        run: npm install --global vercel@69.1.0
 
       - name: Pull Vercel Environment Information
         run: vercel pull --yes --environment=preview

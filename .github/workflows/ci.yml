@@ -1,16 +1,22 @@
 name: CI
+
+# Historical placeholder. The real gates are split into named workflows so a
+# failure is attributable: rust-quality.yml, wasm.yml, web-gate.yml,
+# regression-suite.yml, e2e.yml, security workflows and docs-links.yml.
+# This file remains only as a stable entry point for older branch-protection
+# configurations; it performs no checks. See docs/CI_REQUIRED_CHECKS.md.
 on:
-  pull_request:
-  push:
-    branches: [main]
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  placeholder:
+  pointer:
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
-      - run: echo "CI gates retired — only vercel-preview.yml remains active"
+      - run: |
+          echo "CI is split into named workflows."
+          echo "Required: rust-quality.yml, wasm.yml, web-gate.yml, regression-suite.yml, docs-links.yml"
+          echo "See docs/CI_REQUIRED_CHECKS.md"
