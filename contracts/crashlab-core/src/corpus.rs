@@ -6,7 +6,7 @@
 
 use crate::CaseSeed;
 use serde::{Deserialize, Serialize};
-use sha2::{Sha256, Digest};
+use sha2::{Digest, Sha256};
 
 /// Schema version for [`CorpusArchive`] JSON.
 pub const CORPUS_ARCHIVE_SCHEMA_VERSION: u32 = 2;
@@ -92,14 +92,18 @@ pub fn hash_seed_payload(payload: &[u8]) -> String {
 pub fn verify_seed_integrity(seed: &AddressedSeed) -> Result<(), CorpusError> {
     let computed = hash_seed_payload(&seed.payload);
     if computed != seed.hash {
-        return Err(CorpusError::Integrity(
-            format!("seed {} hash mismatch: expected {}, got {}", seed.id, seed.hash, computed),
-        ));
+        return Err(CorpusError::Integrity(format!(
+            "seed {} hash mismatch: expected {}, got {}",
+            seed.id, seed.hash, computed
+        )));
     }
     if seed.payload.len() != seed.size {
-        return Err(CorpusError::Integrity(
-            format!("seed {} size mismatch: expected {}, got {}", seed.id, seed.size, seed.payload.len()),
-        ));
+        return Err(CorpusError::Integrity(format!(
+            "seed {} size mismatch: expected {}, got {}",
+            seed.id,
+            seed.size,
+            seed.payload.len()
+        )));
     }
     Ok(())
 }
@@ -115,12 +119,15 @@ fn sort_addressed_deterministic(seeds: &mut [AddressedSeed]) {
 /// Builds an archive from arbitrary seed order; output order is deterministic.
 pub fn corpus_archive_from_seeds(mut seeds: Vec<CaseSeed>) -> CorpusArchive {
     sort_seeds_deterministic(&mut seeds);
-    let addressed = seeds.iter().map(|s| AddressedSeed {
-        id: s.id,
-        size: s.payload.len(),
-        hash: hash_seed_payload(&s.payload),
-        payload: s.payload.clone(),
-    }).collect();
+    let addressed = seeds
+        .iter()
+        .map(|s| AddressedSeed {
+            id: s.id,
+            size: s.payload.len(),
+            hash: hash_seed_payload(&s.payload),
+            payload: s.payload.clone(),
+        })
+        .collect();
     CorpusArchive {
         schema: CORPUS_ARCHIVE_SCHEMA_VERSION,
         seeds,

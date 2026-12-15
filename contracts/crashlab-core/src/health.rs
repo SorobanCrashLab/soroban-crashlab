@@ -1,4 +1,4 @@
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -90,13 +90,16 @@ impl Default for PlateauMetrics {
     }
 }
 
-
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FeeTotals {
-    #[serde(default)] pub inclusion_fee_stroops: u64,
-    #[serde(default)] pub rent_bump_fee_stroops: u64,
-    #[serde(default)] pub expensive_successes: u64,
-    #[serde(default)] pub expensive_failures: u64,
+    #[serde(default)]
+    pub inclusion_fee_stroops: u64,
+    #[serde(default)]
+    pub rent_bump_fee_stroops: u64,
+    #[serde(default)]
+    pub expensive_successes: u64,
+    #[serde(default)]
+    pub expensive_failures: u64,
 }
 
 pub fn export_health_summary_json(summary: &HealthSummary) -> Result<String, serde_json::Error> {
@@ -164,14 +167,22 @@ impl HealthMonitor {
 
     pub fn record_outcome_cost(&mut self, diagnostics: &crate::HostDiagnostics) {
         if let Some(fee) = diagnostics.inclusion_fee {
-            self.fee_totals.inclusion_fee_stroops = self.fee_totals.inclusion_fee_stroops.saturating_add(fee);
+            self.fee_totals.inclusion_fee_stroops =
+                self.fee_totals.inclusion_fee_stroops.saturating_add(fee);
         }
         if let Some(fee) = diagnostics.rent_bump_fee {
-            self.fee_totals.rent_bump_fee_stroops = self.fee_totals.rent_bump_fee_stroops.saturating_add(fee);
+            self.fee_totals.rent_bump_fee_stroops =
+                self.fee_totals.rent_bump_fee_stroops.saturating_add(fee);
         }
         match diagnostics.expensive_marker.as_deref() {
-            Some("expensive_success") => self.fee_totals.expensive_successes = self.fee_totals.expensive_successes.saturating_add(1),
-            Some("expensive_failure") => self.fee_totals.expensive_failures = self.fee_totals.expensive_failures.saturating_add(1),
+            Some("expensive_success") => {
+                self.fee_totals.expensive_successes =
+                    self.fee_totals.expensive_successes.saturating_add(1)
+            }
+            Some("expensive_failure") => {
+                self.fee_totals.expensive_failures =
+                    self.fee_totals.expensive_failures.saturating_add(1)
+            }
             _ => {}
         }
     }

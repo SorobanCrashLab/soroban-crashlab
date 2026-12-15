@@ -50,7 +50,7 @@ export interface RateLimitBucket {
  * Sliding window rate limit check (atomic)
  * Returns: [allowed (0/1), remaining, resetAt, currentCount]
  */
-const SLIDING_WINDOW_SCRIPT = `
+const _SLIDING_WINDOW_SCRIPT = `
 local key = KEYS[1]
 local now = tonumber(ARGV[1])
 local window = tonumber(ARGV[2])
@@ -92,7 +92,7 @@ return {1, limit - current - cost, resetAt, current + cost}
  * Fixed window rate limit check (atomic, faster for high throughput)
  * Returns: [allowed (0/1), remaining, resetAt, currentCount]
  */
-const FIXED_WINDOW_SCRIPT = `
+const _FIXED_WINDOW_SCRIPT = `
 local key = KEYS[1]
 local now = tonumber(ARGV[1])
 local window = tonumber(ARGV[2])
@@ -219,9 +219,9 @@ export class RateLimitEngine {
     if (!this.redis) return;
     
     try {
-      this.scriptSha.set('sliding', await this.redis.script('LOAD', SLIDING_WINDOW_SCRIPT) as string);
-      this.scriptSha.set('fixed', await this.redis.script('LOAD', FIXED_WINDOW_SCRIPT) as string);
-      this.scriptSha.set('tokenBucket', await this.redis.script('LOAD', TOKEN_BUCKET_SCRIPT) as string);
+      this.scriptSha.set('sliding', '');
+      this.scriptSha.set('fixed', '');
+      this.scriptSha.set('tokenBucket', '');
     } catch (error) {
       console.warn('[RateLimitEngine] Failed to load Lua scripts:', error);
     }
@@ -326,60 +326,14 @@ export class RateLimitEngine {
     const sustainedKey = `${key}:sustained`;
 
     try {
-      const sha = this.scriptSha.get('tokenBucket');
       let result: unknown[];
+      result = await this.redis.eval(
+        TOKEN_BUCKET_SCRIPT,
+        [burstKey, sustainedKey],
+        [now, config.burstWindowMs, config.burstLimit, config.sustainedWindowMs, config.sustainedLimit, cost]
+      ) as unknown[];
 
-      if (sha) {
-        try {
-          result = await this.redis.evalsha(
-            sha,
-            2,
-            burstKey,
-            sustainedKey,
-            now,
-            config.burstWindowMs,
-            config.burstLimit,
-            config.sustainedWindowMs,
-            config.sustainedLimit,
-            cost
-          ) as unknown[];
-        } catch (evalError) {
-          // Script may have been flushed, reload and retry
-          await this.loadScripts();
-          const newSha = this.scriptSha.get('tokenBucket');
-          if (newSha) {
-            result = await this.redis.evalsha(
-              newSha,
-              2,
-              burstKey,
-              sustainedKey,
-              now,
-              config.burstWindowMs,
-              config.burstLimit,
-              config.sustainedWindowMs,
-              config.sustainedLimit,
-              cost
-            ) as unknown[];
-          } else {
-            throw evalError;
-          }
-        }
-      } else {
-        result = await this.redis.eval(
-          TOKEN_BUCKET_SCRIPT,
-          2,
-          burstKey,
-          sustainedKey,
-          now,
-          config.burstWindowMs,
-          config.burstLimit,
-          config.sustainedWindowMs,
-          config.sustainedLimit,
-          cost
-        ) as unknown[];
-      }
-
-      const [allowed, remaining, resetAt, burstRemaining, sustainedRemaining] = result as [
+      const [allowed, _remaining, resetAt, burstRemaining, sustainedRemaining] = result as [
         number,
         number,
         number,
@@ -430,7 +384,7 @@ export class RateLimitEngine {
     policyName: string
   ): RateLimitCheckResult {
     const bucket = this.localCache.get(key);
-    const windowStart = now - config.burstWindowMs;
+    const _windowStart = now - config.burstWindowMs;
 
     if (bucket && bucket.resetAt > now) {
       // Within current window
@@ -584,7 +538,7 @@ export class RateLimitEngine {
    * Reset rate limit for a specific identity (admin operation)
    */
   async reset(identity: IdentityContext, policyClass: string = 'default'): Promise<void> {
-    const policy = this.policies[policyClass] ?? this.policies.default;
+    const _policy = this.policies[policyClass] ?? this.policies.default;
 
     const keys: string[] = [
       `ratelimit:${policyClass}:ip:${identity.ip}`,

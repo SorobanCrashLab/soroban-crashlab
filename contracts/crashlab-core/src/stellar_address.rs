@@ -338,7 +338,7 @@ fn generate_invalid_charset_address(
     for _i in 1..address_type.valid_length() {
         advance_rng(rng_state);
         // Mix in some invalid characters
-        let ch = if (*rng_state as usize) % 5 == 0 {
+        let ch = if (*rng_state as usize).is_multiple_of(5) {
             // Insert invalid character
             let invalid_chars = ['0', '1', '8', '9', '!', '@', '#', '$', '%'];
             invalid_chars[(*rng_state as usize >> 4) % invalid_chars.len()]
@@ -761,7 +761,9 @@ mod tests {
     fn extract_key_bytes_rejects_invalid() {
         assert!(extract_key_bytes("").is_none());
         assert!(extract_key_bytes("XABC").is_none());
-        assert!(extract_key_bytes("G0000000000000000000000000000000000000000000000000000").is_none());
+        assert!(
+            extract_key_bytes("G0000000000000000000000000000000000000000000000000000").is_none()
+        );
     }
 
     /// Helper to check if an address appears valid (basic checks).

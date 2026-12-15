@@ -154,7 +154,7 @@ pub fn generate_container_stress_grid(
             payload[1..9].copy_from_slice(&v.to_le_bytes());
             payload[9..17].copy_from_slice(&m.to_le_bytes());
             for i in 17..32 {
-                payload[i] = (id.wrapping_add(i as u64) ^ vi as u64 ^ mi as u64) as u8;
+                payload[i] = (id.wrapping_add(i as u64) ^ vi ^ mi) as u8;
             }
             out.push(CaseSeed { id, payload });
             id += 1;
@@ -200,7 +200,7 @@ mod tests {
             let out = m.mutate(&seed, &mut rng);
             if out.payload[0] == 0xD0 {
                 let vec_sz = u64::from_le_bytes(out.payload[1..9].try_into().unwrap());
-                assert!(vec_sz >= 5 && vec_sz <= 10);
+                assert!((5..=10).contains(&vec_sz));
             }
         }
     }
@@ -218,7 +218,7 @@ mod tests {
             let out = m.mutate(&seed, &mut rng);
             if out.payload[0] == 0xD1 {
                 let map_sz = u64::from_le_bytes(out.payload[1..9].try_into().unwrap());
-                assert!(map_sz >= 20 && map_sz <= 30);
+                assert!((20..=30).contains(&map_sz));
             }
         }
     }
@@ -236,7 +236,10 @@ mod tests {
         // When min == max there is exactly one valid vec size.
         let cfg = ContainerStressConfig::new(7, 7, 0, 10);
         let m = ContainerStressMutator::new(cfg);
-        let seed = CaseSeed { id: 3, payload: vec![0u8; 8] };
+        let seed = CaseSeed {
+            id: 3,
+            payload: vec![0u8; 8],
+        };
         for r in 0..40u64 {
             let mut rng = r;
             let out = m.mutate(&seed, &mut rng);
@@ -251,7 +254,10 @@ mod tests {
     fn fixed_map_size_when_min_equals_max() {
         let cfg = ContainerStressConfig::new(0, 5, 13, 13);
         let m = ContainerStressMutator::new(cfg);
-        let seed = CaseSeed { id: 8, payload: vec![0u8; 8] };
+        let seed = CaseSeed {
+            id: 8,
+            payload: vec![0u8; 8],
+        };
         for r in 0..40u64 {
             let mut rng = r.wrapping_mul(0xDEAD);
             let out = m.mutate(&seed, &mut rng);
@@ -267,7 +273,10 @@ mod tests {
         // Both vec and map max are 0; all sizes must be 0.
         let cfg = ContainerStressConfig::new(0, 0, 0, 0);
         let m = ContainerStressMutator::new(cfg);
-        let seed = CaseSeed { id: 1, payload: vec![0xAA; 4] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![0xAA; 4],
+        };
         for r in 0..20u64 {
             let mut rng = r;
             let out = m.mutate(&seed, &mut rng);

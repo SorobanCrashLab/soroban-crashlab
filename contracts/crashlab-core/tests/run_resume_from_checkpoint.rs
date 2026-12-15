@@ -1,7 +1,7 @@
 use crashlab_core::{
     drive_run_from_checkpoint, load_checkpoint_file, load_run_checkpoint_json,
-    save_run_checkpoint_json, verify_checkpoint_generation, write_checkpoint_file,
-    CancelSignal, CaseSeed, CheckpointError, RunCheckpoint, RunId, RunTerminalState,
+    save_run_checkpoint_json, verify_checkpoint_generation, write_checkpoint_file, CancelSignal,
+    CaseSeed, CheckpointError, RunCheckpoint, RunId, RunTerminalState,
 };
 use std::path::PathBuf;
 
@@ -123,7 +123,10 @@ fn generation_mismatch_refuses_resume() {
     write_checkpoint_file(&path, &checkpoint, 5).expect("write gen 5");
     let loaded = load_checkpoint_file(&path).expect("load checkpoint");
     match verify_checkpoint_generation(&loaded, 6) {
-        Err(CheckpointError::GenerationMismatch { recorded, committed }) => {
+        Err(CheckpointError::GenerationMismatch {
+            recorded,
+            committed,
+        }) => {
             assert_eq!(recorded, 5);
             assert_eq!(committed, 6);
         }

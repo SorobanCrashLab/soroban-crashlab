@@ -9,7 +9,7 @@
  */
 
 import { selectRecordDriver, readPositiveIntegerEnv } from '@/lib/storage/record-driver';
-import { getPolicyCache } from '../PolicyCache';
+import { getPolicyCache as _getPolicyCache } from '../PolicyCache';
 import { HashFunction } from './TamperEvidence';
 
 // ─── Audit Event Types ─────────────────────────────────────────────────────────

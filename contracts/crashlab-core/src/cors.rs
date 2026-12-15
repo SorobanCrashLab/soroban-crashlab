@@ -67,7 +67,9 @@ impl OriginPattern {
     pub fn parse(pattern: &str) -> Result<Self, CorsError> {
         let trimmed = pattern.trim();
         if trimmed.is_empty() {
-            return Err(CorsError::InvalidOriginPattern("Pattern cannot be empty".to_string()));
+            return Err(CorsError::InvalidOriginPattern(
+                "Pattern cannot be empty".to_string(),
+            ));
         }
 
         if trimmed == "*" {
@@ -318,7 +320,8 @@ impl CorsConfig {
             let lock = self.allowlist.patterns.read().unwrap();
             if lock.iter().any(|p| matches!(p, OriginPattern::Any)) {
                 return Err(CorsError::InvalidConfiguration(
-                    "Wildcard origin '*' cannot be combined with allow_credentials=true".to_string(),
+                    "Wildcard origin '*' cannot be combined with allow_credentials=true"
+                        .to_string(),
                 ));
             }
         }
@@ -345,9 +348,7 @@ pub enum CorsEvaluation {
         vary_origin: bool,
     },
     /// Request violated CORS policy.
-    Forbidden {
-        reason: String,
-    },
+    Forbidden { reason: String },
 }
 
 /// Evaluates an incoming HTTP request against the CORS configuration.
@@ -432,7 +433,11 @@ pub fn evaluate_cors(
         allow_headers: allow_headers_header,
         expose_headers: expose_headers_header,
         allow_credentials: config.allow_credentials,
-        max_age: if is_preflight { config.max_age_secs } else { None },
+        max_age: if is_preflight {
+            config.max_age_secs
+        } else {
+            None
+        },
         vary_origin: true,
     }
 }
@@ -450,7 +455,9 @@ impl std::fmt::Display for CorsError {
         match self {
             CorsError::InvalidOriginPattern(msg) => write!(f, "Invalid origin pattern: {}", msg),
             CorsError::InvalidOriginFormat(msg) => write!(f, "Invalid origin format: {}", msg),
-            CorsError::InvalidConfiguration(msg) => write!(f, "Invalid CORS configuration: {}", msg),
+            CorsError::InvalidConfiguration(msg) => {
+                write!(f, "Invalid CORS configuration: {}", msg)
+            }
         }
     }
 }
@@ -536,7 +543,10 @@ mod tests {
     #[test]
     fn preflight_evaluation_success() {
         let config = CorsConfig::default();
-        config.allowlist.add_origin("https://dashboard.crashlab.dev").unwrap();
+        config
+            .allowlist
+            .add_origin("https://dashboard.crashlab.dev")
+            .unwrap();
         config.validate().unwrap();
 
         let eval = evaluate_cors(
@@ -569,7 +579,10 @@ mod tests {
     #[test]
     fn preflight_evaluation_disallowed_header() {
         let config = CorsConfig::default();
-        config.allowlist.add_origin("https://dashboard.crashlab.dev").unwrap();
+        config
+            .allowlist
+            .add_origin("https://dashboard.crashlab.dev")
+            .unwrap();
 
         let eval = evaluate_cors(
             &config,

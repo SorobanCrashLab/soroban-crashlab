@@ -9,8 +9,8 @@
 //! partitioning, and option validation.
 
 use crashlab_core::{
-    RUN_CHECKPOINT_SCHEMA_VERSION, RunCheckpoint, RunId, cancel_marker_path,
-    load_run_checkpoint_json,
+    cancel_marker_path, load_run_checkpoint_json, RunCheckpoint, RunId,
+    RUN_CHECKPOINT_SCHEMA_VERSION,
 };
 use std::fs;
 use std::path::PathBuf;
@@ -41,7 +41,10 @@ fn stderr_of(out: &Output) -> String {
 }
 
 fn read_checkpoint(base: &PathBuf, run_id: u64) -> RunCheckpoint {
-    let path = base.join("runs").join(run_id.to_string()).join("checkpoint.json");
+    let path = base
+        .join("runs")
+        .join(run_id.to_string())
+        .join("checkpoint.json");
     let bytes = fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
     load_run_checkpoint_json(&bytes).expect("parse checkpoint")
 }
@@ -81,7 +84,10 @@ fn run_start_completes_and_persists_a_checkpoint() {
         stderr_of(&out)
     );
     let text = stdout_of(&out);
-    assert!(text.contains("completed"), "missing completion line: {text}");
+    assert!(
+        text.contains("completed"),
+        "missing completion line: {text}"
+    );
     assert!(
         text.contains("seeds_processed=8"),
         "expected 8 seeds processed: {text}"
@@ -116,16 +122,39 @@ fn run_start_resume_skips_already_completed_seeds() {
     let out_path = out_dir.to_str().unwrap().to_string();
 
     let first = crashlab(&[
-        "run", "start", "--preset", "smoke", "--seeds", "6", "--budget", "6", "--output",
-        &out_path, "--run-id", &run_id.to_string(), "--checkpoint-interval", "2",
+        "run",
+        "start",
+        "--preset",
+        "smoke",
+        "--seeds",
+        "6",
+        "--budget",
+        "6",
+        "--output",
+        &out_path,
+        "--run-id",
+        &run_id.to_string(),
+        "--checkpoint-interval",
+        "2",
     ]);
     assert!(first.status.success(), "stderr: {}", stderr_of(&first));
     assert_eq!(read_checkpoint(&out_dir, run_id).next_seed_index, 6);
 
     // Resuming a finished campaign must be a no-op, not a re-run.
     let second = crashlab(&[
-        "run", "start", "--preset", "smoke", "--seeds", "6", "--budget", "6", "--output",
-        &out_path, "--run-id", &run_id.to_string(), "--resume",
+        "run",
+        "start",
+        "--preset",
+        "smoke",
+        "--seeds",
+        "6",
+        "--budget",
+        "6",
+        "--output",
+        &out_path,
+        "--run-id",
+        &run_id.to_string(),
+        "--resume",
     ]);
     assert!(
         second.status.success(),
@@ -150,16 +179,37 @@ fn run_start_resume_rejects_a_different_campaign() {
     let out_path = out_dir.to_str().unwrap().to_string();
 
     let first = crashlab(&[
-        "run", "start", "--preset", "smoke", "--seeds", "4", "--budget", "4", "--output",
-        &out_path, "--run-id", &run_id.to_string(),
+        "run",
+        "start",
+        "--preset",
+        "smoke",
+        "--seeds",
+        "4",
+        "--budget",
+        "4",
+        "--output",
+        &out_path,
+        "--run-id",
+        &run_id.to_string(),
     ]);
     assert!(first.status.success(), "stderr: {}", stderr_of(&first));
 
     // Different preset => different campaign_id => refuse rather than silently
     // producing a checkpoint that does not describe this campaign.
     let second = crashlab(&[
-        "run", "start", "--preset", "deep", "--seeds", "4", "--budget", "4", "--output",
-        &out_path, "--run-id", &run_id.to_string(), "--resume",
+        "run",
+        "start",
+        "--preset",
+        "deep",
+        "--seeds",
+        "4",
+        "--budget",
+        "4",
+        "--output",
+        &out_path,
+        "--run-id",
+        &run_id.to_string(),
+        "--resume",
     ]);
     assert!(
         !second.status.success(),
@@ -189,8 +239,18 @@ fn run_start_honors_a_preexisting_cancel_marker() {
     fs::write(&marker, b"1").expect("write cancel marker");
 
     let out = crashlab(&[
-        "run", "start", "--preset", "smoke", "--seeds", "32", "--budget", "32", "--output",
-        out_dir.to_str().unwrap(), "--run-id", &run_id.to_string(),
+        "run",
+        "start",
+        "--preset",
+        "smoke",
+        "--seeds",
+        "32",
+        "--budget",
+        "32",
+        "--output",
+        out_dir.to_str().unwrap(),
+        "--run-id",
+        &run_id.to_string(),
     ]);
 
     assert!(
@@ -220,8 +280,21 @@ fn run_start_partitions_seeds_across_workers() {
     // Two workers over 4 seeds: worker 0 owns 0 and 2, worker 1 owns 1 and 3.
     for (worker, expected) in [(0u32, 2u64), (1u32, 2u64)] {
         let out = crashlab(&[
-            "run", "start", "--preset", "smoke", "--seeds", "4", "--budget", "8", "--workers",
-            "2", "--worker", &worker.to_string(), "--output", &out_path, "--run-id",
+            "run",
+            "start",
+            "--preset",
+            "smoke",
+            "--seeds",
+            "4",
+            "--budget",
+            "8",
+            "--workers",
+            "2",
+            "--worker",
+            &worker.to_string(),
+            "--output",
+            &out_path,
+            "--run-id",
             &worker.to_string(),
         ]);
         assert!(
@@ -262,7 +335,16 @@ fn run_start_rejects_invalid_options() {
         ),
         (
             "worker index out of range",
-            vec!["run", "start", "--workers", "2", "--worker", "5", "--output", &out_path],
+            vec![
+                "run",
+                "start",
+                "--workers",
+                "2",
+                "--worker",
+                "5",
+                "--output",
+                &out_path,
+            ],
             "worker",
         ),
         (
@@ -283,7 +365,12 @@ fn run_start_rejects_invalid_options() {
         (
             "zero checkpoint interval",
             vec![
-                "run", "start", "--checkpoint-interval", "0", "--output", &out_path,
+                "run",
+                "start",
+                "--checkpoint-interval",
+                "0",
+                "--output",
+                &out_path,
             ],
             "--checkpoint-interval",
         ),

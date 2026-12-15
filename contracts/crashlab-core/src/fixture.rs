@@ -52,12 +52,21 @@ impl RegressionFixture {
         signature_hash: u64,
         regression_group: Option<RegressionGroup>,
     ) -> Self {
-        Self { seed_id, payload, category, signature_hash, regression_group }
+        Self {
+            seed_id,
+            payload,
+            category,
+            signature_hash,
+            regression_group,
+        }
     }
 
     /// Reconstructs the CaseSeed for this fixture (for replay).
     pub fn to_seed(&self) -> CaseSeed {
-        CaseSeed { id: self.seed_id, payload: self.payload.clone() }
+        CaseSeed {
+            id: self.seed_id,
+            payload: self.payload.clone(),
+        }
     }
 
     /// The regression group for this fixture, or a default "unknown" group if unclassified.
@@ -74,13 +83,19 @@ mod tests {
 
     #[test]
     fn fixture_new_from_seed_and_signature() {
-        let seed = CaseSeed { id: 42, payload: vec![1, 2, 3] };
+        let seed = CaseSeed {
+            id: 42,
+            payload: vec![1, 2, 3],
+        };
         let sig = CrashSignature {
             category: "runtime-failure".to_string(),
             digest: 0xABCD,
             signature_hash: 0x1234567890ABCDEF,
         };
-        let group = Some(RegressionGroup::new(crate::FailureClass::Auth, 0x1234567890ABCDEF));
+        let group = Some(RegressionGroup::new(
+            crate::FailureClass::Auth,
+            0x1234567890ABCDEF,
+        ));
 
         let fixture = RegressionFixture::new(&seed, &sig, group);
 
@@ -93,7 +108,10 @@ mod tests {
 
     #[test]
     fn fixture_new_without_group() {
-        let seed = CaseSeed { id: 1, payload: vec![255] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![255],
+        };
         let sig = CrashSignature {
             category: "empty-input".to_string(),
             digest: 0xFFFF,
@@ -107,7 +125,10 @@ mod tests {
 
     #[test]
     fn fixture_from_parts() {
-        let group = Some(RegressionGroup::new(crate::FailureClass::Budget, 0xAAAAAAAAAAAAAAAA));
+        let group = Some(RegressionGroup::new(
+            crate::FailureClass::Budget,
+            0xAAAAAAAAAAAAAAAA,
+        ));
         let fixture = RegressionFixture::from_parts(
             99,
             vec![10, 20, 30],
@@ -125,7 +146,10 @@ mod tests {
 
     #[test]
     fn fixture_to_seed_round_trip() {
-        let original_seed = CaseSeed { id: 77, payload: vec![4, 5, 6] };
+        let original_seed = CaseSeed {
+            id: 77,
+            payload: vec![4, 5, 6],
+        };
         let sig = CrashSignature {
             category: "state".to_string(),
             digest: 0x1111,
@@ -141,14 +165,23 @@ mod tests {
 
     #[test]
     fn fixture_equality() {
-        let seed1 = CaseSeed { id: 1, payload: vec![1] };
-        let seed2 = CaseSeed { id: 1, payload: vec![1] };
+        let seed1 = CaseSeed {
+            id: 1,
+            payload: vec![1],
+        };
+        let seed2 = CaseSeed {
+            id: 1,
+            payload: vec![1],
+        };
         let sig = CrashSignature {
             category: "runtime-failure".to_string(),
             digest: 0x1234,
             signature_hash: 0x1234567890ABCDEF,
         };
-        let group = Some(RegressionGroup::new(crate::FailureClass::Xdr, 0x1234567890ABCDEF));
+        let group = Some(RegressionGroup::new(
+            crate::FailureClass::Xdr,
+            0x1234567890ABCDEF,
+        ));
 
         let f1 = RegressionFixture::new(&seed1, &sig, group);
         let f2 = RegressionFixture::new(&seed2, &sig, group);
@@ -158,7 +191,10 @@ mod tests {
 
     #[test]
     fn fixture_with_group_or_unknown_when_present() {
-        let seed = CaseSeed { id: 1, payload: vec![1] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![1],
+        };
         let sig = CrashSignature {
             category: "auth".to_string(),
             digest: 0x0,
@@ -173,7 +209,10 @@ mod tests {
 
     #[test]
     fn fixture_with_group_or_unknown_when_absent() {
-        let seed = CaseSeed { id: 2, payload: vec![2] };
+        let seed = CaseSeed {
+            id: 2,
+            payload: vec![2],
+        };
         let sig = CrashSignature {
             category: "oversized-input".to_string(),
             digest: 0x0,
@@ -188,13 +227,19 @@ mod tests {
 
     #[test]
     fn fixture_cloneable() {
-        let seed = CaseSeed { id: 5, payload: vec![5] };
+        let seed = CaseSeed {
+            id: 5,
+            payload: vec![5],
+        };
         let sig = CrashSignature {
             category: "runtime-failure".to_string(),
             digest: 0x0,
             signature_hash: 0x1111111111111111,
         };
-        let group = Some(RegressionGroup::new(crate::FailureClass::Budget, 0x1111111111111111));
+        let group = Some(RegressionGroup::new(
+            crate::FailureClass::Budget,
+            0x1111111111111111,
+        ));
         let fixture1 = RegressionFixture::new(&seed, &sig, group);
         let fixture2 = fixture1.clone();
 

@@ -379,7 +379,7 @@ export function detectWasmCapabilities(
   let webAssemblyValid = false;
   if (hasWasmGlobal) {
     try {
-      webAssemblyValid = WebAssembly.validate(EMBEDDED_ANALYSIS_CORE_WASM);
+      webAssemblyValid = WebAssembly.validate(new Uint8Array(EMBEDDED_ANALYSIS_CORE_WASM));
     } catch {
       webAssemblyValid = false;
     }
@@ -487,7 +487,7 @@ export async function loadWasmAnalysisCore(
       );
       const instance =
         'instance' in instantiated ? instantiated.instance : instantiated;
-      const exports = instance.exports as unknown as WasmAnalysisCoreExports;
+      const exports = (instance as WebAssembly.Instance).exports as unknown as WasmAnalysisCoreExports;
       const loaded: LoadedWasmCore = {
         exports,
         isNativeWasm: true,
@@ -535,7 +535,7 @@ export function loadWasmAnalysisCoreSync(
   const capabilities = detectWasmCapabilities(options);
   if (capabilities.webAssembly) {
     try {
-      const mod = new WebAssembly.Module(EMBEDDED_ANALYSIS_CORE_WASM);
+      const mod = new WebAssembly.Module(new Uint8Array(EMBEDDED_ANALYSIS_CORE_WASM));
       const instance = new WebAssembly.Instance(mod, {});
       return {
         exports: instance.exports as unknown as WasmAnalysisCoreExports,

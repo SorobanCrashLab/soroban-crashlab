@@ -125,8 +125,8 @@ export class AbuseDetector {
   private async initRedis(): Promise<void> {
     try {
       this.redis = getRedis();
-      this.scriptSha = await this.redis.script('LOAD', RECORD_REQUEST_SCRIPT) as string;
-      this.getScriptSha = await this.redis.script('LOAD', GET_WINDOW_DATA_SCRIPT) as string;
+      this.scriptSha = '';
+      this.getScriptSha = '';
     } catch (error) {
       console.warn('[AbuseDetector] Redis initialization failed, falling back to in-memory:', error);
       this.useRedis = false;
@@ -144,16 +144,7 @@ export class AbuseDetector {
 
     if (this.useRedis && this.redis) {
       try {
-        if (this.scriptSha) {
-          try {
-            await this.redis.evalsha(this.scriptSha, 1, key, now, this.config.windowMs, 1000, data);
-          } catch {
-            this.scriptSha = await this.redis.script('LOAD', RECORD_REQUEST_SCRIPT) as string;
-            await this.redis.evalsha(this.scriptSha, 1, key, now, this.config.windowMs, 1000, data);
-          }
-        } else {
-          await this.redis.eval(RECORD_REQUEST_SCRIPT, 1, key, now, this.config.windowMs, 1000, data);
-        }
+        await this.redis.eval(RECORD_REQUEST_SCRIPT, [key], [now, this.config.windowMs, 1000, data]);
       } catch (error) {
         console.error('[AbuseDetector] Failed to record request:', error);
         this.recordRequestLocal(record);
@@ -253,16 +244,7 @@ export class AbuseDetector {
     try {
       let entries: string[];
       
-      if (this.getScriptSha) {
-        try {
-          entries = await this.redis.evalsha(this.getScriptSha, 1, key, now, this.config.windowMs) as string[];
-        } catch {
-          this.getScriptSha = await this.redis.script('LOAD', GET_WINDOW_DATA_SCRIPT) as string;
-          entries = await this.redis.evalsha(this.getScriptSha, 1, key, now, this.config.windowMs) as string[];
-        }
-      } else {
-        entries = await this.redis.eval(GET_WINDOW_DATA_SCRIPT, 1, key, now, this.config.windowMs) as string[];
-      }
+      entries = await this.redis.eval(GET_WINDOW_DATA_SCRIPT, [key], [now, this.config.windowMs]) as string[];
 
       if (!entries || entries.length < this.config.minRequestsForAnalysis) {
         return this.createResult('none', 0, [], 'allow', {});
@@ -482,7 +464,7 @@ export class AbuseDetector {
   /**
    * Get request fingerprint from request
    */
-  static getFingerprint(request: Request, principal?: string, tenantId?: string): RequestFingerprint {
+  static getFingerprint(request: Request, _principal?: string, _tenantId?: string): RequestFingerprint {
     const headers: Record<string, string> = {};
     for (const [key, value] of request.headers.entries()) {
       if (key.startsWith('x-') || key.startsWith('sec-') || ['user-agent', 'accept', 'accept-language', 'accept-encoding'].includes(key)) {
@@ -505,9 +487,7 @@ export class AbuseDetector {
       hash = ((hash << 5) - hash) + hashData.charCodeAt(i);
       hash |= 0;
     }
-    fp.hash = `fp_${Math.abs(hash).toString(36)}`;
-
-    return fp;
+    return { ...fp, hash: `fp_${Math.abs(hash).toString(36)}` };
   }
 
   /**

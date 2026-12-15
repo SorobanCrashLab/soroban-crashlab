@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, Button, Badge, Tooltip } from '@/components';
+import { Card, Button, Badge, Tooltip, TextField as _Input } from '@/components';
 import { PageHeader } from '@/components/PageHeader';
-import { CheckCircleIcon, LightBulbIcon, CodeBracketIcon, CogIcon, DatabaseIcon, ShieldCheckIcon, Square2StackIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, LightBulbIcon, CodeBracketIcon, CogIcon, CircleStackIcon, ShieldCheckIcon, Square2StackIcon } from '@heroicons/react/24/outline';
 
 interface OnboardingStep {
   id: string;
@@ -34,7 +34,7 @@ const onboardingSteps: OnboardingStep[] = [
     title: 'Dependencies',
     description: 'Install project dependencies with pnpm install.',
     status: 'pending',
-    icon: DatabaseIcon,
+    icon: CircleStackIcon,
   },
   {
     id: 'tests',
@@ -82,7 +82,7 @@ export default function OnboardingPage() {
             <Button
               onClick={() => window.open('docs/contributors/cli-guide.md', '_blank')}
               className="btn-outline"
-              size="sm"
+             
             >
               CLI Guide
             </Button>
@@ -126,7 +126,7 @@ export default function OnboardingPage() {
               <div className="flex gap-2">
                 <Button
                   onClick={() => {/* Open terminal and run crashlab doctor */}}
-                  size="sm"
+                 
                 >
                   Check Environment
                 </Button>
@@ -175,7 +175,7 @@ export default function OnboardingPage() {
                 <Button
                   onClick={() => {/* handleStepAction(step.id) */}}
                   disabled={false}
-                  size="sm"
+                 
                 >
                   Run
                 </Button>
@@ -195,13 +195,13 @@ export default function OnboardingPage() {
           <Card key={issue.id} className="p-4 flex flex-col h-full">
             <div className="flex items-start justify-between mb-3">
               <h3 className="font-medium text-gray-900 dark:text-gray-100">{issue.title}</h3>
-              <Badge variant={issue.difficulty === 'Beginner' ? 'outline' : 'default'}>
+              <Badge variant={issue.difficulty === 'Beginner' ? 'info' : 'neutral'}>
                 {issue.difficulty}
               </Badge>
             </div>
             <div className="flex flex-wrap gap-1 mb-4">
               {issue.labels.map((label) => (
-                <Badge key={label} variant="outline" size="sm" className="text-xs">
+                <Badge key={label} variant="info" className="text-xs">
                   {label}
                 </Badge>
               ))}
@@ -210,7 +210,7 @@ export default function OnboardingPage() {
               <Button
                 onClick={() => window.open(`https://github.com/SorobanCrashLab/soroban-crashlab/issues/${issue.id}`, '_blank')}
                 className="w-full btn-outline"
-                size="sm"
+               
               >
                 View Issue
               </Button>

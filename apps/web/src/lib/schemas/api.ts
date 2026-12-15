@@ -40,7 +40,7 @@ export const RemoveArtifactResponseSchema = z.object({
 }).passthrough();
 
 export const CampaignResponseSchema = z.object({
-  campaign: z.record(z.unknown()),
+  campaign: z.record(z.string(), z.unknown()),
 }).passthrough();
 
 export const NotificationFeedItemSchema = z.object({
@@ -65,7 +65,7 @@ export const WebhookConfigSchema = z.object({
   secret: z.string().optional(),
   maxRetries: z.number().int().nonnegative().optional(),
   timeoutMs: z.number().int().positive().optional(),
-  headers: z.record(z.string()).optional(),
+  headers: z.record(z.string(), z.string()).optional(),
 }).passthrough();
 
 export const WebhooksResponseSchema = z.object({

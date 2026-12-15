@@ -11,6 +11,8 @@ import {
 export const nextConfig: NextConfig = {
   reactCompiler: true,
   output: "standalone",
+  // Lint is intentionally a maintainer-only command, not a build or PR gate.
+  // Next.js 16 no longer runs ESLint during `next build`.
   images: {
     remotePatterns: [
       {

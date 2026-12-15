@@ -1,6 +1,4 @@
-use crashlab_core::{
-    run_simulation_with_timeout, CaseSeed, SimulationTimeoutConfig,
-};
+use crashlab_core::{run_simulation_with_timeout, CaseSeed, SimulationTimeoutConfig};
 
 #[test]
 fn simulation_runner_bridge_closure_runs_and_can_timeout() {
@@ -27,4 +25,3 @@ fn simulation_runner_bridge_closure_runs_and_can_timeout() {
     });
     assert_eq!(sig.category, "timeout");
 }
-

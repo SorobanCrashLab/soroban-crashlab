@@ -397,14 +397,20 @@ mod tests {
 
     #[test]
     fn canonical_signature_is_stable() {
-        assert_eq!(canonical_signature(&sig("auth")), "auth/0000000000000abc/123456789abcdef0");
+        assert_eq!(
+            canonical_signature(&sig("auth")),
+            "auth/0000000000000abc/123456789abcdef0"
+        );
     }
 
     #[test]
     fn chain_links_records() {
         let first = record(1);
         let second = record(2).link_previous(&first);
-        assert_eq!(second.previous_hash.as_deref(), Some(first.content_hash.as_str()));
+        assert_eq!(
+            second.previous_hash.as_deref(),
+            Some(first.content_hash.as_str())
+        );
         assert!(verify_chain(&[first, second]).is_ok());
     }
 
@@ -456,9 +462,18 @@ mod tests {
 
     #[test]
     fn policy_parsing() {
-        assert_eq!(ProvenancePolicy::parse("require"), Some(ProvenancePolicy::Require));
-        assert_eq!(ProvenancePolicy::parse("WARN"), Some(ProvenancePolicy::WarnOnMissing));
-        assert_eq!(ProvenancePolicy::parse("off"), Some(ProvenancePolicy::Disabled));
+        assert_eq!(
+            ProvenancePolicy::parse("require"),
+            Some(ProvenancePolicy::Require)
+        );
+        assert_eq!(
+            ProvenancePolicy::parse("WARN"),
+            Some(ProvenancePolicy::WarnOnMissing)
+        );
+        assert_eq!(
+            ProvenancePolicy::parse("off"),
+            Some(ProvenancePolicy::Disabled)
+        );
         assert_eq!(ProvenancePolicy::parse("nonsense"), None);
     }
 

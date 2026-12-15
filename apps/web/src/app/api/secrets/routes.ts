@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { describePrincipal } from '@/lib/rbac';
-import { createSecret } from '@/lib/security/secrets/server';
+import { createSecret, listSecretMetadata, resolveTenantId } from '@/lib/security/secrets/server';
 
 const CreateSecretSchema = z.object({
   integrationId: z.string().min(1).max(128),

@@ -555,7 +555,7 @@ pub struct DictionaryEntry {
     pub payload: Vec<u8>,
 }
 
-const DICTIONARY_LABELS: [(MeterDimension, [&'static str; 4]); 3] = [
+const DICTIONARY_LABELS: [(MeterDimension, [&str; 4]); 3] = [
     (
         MeterDimension::Cpu,
         [
@@ -996,7 +996,7 @@ impl BudgetTargeter {
 
     fn nudge_within_ranges(&mut self) -> bool {
         let start = (self.rng.next_u64() as usize) % KNOB_AXES.len();
-        let first_up = self.rng.next_u64() % 2 == 0;
+        let first_up = self.rng.next_u64().is_multiple_of(2);
         for &up in &[first_up, !first_up] {
             for offset in 0..KNOB_AXES.len() {
                 let axis = KNOB_AXES[(start + offset) % KNOB_AXES.len()];
@@ -1250,7 +1250,7 @@ mod tests {
         let peak = LINEAR
             .sample(targeter.knobs())
             .peak_utilization_bps(&limits);
-        assert!(peak >= 9_500 && peak <= 10_500);
+        assert!((9_500..=10_500).contains(&peak));
         let bounds = config.bounds;
         let knobs = *targeter.knobs();
         assert!(knobs.loop_count >= bounds.loop_count.0);

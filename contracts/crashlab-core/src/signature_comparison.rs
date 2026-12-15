@@ -182,18 +182,10 @@ pub fn compare_signatures(
     let baseline_keys: std::collections::HashSet<_> = baseline.signatures.keys().cloned().collect();
     let current_keys: std::collections::HashSet<_> = current_signatures.keys().cloned().collect();
 
-    let new_signatures: Vec<String> = current_keys
-        .difference(&baseline_keys)
-        .cloned()
-        .collect();
-    let fixed_signatures: Vec<String> = baseline_keys
-        .difference(&current_keys)
-        .cloned()
-        .collect();
-    let recurring_signatures: Vec<String> = baseline_keys
-        .intersection(&current_keys)
-        .cloned()
-        .collect();
+    let new_signatures: Vec<String> = current_keys.difference(&baseline_keys).cloned().collect();
+    let fixed_signatures: Vec<String> = baseline_keys.difference(&current_keys).cloned().collect();
+    let recurring_signatures: Vec<String> =
+        baseline_keys.intersection(&current_keys).cloned().collect();
 
     let has_regressions = !new_signatures.is_empty();
 
@@ -228,9 +220,7 @@ mod tests {
     #[test]
     fn test_add_signature() {
         let mut snapshot = SignatureSnapshot::new("snap-001", "test");
-        assert!(snapshot
-            .add_signature("sig-abc123", "panic", 5)
-            .is_ok());
+        assert!(snapshot.add_signature("sig-abc123", "panic", 5).is_ok());
         assert_eq!(snapshot.signatures.len(), 1);
 
         let sig = snapshot.get_signature("sig-abc123").unwrap();
@@ -256,15 +246,9 @@ mod tests {
     #[test]
     fn test_signature_comparison() {
         let mut baseline = SignatureSnapshot::new("snap-001", "baseline");
-        baseline
-            .add_signature("sig-a", "panic", 1)
-            .unwrap();
-        baseline
-            .add_signature("sig-b", "assertion", 2)
-            .unwrap();
-        baseline
-            .add_signature("sig-c", "oom", 1)
-            .unwrap();
+        baseline.add_signature("sig-a", "panic", 1).unwrap();
+        baseline.add_signature("sig-b", "assertion", 2).unwrap();
+        baseline.add_signature("sig-c", "oom", 1).unwrap();
 
         let mut current = HashMap::new();
         current.insert(
@@ -309,9 +293,7 @@ mod tests {
     #[test]
     fn test_snapshot_serialization() {
         let mut snapshot = SignatureSnapshot::new("snap-001", "test");
-        snapshot
-            .add_signature("sig-abc", "panic", 5)
-            .unwrap();
+        snapshot.add_signature("sig-abc", "panic", 5).unwrap();
 
         let json = snapshot.to_json().unwrap();
         let restored = SignatureSnapshot::from_json(&json).unwrap();

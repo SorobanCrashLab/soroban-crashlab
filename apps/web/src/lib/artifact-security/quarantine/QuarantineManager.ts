@@ -4,9 +4,9 @@
  * Manages quarantined artifacts with review workflow, approvals, and retention.
  */
 
-import { writeFile, readFile, mkdir, readdir, rm, stat, copyFile } from 'node:fs/promises';
+import { writeFile, readFile, mkdir, readdir, rm, stat as _stat, copyFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
+import { tmpdir as _tmpdir } from 'node:os';
 import { v4 as uuidv4 } from 'uuid';
 
 export type QuarantineStatus = 'pending' | 'under-review' | 'approved' | 'rejected' | 'released' | 'deleted';
@@ -285,7 +285,7 @@ export class QuarantineManager {
   /**
    * Start review of an entry
    */
-  async startReview(entryId: string, reviewerId: string, reviewerName: string): Promise<QuarantineEntry | null> {
+  async startReview(entryId: string, reviewerId: string, _reviewerName: string): Promise<QuarantineEntry | null> {
     const entry = this.entries.get(entryId);
     if (!entry) return null;
 

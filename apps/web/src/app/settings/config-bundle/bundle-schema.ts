@@ -36,14 +36,14 @@ const channelSchema = z.object({
   type: z.enum(['email', 'slack', 'webhook', 'sms']),
   name: z.string(),
   enabled: z.boolean(),
-  config: z.record(z.union([z.string(), z.array(z.string()), z.number(), z.boolean()])),
+  config: z.record(z.string(), z.union([z.string(), z.array(z.string()), z.number(), z.boolean()])),
 });
 
 const filterPresetSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
   description: z.string(),
-  filters: z.record(z.string()),
+  filters: z.record(z.string(), z.string()),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

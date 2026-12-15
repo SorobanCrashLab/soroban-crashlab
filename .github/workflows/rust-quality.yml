@@ -1,0 +1,61 @@
+name: Rust quality
+
+# Required gate for the Rust workspace. This replaces the retired ci.yml
+# placeholder. It checks correctness, not just compilation.
+on:
+  pull_request:
+  push:
+    branches: [main, "rebuild/product-foundation"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: fmt, check, test, host feature, clippy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c
+        with:
+          toolchain: 1.95.0
+          components: rustfmt, clippy
+          targets: wasm32v1-none
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: contracts
+
+      - name: Formatting
+        run: cargo fmt --all -- --check
+
+      # --locked fails if Cargo.lock is out of sync with the manifests.
+      - name: Workspace check (locked)
+        run: cargo check --workspace --all-targets --locked
+
+      - name: Unit and integration tests (locked)
+        run: cargo test --workspace --all-targets --locked
+
+      - name: Documentation tests (locked)
+        run: cargo test --workspace --doc --locked
+
+      - name: Real host runner compiles (locked)
+        run: cargo check -p crashlab-core --features host-runner --locked
+
+      # Report-only until the pre-existing warning set is ratcheted down.
+      # Warnings are printed but do not fail this job; see docs/CI_REQUIRED_CHECKS.md.
+      - name: Clippy (report-only)
+        run: cargo clippy --workspace --all-targets --all-features --locked

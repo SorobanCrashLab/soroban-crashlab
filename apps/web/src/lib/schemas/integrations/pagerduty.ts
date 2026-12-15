@@ -6,5 +6,5 @@ export const PagerDutyTriggerSchema = z.object({
   summary: z.string().min(1, 'summary is required'),
   severity: z.string().optional(),
   integrationKey: z.string().optional(),
-  details: z.record(z.any()).optional(),
+  details: z.record(z.string(), z.any()).optional(),
 });

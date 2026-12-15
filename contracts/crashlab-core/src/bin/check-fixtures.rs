@@ -13,11 +13,10 @@
 //! - `1` — at least one warning was produced (details printed to stderr).
 //! - `2` — a file could not be read or parsed.
 
-use crashlab_core::{
-    check_bundle_fixtures, check_bundle_signature_hashes, check_seed_sanitization,
-    SeedSchema,
-};
 use crashlab_core::bundle_persist::CaseBundleDocument;
+use crashlab_core::{
+    check_bundle_fixtures, check_bundle_signature_hashes, check_seed_sanitization, SeedSchema,
+};
 
 fn main() {
     let paths: Vec<String> = std::env::args().skip(1).collect();

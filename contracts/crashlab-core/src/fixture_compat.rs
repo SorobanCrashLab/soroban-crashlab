@@ -17,7 +17,7 @@ use crate::bundle_persist::{CaseBundleDocument, SUPPORTED_BUNDLE_SCHEMAS};
 use crate::fixture_manifest::FixtureManifest;
 use crate::fixture_sanitize::sanitize_payload_fragments;
 use crate::seed_validator::SeedSchema;
-use crate::{CaseSeed, Validate, compute_signature_hash};
+use crate::{compute_signature_hash, CaseSeed, Validate};
 
 /// A migration warning produced by the fixture compatibility checker.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -158,8 +158,7 @@ pub fn check_manifest_engine_schema(manifest: &FixtureManifest) -> CompatReport 
 pub fn check_bundle_signature_hashes(docs: &[CaseBundleDocument]) -> CompatReport {
     let mut warnings = Vec::new();
     for (i, doc) in docs.iter().enumerate() {
-        let computed =
-            compute_signature_hash(&doc.signature.category, &doc.seed.payload);
+        let computed = compute_signature_hash(&doc.signature.category, &doc.seed.payload);
         if computed != doc.signature.signature_hash {
             warnings.push(CompatWarning {
                 fixture_index: i,
@@ -204,7 +203,7 @@ mod tests {
             provenance: None,
             original_seed: None,
             shrink_lineage: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         }
     }
 
@@ -305,7 +304,11 @@ mod tests {
             },
         ];
         let report = check_seed_sanitization(&seeds);
-        assert!(report.is_compatible(), "unexpected warnings: {:?}", report.warnings);
+        assert!(
+            report.is_compatible(),
+            "unexpected warnings: {:?}",
+            report.warnings
+        );
     }
 
     #[test]
@@ -368,7 +371,9 @@ mod tests {
         let manifest = FixtureManifest::new(999);
         let report = check_manifest_engine_schema(&manifest);
         assert!(!report.is_compatible());
-        assert!(report.warnings[0].message.contains("engine_schema_version 999"));
+        assert!(report.warnings[0]
+            .message
+            .contains("engine_schema_version 999"));
     }
 
     // ── check_bundle_signature_hashes ────────────────────────────────────────
@@ -405,7 +410,7 @@ mod tests {
             provenance: None,
             original_seed: None,
             shrink_lineage: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
         // Corrupt the stored hash.
         doc.signature.signature_hash = doc.signature.signature_hash.wrapping_add(1);
@@ -462,7 +467,7 @@ mod tests {
             provenance: None,
             original_seed: None,
             shrink_lineage: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
         let mut bad_doc = good_doc.clone();
         bad_doc.signature.signature_hash = bad_doc.signature.signature_hash.wrapping_add(7);

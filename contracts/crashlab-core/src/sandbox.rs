@@ -98,7 +98,11 @@ impl SandboxConfig {
 
     /// Post-execution classification of an elapsed run (replay-stable: same
     /// inputs → same class; ties to #1582 timeout round-trip).
-    pub fn classify_elapsed(&self, elapsed: Duration, peak_mem_bytes: Option<u64>) -> Option<SandboxKill> {
+    pub fn classify_elapsed(
+        &self,
+        elapsed: Duration,
+        peak_mem_bytes: Option<u64>,
+    ) -> Option<SandboxKill> {
         if elapsed >= self.deadline() {
             return Some(SandboxKill::SandboxTimeout);
         }

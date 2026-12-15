@@ -7,9 +7,10 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { SandboxManager, SandboxContainer, ExecutionRequest, ExecutionResult, SandboxProfileConfig } from '../sandbox/SandboxManager.js';
+import { SandboxManager, SandboxContainer, ExecutionRequest, ExecutionResult } from '../sandbox/SandboxManager.js';
+import { SandboxProfileConfig } from '../sandbox/SandboxProfile.js';
 import { ReproductionExecutor, ReproductionRequest, ReproductionResult } from '../sandbox/ReproductionExecutor.js';
-import { ReproducerPackage } from '../verification/ReproducerVerifier.js';
+import { ReproducerPackage as _ReproducerPackage } from '../verification/ReproducerVerifier.js';
 
 export interface UseSandboxOptions {
   autoInitialize?: boolean;

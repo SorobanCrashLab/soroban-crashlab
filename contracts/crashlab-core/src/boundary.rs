@@ -45,7 +45,7 @@ pub fn boundary_values_i128() -> Vec<i128> {
 /// | `u128::MAX - 1`  | Neighbor just below unsigned maximum      |
 /// | `u128::MAX`      | Unsigned maximum — increment overflows    |
 pub fn boundary_values_u128() -> Vec<u128> {
-    vec![u128::MIN, u128::MIN + 1, u128::MAX - 1, u128::MAX]
+    vec![u128::MIN, 1, u128::MAX - 1, u128::MAX]
 }
 
 /// All distinct 16-byte boundary payloads for both `i128` and `u128`.
@@ -189,7 +189,7 @@ mod tests {
     #[test]
     fn u128_boundaries_include_min_max_neighbors() {
         let vals = boundary_values_u128();
-        assert!(vals.contains(&(u128::MIN + 1)));
+        assert!(vals.contains(&1));
         assert!(vals.contains(&(u128::MAX - 1)));
     }
 

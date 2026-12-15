@@ -16,7 +16,7 @@
 //! - `0` — summary printed successfully.
 //! - `2` — a file could not be read or parsed.
 
-use crashlab_core::{CrashIndex, load_case_bundle_json};
+use crashlab_core::{load_case_bundle_json, CrashIndex};
 
 fn main() {
     let paths: Vec<String> = std::env::args().skip(1).collect();

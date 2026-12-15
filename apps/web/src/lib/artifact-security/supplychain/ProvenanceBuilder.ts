@@ -7,9 +7,9 @@
 
 import { createHash } from 'node:crypto';
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { join as _join, dirname } from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
-import { SLSAProvenance, SLSAProvenancePredicate, SLSAArtifact, SLSABuildDefinition, SLSARunDetails, SLSABuilder, SLSAMetadata, BuildInfo } from './SLSAAttestation.js';
+import { SLSAProvenance, SLSAProvenancePredicate as _SLSAProvenancePredicate, SLSAArtifact, SLSABuildDefinition, SLSARunDetails, SLSABuilder as _SLSABuilder, SLSAMetadata as _SLSAMetadata, BuildInfo as _BuildInfo } from './SLSAAttestation.js';
 
 export interface BuildContext {
   buildId: string;
@@ -19,6 +19,7 @@ export interface BuildContext {
   sourceCommit: string;
   sourceBranch: string;
   sourceTag?: string;
+  finishedAt?: string;
   builderId: string;
   builderVersion: string;
   buildCommand: string[];
@@ -53,7 +54,7 @@ export interface ProvenanceOptions {
 }
 
 export class ProvenanceBuilder {
-  private context: Partial<BuildContext> = {};
+  public context: Partial<BuildContext> = {};
 
   /**
    * Set build context from CI environment

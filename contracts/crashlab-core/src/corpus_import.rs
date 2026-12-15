@@ -49,7 +49,10 @@ impl fmt::Display for CorpusImportError {
             }
             CorpusImportError::NoValidSeeds => write!(f, "no valid seeds found in input"),
             CorpusImportError::SizeLimit { limit } => {
-                write!(f, "seed input exceeds the configured {limit}-byte size limit")
+                write!(
+                    f,
+                    "seed input exceeds the configured {limit}-byte size limit"
+                )
             }
         }
     }
@@ -124,10 +127,7 @@ fn parse_seeds_json(bytes: &[u8]) -> CorpusImportResult<Vec<CaseSeed>> {
 }
 
 /// Validate all seeds against schema.
-fn validate_seeds_list(
-    seeds: &[CaseSeed],
-    schema: &SeedSchema,
-) -> CorpusImportResult<()> {
+fn validate_seeds_list(seeds: &[CaseSeed], schema: &SeedSchema) -> CorpusImportResult<()> {
     crate::seed_validator::validate_seeds(seeds, schema).map_err(|(idx, id, errors)| {
         let details = errors
             .into_iter()
@@ -187,7 +187,8 @@ mod tests {
     #[test]
     fn import_rejects_invalid_seed_payload_too_short_with_strict_schema() {
         let json = br#"[{"id":1,"payload":[]}]"#;
-        let err = import_seeds_with_schema(json, &SeedSchema::strict()).expect_err("empty payload should fail strict");
+        let err = import_seeds_with_schema(json, &SeedSchema::strict())
+            .expect_err("empty payload should fail strict");
         match err {
             CorpusImportError::InvalidSeed { index, details, .. } => {
                 assert_eq!(index, 0);

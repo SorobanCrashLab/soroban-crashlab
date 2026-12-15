@@ -2,8 +2,8 @@
  * Audit Query - Search and export for audit events.
  */
 
-import { AuditStore, type BaseAuditEvent, type PolicyDecisionEvent, type BreakGlassEvent, type PolicyManagementEvent } from './AuditLogger';
-import { AUDIT_LOG_KEY } from './AuditLogger';
+import { AuditStore, type BaseAuditEvent, type PolicyDecisionEvent, type BreakGlassEvent as _BreakGlassEvent, type PolicyManagementEvent as _PolicyManagementEvent } from './AuditLogger';
+import { AUDIT_LOG_KEY as _AUDIT_LOG_KEY } from './AuditLogger';
 
 // ─── Query Options ───────────────────────────────────────────────────────────
 

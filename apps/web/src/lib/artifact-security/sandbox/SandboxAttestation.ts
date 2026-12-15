@@ -7,8 +7,8 @@
 
 import { createSign, createVerify, createPrivateKey, createPublicKey, generateKeyPairSync, KeyObject } from 'node:crypto';
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
+import { join as _join, dirname } from 'node:path';
+import { tmpdir as _tmpdir } from 'node:os';
 import { v4 as uuidv4 } from 'uuid';
 
 export interface AttestationKeyPair {

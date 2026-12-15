@@ -115,11 +115,11 @@ export const codePatterns: CodePattern[] = [
     filePath: 'apps/web/src/lib/storage/[driver].ts',
     exampleCode: `export class RedisRunDriver implements RunDriver {
   async put(run: FuzzingRun): Promise<void> {
-    await redis.set(\`run:${run.id}\`, JSON.stringify(run));
+    await redis.set(\`run:\${run.id}\`, JSON.stringify(run));
   }
   
   async get(id: string): Promise<FuzzingRun | null> {
-    const raw = await redis.get(\`run:${id}\`);
+    const raw = await redis.get(\`run:\${id}\`);
     return raw ? JSON.parse(raw) : null;
   }
 }`,
@@ -207,7 +207,7 @@ export function createSelectionState(): SelectionState {
     tags: ['feature', 'toggle', 'flag'],
     filePath: 'apps/web/src/lib/flags.ts',
     exampleCode: `export function isFeatureEnabled(flag: FeatureFlag): boolean {
-  const enabled = process.env.NEXT_PUBLIC_FEATURE_${flag};
+  const enabled = process.env.NEXT_PUBLIC_FEATURE_\${flag};
   return enabled === 'true' || enabled === '1';
 }
 

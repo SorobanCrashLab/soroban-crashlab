@@ -54,10 +54,7 @@ pub fn classify_fixture(seed: &CaseSeed, signature: &CrashSignature) -> Regressi
 ///
 /// This is the entry point for the export pipeline. After a failure is confirmed,
 /// this function is called to assign the fixture to a regression group before serialisation.
-pub fn classify_and_wrap_fixture(
-    seed: &CaseSeed,
-    signature: &CrashSignature,
-) -> RegressionFixture {
+pub fn classify_and_wrap_fixture(seed: &CaseSeed, signature: &CrashSignature) -> RegressionFixture {
     let group = classify_fixture(seed, signature);
     RegressionFixture::new(seed, signature, Some(group))
 }
@@ -140,9 +137,7 @@ mod tests {
         let seed = make_seed(vec![0x30, 0x02, 0x03]);
         let sig = make_sig("runtime-failure", 0x1234567890ABCDEF);
 
-        let groups: Vec<_> = (0..10)
-            .map(|_| classify_fixture(&seed, &sig))
-            .collect();
+        let groups: Vec<_> = (0..10).map(|_| classify_fixture(&seed, &sig)).collect();
 
         for i in 1..groups.len() {
             assert_eq!(groups[0], groups[i]);
@@ -181,7 +176,12 @@ mod tests {
 
             let group = classify_fixture(&seed, &sig);
 
-            assert_eq!(group.area, FailureClass::Auth, "byte 0x{:X} should be Auth", byte);
+            assert_eq!(
+                group.area,
+                FailureClass::Auth,
+                "byte 0x{:X} should be Auth",
+                byte
+            );
         }
     }
 
@@ -193,7 +193,12 @@ mod tests {
 
             let group = classify_fixture(&seed, &sig);
 
-            assert_eq!(group.area, FailureClass::Budget, "byte 0x{:X} should be Budget", byte);
+            assert_eq!(
+                group.area,
+                FailureClass::Budget,
+                "byte 0x{:X} should be Budget",
+                byte
+            );
         }
     }
 
@@ -205,7 +210,12 @@ mod tests {
 
             let group = classify_fixture(&seed, &sig);
 
-            assert_eq!(group.area, FailureClass::State, "byte 0x{:X} should be State", byte);
+            assert_eq!(
+                group.area,
+                FailureClass::State,
+                "byte 0x{:X} should be State",
+                byte
+            );
         }
     }
 
@@ -217,7 +227,12 @@ mod tests {
 
             let group = classify_fixture(&seed, &sig);
 
-            assert_eq!(group.area, FailureClass::Xdr, "byte 0x{:X} should be Xdr", byte);
+            assert_eq!(
+                group.area,
+                FailureClass::Xdr,
+                "byte 0x{:X} should be Xdr",
+                byte
+            );
         }
     }
 
@@ -314,13 +329,8 @@ mod tests {
         let sig = make_sig("runtime-failure", 0xDEADBEEF);
         let rec = provenance();
 
-        let fixture = classify_and_wrap_verified(
-            &seed,
-            &sig,
-            Some(&rec),
-            ProvenancePolicy::Require,
-        )
-        .unwrap();
+        let fixture =
+            classify_and_wrap_verified(&seed, &sig, Some(&rec), ProvenancePolicy::Require).unwrap();
 
         assert!(fixture.regression_group.is_some());
     }
@@ -351,7 +361,9 @@ mod tests {
     fn verified_classification_allows_legacy_under_warn_policy() {
         let seed = make_seed(vec![0x00]);
         let sig = make_sig("empty-input", 0x1);
-        assert!(classify_and_wrap_verified(&seed, &sig, None, ProvenancePolicy::WarnOnMissing).is_ok());
+        assert!(
+            classify_and_wrap_verified(&seed, &sig, None, ProvenancePolicy::WarnOnMissing).is_ok()
+        );
     }
 
     // ── paired classification (#1866) ─────────────────────────────────────────
@@ -369,9 +381,15 @@ mod tests {
         let classified = classify_paired_fixture(&minimal, &sig, &pairing);
 
         // Minimal payload 0xA0 lands in the Auth area.
-        assert_eq!(classified.fixture.regression_group.unwrap().area, FailureClass::Auth);
+        assert_eq!(
+            classified.fixture.regression_group.unwrap().area,
+            FailureClass::Auth
+        );
         assert_eq!(classified.lineage.original_bytes, 5);
         assert_eq!(classified.lineage.minimal_bytes, 2);
-        assert!(classified.lineage.preserved_fields.contains(&"signature".to_string()));
+        assert!(classified
+            .lineage
+            .preserved_fields
+            .contains(&"signature".to_string()));
     }
 }

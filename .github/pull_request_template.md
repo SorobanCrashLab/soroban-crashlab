@@ -4,15 +4,19 @@
 
 Closes #
 
-> **PR title (required, checked by `lint-title`):**
-> `build: unify crates under a cargo workspace`
-> Copy the line above verbatim. The subject (`unify crates under a cargo workspace`)
-> must start with a lowercase letter and must not end with a period.
+> **PR title (required, checked by `semantic-pr.yml`):**
+> Use a Conventional Commit subject such as
+> `fix(wasm): validate artifact before host execution`.
+> The subject must start with a lowercase letter and must not end with a period.
+
+**Target branch: `rebuild/product-foundation`** (the repository default) — not `main`.
+GitHub should select this base automatically. `main` is the release branch and is updated only after explicit owner approval.
 
 ## Checklist
 
-- [ ] CI is green (all checks pass)
-- [ ] Branch name follows `issue/<number>-<slug>`
+- [ ] PR targets `rebuild/product-foundation`
+- [ ] Required CI checks pass (see `docs/CI_REQUIRED_CHECKS.md`)
+- [ ] Branch name follows `issue/<number>-<slug>` or `feat/<short-description>`
 - [ ] Scope limited to files listed in the issue
 - [ ] Tests added or updated
 - [ ] Docs updated (if user-facing behavior changed)

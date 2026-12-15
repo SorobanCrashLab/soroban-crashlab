@@ -51,6 +51,10 @@ export interface PrincipalAttributes {
   groups: string[];
   /** User's risk score (calculated from behavior, can influence policies) */
   riskScore?: number;
+  subject?: string;
+  roles?: string[];
+  mfaVerified?: boolean;
+  lastLogin?: number;
   /** When the principal's attributes were last refreshed */
   updatedAt?: number;
 }

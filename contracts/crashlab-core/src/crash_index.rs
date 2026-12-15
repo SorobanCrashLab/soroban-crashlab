@@ -288,7 +288,7 @@ mod tests {
         idx.insert(b2.clone());
         if b1.signature.signature_hash == b2.signature.signature_hash {
             // Extremely unlikely collision — just verify count is at least 1.
-            assert!(idx.len() >= 1);
+            assert!(!idx.is_empty());
         } else {
             assert_eq!(idx.len(), 2);
         }

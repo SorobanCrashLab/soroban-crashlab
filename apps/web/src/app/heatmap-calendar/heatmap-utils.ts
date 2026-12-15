@@ -111,7 +111,7 @@ export function filterHeatmapAnnotations(
 
 export function heatmapToCsv(points: HeatmapCell[], metric: HeatmapMetric = 'runs'): string {
   const escape = (value: string | number) => `"${String(value).replaceAll('"', '""')}"`;
-  const rows = [['date', metric, 'severity', 'runIds', 'annotations']];
+  const rows: Array<Array<string | number>> = [['date', metric, 'severity', 'runIds', 'annotations']];
   for (const point of points) {
     rows.push([
       point.date,

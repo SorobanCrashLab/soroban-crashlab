@@ -15,7 +15,12 @@ fn unique_tmp() -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .expect("time")
         .as_nanos();
-    std::env::temp_dir().join(format!("crashlab-retention-sweep-{}-{}-{}", std::process::id(), n, count))
+    std::env::temp_dir().join(format!(
+        "crashlab-retention-sweep-{}-{}-{}",
+        std::process::id(),
+        n,
+        count
+    ))
 }
 
 fn make_checkpoint(campaign_id: &str, next_seed_index: usize, total_seeds: usize) -> RunCheckpoint {
@@ -50,7 +55,7 @@ fn write_artifact(dir: &PathBuf, artifact_id: &str, seed_id: u64) {
         provenance: None,
         original_seed: None,
         shrink_lineage: None,
-    engine_version: crashlab_core::engine_version::ENGINE_VERSION.to_string(),
+        engine_version: crashlab_core::engine_version::ENGINE_VERSION.to_string(),
     };
     let path = artifact_dir.join(format!("{artifact_id}.json"));
     let bytes = serde_json::to_vec(&doc).expect("serialize doc");
@@ -258,7 +263,10 @@ fn retention_sweep_preserves_directory_with_live_heartbeat() {
         let cp = make_checkpoint("camp-hb", i * 10, 500);
         write_checkpoint(&base, i as u64, &cp);
 
-        let cp_path = base.join("runs").join(i.to_string()).join("checkpoint.json");
+        let cp_path = base
+            .join("runs")
+            .join(i.to_string())
+            .join("checkpoint.json");
         backdate_file(&cp_path, 30);
     }
 
@@ -303,7 +311,10 @@ fn retention_sweep_preserves_directory_with_advisory_lock() {
         let cp = make_checkpoint("camp-lock", i * 10, 500);
         write_checkpoint(&base, i as u64, &cp);
 
-        let cp_path = base.join("runs").join(i.to_string()).join("checkpoint.json");
+        let cp_path = base
+            .join("runs")
+            .join(i.to_string())
+            .join("checkpoint.json");
         backdate_file(&cp_path, 30);
     }
 
@@ -348,13 +359,20 @@ fn retention_sweep_prunes_stale_heartbeat() {
         let cp = make_checkpoint("camp-stale-hb", i * 10, 500);
         write_checkpoint(&base, i as u64, &cp);
 
-        let cp_path = base.join("runs").join(i.to_string()).join("checkpoint.json");
+        let cp_path = base
+            .join("runs")
+            .join(i.to_string())
+            .join("checkpoint.json");
         backdate_file(&cp_path, 30);
     }
 
     // Write a stale heartbeat in run 0 (older than the stale threshold).
     let stale_run_dir = base.join("runs").join("0");
-    write_heartbeat_at(&stale_run_dir, chrono::Utc::now() - chrono::Duration::seconds(30 * 24 * 3600)).expect("write stale heartbeat");
+    write_heartbeat_at(
+        &stale_run_dir,
+        chrono::Utc::now() - chrono::Duration::seconds(30 * 24 * 3600),
+    )
+    .expect("write stale heartbeat");
 
     let output = run_sweep(&base, &[]);
 
@@ -489,8 +507,11 @@ fn retention_sweep_pinned_artifacts_are_protected() {
     let pinned_id = "artifact-0000";
     let pins_path = base.join("retention-pins.json");
     let pins = serde_json::json!({ "artifacts": [pinned_id] });
-    fs::write(&pins_path, serde_json::to_vec_pretty(&pins).expect("serialize pins"))
-        .expect("write pins manifest");
+    fs::write(
+        &pins_path,
+        serde_json::to_vec_pretty(&pins).expect("serialize pins"),
+    )
+    .expect("write pins manifest");
 
     let output = run_sweep(&base, &[]);
 
@@ -501,9 +522,7 @@ fn retention_sweep_pinned_artifacts_are_protected() {
         String::from_utf8_lossy(&output.stderr)
     );
 
-    let pinned_path = base
-        .join("artifacts")
-        .join(format!("{pinned_id}.json"));
+    let pinned_path = base.join("artifacts").join(format!("{pinned_id}.json"));
     assert!(
         pinned_path.exists(),
         "pinned artifact {pinned_id} must not be deleted"

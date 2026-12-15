@@ -5,7 +5,7 @@
 import type { Resource, ArtifactAttributes, ContextAttributes, Action, SensitivityLevel } from '../attributes';
 import { getResourceResolver } from './ResourceResolver';
 import { PolicyEvaluator } from '../PolicyEngine';
-import { logger } from '@/lib/logger';
+import { logger as _logger } from '@/lib/logger';
 
 /**
  * Permission details for an artifact.
@@ -109,7 +109,7 @@ export class ArtifactResource {
    */
   async listAccessibleArtifacts(
     principalId: string,
-    action: Action = 'view',
+    _action: Action = 'view',
     runId?: string,
     sensitivity?: SensitivityLevel,
   ): Promise<Resource[]> {

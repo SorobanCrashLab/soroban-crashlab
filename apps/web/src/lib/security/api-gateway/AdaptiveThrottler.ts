@@ -265,7 +265,7 @@ export class AdaptiveThrottler {
    * Get throttle decision for a request
    */
   getDecision(baseLimit: number): ThrottleDecision {
-    const effectiveLimit = Math.floor(baseLimit / this.state.multiplier);
+    const _effectiveLimit = Math.floor(baseLimit / this.state.multiplier);
     const shouldDelay = this.state.active && this.state.multiplier > 2.0;
     
     // Add jittered delay for heavily throttled requests
@@ -367,7 +367,7 @@ export function createDefaultMetricsCollector(): MetricsCollector {
   let lastTime = Date.now();
   let requestCount = 0;
   let errorCount = 0;
-  let latencySum = 0;
+  const _latencySum = 0;
   let latencySamples: number[] = [];
 
   return {
@@ -376,7 +376,7 @@ export function createDefaultMetricsCollector(): MetricsCollector {
       const cpuUsage = process.cpuUsage(lastCpuUsage);
       lastCpuUsage = process.cpuUsage();
       
-      const cpuPercent = (cpuUsage.user + cpuUsage.system) / 1_000_000 / (now - lastTime) / (process.env.NODE_CPU_COUNT ?? 1);
+      const cpuPercent = (cpuUsage.user + cpuUsage.system) / 1_000_000 / (now - lastTime) / Number(process.env.NODE_CPU_COUNT ?? 1);
       lastTime = now;
 
       const memUsage = process.memoryUsage();
@@ -434,7 +434,7 @@ export function createMetricsMiddleware(throttler: AdaptiveThrottler) {
       }
     },
 
-    recordRequest(latencyMs: number, isError: boolean): void {
+    recordRequest(_latencyMs: number, _isError: boolean): void {
       // This would be called from the proxy/rate limiter
       // Implementation depends on integration point
     },

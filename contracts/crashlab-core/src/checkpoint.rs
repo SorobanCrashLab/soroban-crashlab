@@ -15,18 +15,21 @@
 //!   read as empty coverage, so existing checkpoints load unchanged and are
 //!   upgraded to v2 when written back.
 //! * **v3** — adds `crc32` + monotonic `generation` number for crash-consistent
-//!   atomic writes. The loader validates the CRC and picks the highest valid
-//!   generation, falling back to the previous valid generation and reporting
-//!   the recovery loudly when the newest is torn.
+//!   atomic rename. The loader validates the CRC of that single file and
+//!   reports a mismatch loudly.
 //!
-//! # Crash consistency
+//! # Crash consistency (current, limited)
 //!
-//! Saves go to a temp file, fsync the file, atomic-rename over the target, then
-//! fsync the parent directory. Each checkpoint carries a CRC32 over the
-//! payload and a monotonically increasing generation number. The loader
-//! validates the CRC and picks the highest valid generation, falling back to
-//! the previous valid generation and reporting the recovery loudly when the
-//! newest is torn.
+//! Saves write to a temp file and atomically rename it over the target. Each
+//! checkpoint carries a CRC32 over the payload and a monotonically increasing
+//! generation number, which [`verify_checkpoint_generation`] checks against
+//! the caller's expectation.
+//!
+//! The write path does **not** currently fsync the temp file or the parent
+//! directory, and the loader does **not** keep historical generations: a torn
+//! newest file is reported as `CrcMismatch` rather than falling back to an
+//! older copy. Power-loss durability and automatic generation recovery are
+//! tracked as future work; do not rely on either today.
 
 use crate::worker_partition::RingCoverage;
 use serde::{Deserialize, Serialize};
@@ -81,7 +84,10 @@ impl RunCheckpoint {
     ///
     /// Saturates at `total_seeds` so the index never exceeds the schedule.
     pub fn advance_by(&mut self, count: usize) {
-        self.next_seed_index = self.next_seed_index.saturating_add(count).min(self.total_seeds);
+        self.next_seed_index = self
+            .next_seed_index
+            .saturating_add(count)
+            .min(self.total_seeds);
         self.crc32 = self.compute_crc32();
     }
 
@@ -89,9 +95,15 @@ impl RunCheckpoint {
     ///
     /// Returns the first structural mismatch as a [`CheckpointError`], or
     /// `Ok(())` when the checkpoint is safe to resume from.
-    pub fn validate_run(&self, campaign_id: &str, total_seeds: usize) -> Result<(), CheckpointError> {
+    pub fn validate_run(
+        &self,
+        campaign_id: &str,
+        total_seeds: usize,
+    ) -> Result<(), CheckpointError> {
         if !SUPPORTED_RUN_CHECKPOINT_SCHEMAS.contains(&self.schema) {
-            return Err(CheckpointError::UnsupportedSchema { schema: self.schema });
+            return Err(CheckpointError::UnsupportedSchema {
+                schema: self.schema,
+            });
         }
         if self.campaign_id != campaign_id {
             return Err(CheckpointError::CampaignMismatch {
@@ -134,7 +146,10 @@ pub enum CheckpointError {
     /// Recorded campaign does not match the run being resumed.
     CampaignMismatch { recorded: String, actual: String },
     /// `next_seed_index` is past the end of the provided slice.
-    IndexPastEnd { next_seed_index: usize, seeds_len: usize },
+    IndexPastEnd {
+        next_seed_index: usize,
+        seeds_len: usize,
+    },
     /// Recorded `total_seeds` does not match `seeds.len()`.
     TotalMismatch { recorded: usize, actual: usize },
     /// The checkpoint was written by an incompatible newer/older schema.
@@ -308,7 +323,8 @@ pub struct LoadedCheckpoint {
 /// Writes a checkpoint to `path` with the given generation number.
 ///
 /// The checkpoint's `generation` field is set to `generation` before writing.
-/// Uses an atomic rename (write to temp, fsync, rename) for crash consistency.
+/// Uses a temp file plus atomic rename so readers never observe a partially
+/// written file. It does not fsync the temp file or the parent directory.
 pub fn write_checkpoint_file(
     path: &std::path::Path,
     checkpoint: &RunCheckpoint,
@@ -318,18 +334,16 @@ pub fn write_checkpoint_file(
     cp.generation = generation;
     cp.crc32 = cp.compute_crc32();
 
-    let bytes = save_run_checkpoint_json(&cp).map_err(|e| CheckpointError::UnsupportedSchema {
-        schema: cp.schema,
-    })?;
+    let bytes = save_run_checkpoint_json(&cp)
+        .map_err(|_e| CheckpointError::UnsupportedSchema { schema: cp.schema })?;
 
-    // Atomic write: temp file → fsync → rename.
+    // Atomic write: temp file → rename. No fsync is performed, so this
+    // protects against concurrent readers but not against power loss.
     let tmp_path = path.with_extension("tmp");
-    std::fs::write(&tmp_path, &bytes).map_err(|_| CheckpointError::UnsupportedSchema {
-        schema: cp.schema,
-    })?;
-    std::fs::rename(&tmp_path, path).map_err(|_| CheckpointError::UnsupportedSchema {
-        schema: cp.schema,
-    })?;
+    std::fs::write(&tmp_path, &bytes)
+        .map_err(|_| CheckpointError::UnsupportedSchema { schema: cp.schema })?;
+    std::fs::rename(&tmp_path, path)
+        .map_err(|_| CheckpointError::UnsupportedSchema { schema: cp.schema })?;
     Ok(())
 }
 
@@ -339,12 +353,10 @@ pub fn write_checkpoint_file(
 /// Returns `Err(CheckpointError::CrcMismatch)` when the file is torn and
 /// recovery is not possible.
 pub fn load_checkpoint_file(path: &std::path::Path) -> Result<LoadedCheckpoint, CheckpointError> {
-    let bytes = std::fs::read(path).map_err(|_| CheckpointError::UnsupportedSchema {
-        schema: 0,
-    })?;
-    let cp = load_run_checkpoint_json(&bytes).map_err(|_| CheckpointError::UnsupportedSchema {
-        schema: 0,
-    })?;
+    let bytes =
+        std::fs::read(path).map_err(|_| CheckpointError::UnsupportedSchema { schema: 0 })?;
+    let cp = load_run_checkpoint_json(&bytes)
+        .map_err(|_| CheckpointError::UnsupportedSchema { schema: 0 })?;
     // Verify CRC when present (v3+).
     if cp.crc32 != 0 && !cp.verify_crc() {
         let actual = cp.compute_crc32();

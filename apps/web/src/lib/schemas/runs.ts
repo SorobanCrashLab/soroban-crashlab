@@ -231,9 +231,9 @@ export const WebhookDeliveryItemSchema = z.object({
   lastAttemptedAt: z.string().optional(),
   nextRetryAt: z.string().optional(),
   error: z.string().optional(),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
   responseBody: z.string().optional(),
-  headers: z.record(z.string()).optional(),
+  headers: z.record(z.string(), z.string()).optional(),
 });
 
 export const DeliveryStatsSchema = z.object({

@@ -314,7 +314,10 @@ mod tests {
         ];
         let c = classify(&golden_baseline(), &observed);
         assert_eq!(hashes(&c.new), vec!["000000000000000d"]);
-        assert_eq!(hashes(&c.recurring), vec!["000000000000000b", "000000000000000c"]);
+        assert_eq!(
+            hashes(&c.recurring),
+            vec!["000000000000000b", "000000000000000c"]
+        );
         assert_eq!(c.fixed.len(), 1);
         assert_eq!(c.fixed[0].signature_hash, "000000000000000a");
         assert_eq!(c.fixed[0].category, "auth");
@@ -427,6 +430,9 @@ mod tests {
         let observed = observe_scenarios(&scenarios).unwrap();
         assert_eq!(observed.len(), 1);
         assert_eq!(observed[0].signature_hash.len(), 16);
-        assert!(observed[0].signature_hash.chars().all(|c| c.is_ascii_hexdigit()));
+        assert!(observed[0]
+            .signature_hash
+            .chars()
+            .all(|c| c.is_ascii_hexdigit()));
     }
 }

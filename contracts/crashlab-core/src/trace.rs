@@ -127,12 +127,20 @@ impl SeedTrace {
 
     /// Human-readable pretty print for `crashlab runs trace`.
     pub fn pretty(&self) -> String {
-        let mut out = format!("trace v{} seed={} events={}", self.v, self.seed_id, self.events.len());
+        let mut out = format!(
+            "trace v{} seed={} events={}",
+            self.v,
+            self.seed_id,
+            self.events.len()
+        );
         if self.truncated {
             out.push_str(&format!(" (truncated, dropped={})", self.dropped_events));
         }
         for e in &self.events {
-            out.push_str(&format!("\n  - {}", serde_json::to_string(e).unwrap_or_default()));
+            out.push_str(&format!(
+                "\n  - {}",
+                serde_json::to_string(e).unwrap_or_default()
+            ));
         }
         if let Some(t) = &self.terminal {
             out.push_str(&format!("\nterminal: {t}"));
@@ -149,7 +157,9 @@ mod tests {
     fn event_cap_enforcement_marks_truncation() {
         let mut t = SeedTrace::new(1);
         for i in 0..(MAX_TRACE_EVENTS + 10) {
-            t.push(TraceEvent::Diagnostic { message: format!("e{i}") });
+            t.push(TraceEvent::Diagnostic {
+                message: format!("e{i}"),
+            });
         }
         assert_eq!(t.events.len(), MAX_TRACE_EVENTS);
         assert!(t.truncated);
@@ -159,8 +169,14 @@ mod tests {
     #[test]
     fn trace_compression_round_trip() {
         let mut t = SeedTrace::new(7).with_terminal("budget-exceeded");
-        t.push(TraceEvent::Invoke { function: "f".into(), args_bytes: 3 });
-        t.push(TraceEvent::AuthCheck { address: "GABC".into(), passed: true });
+        t.push(TraceEvent::Invoke {
+            function: "f".into(),
+            args_bytes: 3,
+        });
+        t.push(TraceEvent::AuthCheck {
+            address: "GABC".into(),
+            passed: true,
+        });
         let bytes = t.compress();
         let back = SeedTrace::decompress(&bytes).expect("round-trip");
         assert_eq!(back, t);

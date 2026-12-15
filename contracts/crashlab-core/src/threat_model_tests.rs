@@ -1129,7 +1129,10 @@ mod threat_model_tests {
 
     #[test]
     fn replay_environment_mismatch_detected() {
-        let mut bundle = to_bundle(CaseSeed { id: 1, payload: vec![1] });
+        let mut bundle = to_bundle(CaseSeed {
+            id: 1,
+            payload: vec![1],
+        });
         bundle.environment = Some(EnvironmentFingerprint::new(
             "fictional-os",
             "fictional-arch",

@@ -173,13 +173,15 @@ export async function analyzeEntropyAndSecurity(
   payload: string | Uint8Array,
   options?: AnalysisInvokeOptions,
 ): Promise<AnalysisResponseEnvelope<'scan_entropy'>> {
-  return runAnalysisTask(
+  const result = await runAnalysisTask(
     {
       operation: 'scan_entropy',
-      payload,
+      payload: typeof payload === 'string' ? payload : new Uint8Array(payload),
     },
     options,
   );
+  // The operation is fixed by this wrapper, so narrowing the generic result is safe.
+  return result as AnalysisResponseEnvelope<'scan_entropy'>;
 }
 
 /** High-level binding: Deterministic summary statistics (`compute_summary`). */

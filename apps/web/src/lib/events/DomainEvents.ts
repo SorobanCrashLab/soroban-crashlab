@@ -27,8 +27,8 @@ export const DomainEventSchema = z.object({
   aggregateType: z.string().min(1),
   idempotencyKey: z.string().optional(),
   correlationId: z.string().optional(),
-  payload: z.record(z.unknown()),
-  metadata: z.record(z.unknown()).optional(),
+  payload: z.record(z.string(), z.unknown()),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 export type DomainEvent = z.infer<typeof DomainEventSchema>;
 export type NewDomainEvent = Omit<DomainEvent, 'id' | 'sequence' | 'occurredAt' | 'version'> & {

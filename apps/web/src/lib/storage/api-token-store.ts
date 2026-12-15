@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 export type ApiTokenScope =
   | 'webhook:read'
   | 'webhook:write'
-  | 'runs:read'
+  | 'admin:read' | 'admin:write' | 'runs:read'
   | 'runs:write'
   | 'settings:read'
   | 'settings:write'

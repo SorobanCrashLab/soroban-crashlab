@@ -14,10 +14,10 @@ import { Redis } from '@upstash/redis';
 import {
   QuotaConfig,
   QuotaTier,
-  QuotaConfigSchema,
+  QuotaConfigSchema as _QuotaConfigSchema,
   DEFAULT_QUOTA_CONFIG,
-  GatewayPolicies,
-  DEFAULT_GATEWAY_POLICIES,
+  GatewayPolicies as _GatewayPolicies,
+  DEFAULT_GATEWAY_POLICIES as _DEFAULT_GATEWAY_POLICIES,
 } from './policies';
 import { getRedis, isRedisConfigured, resetRedisClient } from '@/lib/redis';
 
@@ -165,8 +165,8 @@ export class QuotaManager {
   private async initRedis(): Promise<void> {
     try {
       this.redis = getRedis();
-      this.scriptSha = await this.redis.script('LOAD', QUOTA_CHECK_SCRIPT) as string;
-      this.releaseScriptSha = await this.redis.script('LOAD', QUOTA_RELEASE_CONCURRENT_SCRIPT) as string;
+      this.scriptSha = '';
+      this.releaseScriptSha = '';
     } catch (error) {
       console.warn('[QuotaManager] Redis initialization failed, falling back to in-memory:', error);
       this.useRedis = false;
@@ -279,61 +279,24 @@ export class QuotaManager {
     try {
       let result: unknown[];
       
-      if (this.scriptSha) {
-        try {
-          result = await this.redis.evalsha(
-            this.scriptSha,
-            3,
-            quotaKey,
-            bandwidthKey,
-            concurrentKey,
-            now,
-            periodEnd,
-            tierConfig.requests,
-            tierConfig.bandwidthBytes,
-            tierConfig.concurrent,
-            requestCost,
-            bandwidthCost
-          ) as unknown[];
-        } catch (evalError) {
-          // Reload script and retry
-          this.scriptSha = await this.redis.script('LOAD', QUOTA_CHECK_SCRIPT) as string;
-          result = await this.redis.evalsha(
-            this.scriptSha,
-            3,
-            quotaKey,
-            bandwidthKey,
-            concurrentKey,
-            now,
-            periodEnd,
-            tierConfig.requests,
-            tierConfig.bandwidthBytes,
-            tierConfig.concurrent,
-            requestCost,
-            bandwidthCost
-          ) as unknown[];
-        }
-      } else {
-        result = await this.redis.eval(
-          QUOTA_CHECK_SCRIPT,
-          3,
-          quotaKey,
-          bandwidthKey,
-          concurrentKey,
+      result = await this.redis.eval(
+        QUOTA_CHECK_SCRIPT,
+        [quotaKey, bandwidthKey, concurrentKey],
+        [
           now,
           periodEnd,
           tierConfig.requests,
           tierConfig.bandwidthBytes,
           tierConfig.concurrent,
           requestCost,
-          bandwidthCost
-        ) as unknown[];
-      }
+          bandwidthCost,
+        ]
+      ) as unknown[];
 
       const [allowed, ...rest] = result as [number, ...unknown[]];
 
       if (allowed === 0) {
-        const [reason, used, limit] = rest as [string, number, number];
+        const [_reason, used, limit] = rest as [string, number, number];
         return {
           allowed: false,
           tenantId,
@@ -468,16 +431,7 @@ export class QuotaManager {
     if (this.useRedis && this.redis) {
       const concurrentKey = `quota:${tenantId}:concurrent`;
       try {
-        if (this.releaseScriptSha) {
-          try {
-            await this.redis.evalsha(this.releaseScriptSha, 1, concurrentKey);
-          } catch {
-            this.releaseScriptSha = await this.redis.script('LOAD', QUOTA_RELEASE_CONCURRENT_SCRIPT) as string;
-            await this.redis.evalsha(this.releaseScriptSha, 1, concurrentKey);
-          }
-        } else {
-          await this.redis.eval(QUOTA_RELEASE_CONCURRENT_SCRIPT, 1, concurrentKey);
-        }
+        await this.redis.eval(QUOTA_RELEASE_CONCURRENT_SCRIPT, [concurrentKey], []);
       } catch (error) {
         console.error('[QuotaManager] Failed to release concurrent:', error);
       }
@@ -554,11 +508,11 @@ export class QuotaManager {
    * Get all tenant usage for admin dashboard
    */
   async getAllUsage(): Promise<QuotaDashboardData> {
-    const tenants: QuotaUsage[] = [];
-    let totalRequests = 0;
-    let totalBandwidth = 0;
-    let activeTenants = 0;
-    let throttledTenants = 0;
+    const _tenants: QuotaUsage[] = [];
+    const _totalRequests = 0;
+    const _totalBandwidth = 0;
+    const _activeTenants = 0;
+    const _throttledTenants = 0;
 
     if (this.useRedis && this.redis) {
       // Would need SCAN to get all keys - simplified for now

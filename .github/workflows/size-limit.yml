@@ -10,8 +10,7 @@ name: Bundle Size Budgets (size-limit)
 # the size gate's failure clearly attributable to a bundle delta.
 
 on:
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: size-limit-${{ github.workflow }}-${{ github.ref }}

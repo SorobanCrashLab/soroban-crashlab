@@ -36,14 +36,24 @@ pub struct GroupStats {
 impl GroupStats {
     /// Creates a new group statistics record.
     pub fn new(group: RegressionGroup, count: usize, passed: usize, failed: usize) -> Self {
-        Self { group, count, passed, failed }
+        Self {
+            group,
+            count,
+            passed,
+            failed,
+        }
     }
 }
 
 impl GroupSummary {
     /// Creates an empty summary.
     pub fn new() -> Self {
-        Self { groups: HashMap::new(), total_fixtures: 0, total_passed: 0, total_failed: 0 }
+        Self {
+            groups: HashMap::new(),
+            total_fixtures: 0,
+            total_passed: 0,
+            total_failed: 0,
+        }
     }
 
     /// Adds a fixture result to the summary.
@@ -53,7 +63,10 @@ impl GroupSummary {
     pub fn add_result(&mut self, fixture: &RegressionFixture, passed: bool) {
         let group = fixture.group_or_unknown();
 
-        let stats = self.groups.entry(group).or_insert_with(|| GroupStats::new(group, 0, 0, 0));
+        let stats = self
+            .groups
+            .entry(group)
+            .or_insert_with(|| GroupStats::new(group, 0, 0, 0));
         stats.count += 1;
         if passed {
             stats.passed += 1;
@@ -113,12 +126,16 @@ pub struct SuiteRunnerConfig {
 impl SuiteRunnerConfig {
     /// Creates a new config with no group selection (execute all fixtures).
     pub fn new() -> Self {
-        Self { selected_groups: Vec::new() }
+        Self {
+            selected_groups: Vec::new(),
+        }
     }
 
     /// Creates a new config with specific group selection.
     pub fn with_groups(groups: Vec<RegressionGroup>) -> Self {
-        Self { selected_groups: groups }
+        Self {
+            selected_groups: groups,
+        }
     }
 
     /// Parses group identifiers from CLI format (comma-separated stable strings).
@@ -141,7 +158,9 @@ impl SuiteRunnerConfig {
             }
         }
 
-        Ok(Self { selected_groups: groups })
+        Ok(Self {
+            selected_groups: groups,
+        })
     }
 
     /// Returns true if the fixture should be executed given the current selection.
@@ -168,10 +187,13 @@ impl Default for SuiteRunnerConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{FailureClass, CaseSeed, CrashSignature};
+    use crate::{CaseSeed, CrashSignature, FailureClass};
 
     fn make_fixture(group: Option<RegressionGroup>) -> RegressionFixture {
-        let seed = CaseSeed { id: 1, payload: vec![0xA0] };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![0xA0],
+        };
         let sig = CrashSignature {
             category: "runtime-failure".to_string(),
             digest: 0,

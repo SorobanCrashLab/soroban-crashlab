@@ -1,4 +1,4 @@
-use crashlab_core::{RunId, request_cancel_run};
+use crashlab_core::{request_cancel_run, RunId};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -30,7 +30,10 @@ fn runs_list_empty_state_dir_prints_no_runs() {
 
     assert!(output.status.success(), "expected success");
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("no runs found"), "unexpected stdout: {stdout}");
+    assert!(
+        stdout.contains("no runs found"),
+        "unexpected stdout: {stdout}"
+    );
 
     let _ = fs::remove_dir_all(&base);
 }
@@ -50,8 +53,14 @@ fn runs_list_shows_active_run() {
 
     assert!(output.status.success(), "expected success");
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("7"), "expected run id 7 in output: {stdout}");
-    assert!(stdout.contains("active"), "expected 'active' status: {stdout}");
+    assert!(
+        stdout.contains("7"),
+        "expected run id 7 in output: {stdout}"
+    );
+    assert!(
+        stdout.contains("active"),
+        "expected 'active' status: {stdout}"
+    );
 
     let _ = fs::remove_dir_all(&base);
 }
@@ -69,8 +78,14 @@ fn runs_list_shows_cancelled_run() {
 
     assert!(output.status.success(), "expected success");
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("3"), "expected run id 3 in output: {stdout}");
-    assert!(stdout.contains("cancelled"), "expected 'cancelled' status: {stdout}");
+    assert!(
+        stdout.contains("3"),
+        "expected run id 3 in output: {stdout}"
+    );
+    assert!(
+        stdout.contains("cancelled"),
+        "expected 'cancelled' status: {stdout}"
+    );
 
     let _ = fs::remove_dir_all(&base);
 }

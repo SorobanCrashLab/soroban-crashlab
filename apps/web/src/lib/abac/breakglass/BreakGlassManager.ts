@@ -8,8 +8,8 @@
  * - Full audit trail
  */
 
-import { selectRecordDriver, readPositiveIntegerEnv } from '@/lib/storage/record-driver';
-import { getAuditLogger, logAuthorizationEvent } from '../audit/AuditLogger';
+import { selectRecordDriver, readPositiveIntegerEnv as _readPositiveIntegerEnv } from '@/lib/storage/record-driver';
+import { getAuditLogger as _getAuditLogger, logAuthorizationEvent } from '../audit/AuditLogger';
 import { logger } from '@/lib/logger';
 
 // ─── Break Glass Types ───────────────────────────────────────────────────────

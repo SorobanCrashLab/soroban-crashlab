@@ -1,2 +1,19 @@
 packages:
   - "apps/*"
+
+# Security overrides (2026-12-14): force patched versions where a transitive
+# dependency cannot be upgraded by changing the direct dependency alone.
+# Each entry is reviewed against the Dependabot advisory that requires it.
+overrides:
+  "cross-spawn@<7.1.1": "7.1.1"
+  "esbuild@<0.25.0": "0.25.12"
+  "fast-uri@<3.1.9": "3.1.9"
+  "glob@>=10": "14.0.6"
+  "minimatch@>=9": "11.0.10"
+  "source-map-js@<1.2.2": "1.2.2"
+  "terser@<5.51.3": "5.51.3"
+  "vite@<6.4.5": "6.4.5"
+  "ws@<7.5.14": "7.5.14"
+  "zod@<4.6.6": "4.6.6"
+  "effect@<3.22.1": "3.22.1"
+  "@effect/platform@<0.97.1": "0.97.1"

@@ -72,7 +72,7 @@ export class SSEClient {
         this.options.onError(error);
         this.scheduleReconnect();
       };
-    } catch (error) {
+    } catch (_error) {
       this.state = 'error';
       this.scheduleReconnect();
     }

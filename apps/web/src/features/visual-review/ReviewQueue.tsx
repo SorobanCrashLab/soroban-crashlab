@@ -10,7 +10,7 @@ export default function ReviewQueue({ reviews }: { reviews: SnapshotReview[] }) 
     <ol aria-label="Pending snapshot reviews">
       {reviews.map((r) => (
         <li key={r.id}>
-          {r.runId} — {r.classification}
+          {r.id} — {r.classification}
         </li>
       ))}
     </ol>

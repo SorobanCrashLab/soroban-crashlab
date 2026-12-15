@@ -11,7 +11,7 @@
  * - Request coalescing for cache misses
  */
 
-import type { PrincipalAttributes, Resource } from './attributes';
+import type { PrincipalAttributes as _PrincipalAttributes, Resource } from './attributes';
 import type { Action } from './attributes';
 import type { PolicyDecision } from './PolicyEngine';
 

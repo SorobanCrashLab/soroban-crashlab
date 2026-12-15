@@ -470,24 +470,24 @@ export const DEFAULT_GATEWAY_POLICIES: GatewayPolicies = {
 
 // ─── Environment-based Configuration Overrides ────────────────────────────────
 
-function readPositiveInt(value: string | undefined, fallback: number): number {
+function _readPositiveInt(value: string | undefined, fallback: number): number {
   if (!value) return fallback;
   const n = Number.parseInt(value, 10);
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
-function readFloat(value: string | undefined, fallback: number): number {
+function _readFloat(value: string | undefined, fallback: number): number {
   if (!value) return fallback;
   const n = Number.parseFloat(value);
   return Number.isFinite(n) ? n : fallback;
 }
 
-function readBool(value: string | undefined, fallback: boolean): boolean {
+function _readBool(value: string | undefined, fallback: boolean): boolean {
   if (!value) return fallback;
   return value.toLowerCase() === 'true' || value === '1';
 }
 
-function readString(value: string | undefined, fallback: string): string {
+function _readString(value: string | undefined, fallback: string): string {
   return value ?? fallback;
 }
 
@@ -518,7 +518,7 @@ export const RateLimitPolicySchema = z.object({
   user: TieredRateLimitConfigSchema,
   apiKey: TieredRateLimitConfigSchema,
   tenant: TieredRateLimitConfigSchema,
-  endpointCosts: z.record(z.number().int().positive()).optional(),
+  endpointCosts: z.record(z.string(), z.number().int().positive()).optional(),
 });
 
 export const AdaptiveThrottleConfigSchema = z.object({
@@ -594,12 +594,12 @@ export const QuotaTierSchema = z.object({
   bandwidthBytes: z.number().int().positive(),
   concurrent: z.number().int().positive(),
   priority: z.number().int().positive(),
-  endpointLimits: z.record(z.number().int().positive()).optional(),
+  endpointLimits: z.record(z.string(), z.number().int().positive()).optional(),
 });
 
 export const QuotaConfigSchema = z.object({
   defaultTier: z.string(),
-  tiers: z.record(QuotaTierSchema),
+  tiers: z.record(z.string(), QuotaTierSchema),
   resetSchedule: z.string(),
   allowBorrowing: z.boolean(),
   borrowLimit: z.number().min(0).max(1),
@@ -607,7 +607,7 @@ export const QuotaConfigSchema = z.object({
 });
 
 export const GatewayPoliciesSchema = z.object({
-  rateLimit: z.record(RateLimitPolicySchema),
+  rateLimit: z.record(z.string(), RateLimitPolicySchema),
   adaptiveThrottle: AdaptiveThrottleConfigSchema,
   validation: ValidationConfigSchema,
   abuseDetection: AbuseDetectionConfigSchema,

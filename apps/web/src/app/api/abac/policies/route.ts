@@ -1,3 +1,4 @@
+import { validatePolicy } from '@/lib/abac/policies';
 import { NextRequest, NextResponse } from 'next/server';
 import { selectPolicyStore } from '@/lib/abac/policies/PolicyStore';
 import { logger } from '@/lib/logger';
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
     const store = selectPolicyStore();
 
     // Validate the policy first
-    const validation = await store.validatePolicy(cedarCode);
+    const validation = await validatePolicy(cedarCode);
     if (!validation.valid) {
       return NextResponse.json(
         { error: 'Policy validation failed', details: validation.errors },

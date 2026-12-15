@@ -84,7 +84,7 @@ export function makeQuarantineDecision(
   scanResult: ScanResult,
   policy: 'strict' | 'standard' | 'permissive' = 'standard'
 ): QuarantineDecision {
-  const requiresReview = scanResult.verdict === 'suspicious' || scanResult.verdict === 'infected';
+  const _requiresReview = scanResult.verdict === 'suspicious' || scanResult.verdict === 'infected';
 
   switch (policy) {
     case 'strict':

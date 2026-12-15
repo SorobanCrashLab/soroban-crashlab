@@ -55,7 +55,10 @@
 
 use crate::auth_matrix::{AuthFrameEntry, AuthMode, SignerSet, MISSING_AUTH_CATEGORY};
 use crate::runner::{ContractRunner, RunnerError};
-use crate::{CaseSeed, CrashSignature, HostDiagnostics, HostErrorType, HostTrapOrigin};
+use crate::{
+    BudgetTargeter, CaseSeed, ConsumptionSample, CrashSignature, HostDiagnostics, HostErrorType,
+    HostTrapOrigin,
+};
 use soroban_sdk::testutils::Address as _;
 use soroban_sdk::testutils::{EnvTestConfig, MockAuth, MockAuthInvoke};
 use soroban_sdk::xdr::ScErrorType;
@@ -64,6 +67,51 @@ use soroban_sdk::{Address, Env, IntoVal, InvokeError, Symbol, Val};
 /// Bundled soroban-example token contract wasm, used when
 /// `CRASHLAB_CONTRACT_WASM` is unset.
 const DEFAULT_CONTRACT_WASM: &[u8] = include_bytes!("../fixtures/soroban-example.wasm");
+
+/// Pure helper for the "expensive invocation" marker. Keeping this separate
+/// from the host run means the threshold logic can be tested without mutating
+/// process-wide environment variables, which made parallel tests flaky.
+fn expensive_marker_from_fee(
+    inclusion_fee: u64,
+    threshold: Option<u64>,
+    category: &str,
+) -> Option<String> {
+    let threshold = threshold?;
+    if inclusion_fee <= threshold {
+        return None;
+    }
+    let marker = if category == "success" {
+        "expensive_success"
+    } else {
+        "expensive_failure"
+    };
+    Some(marker.to_string())
+}
+
+/// Checks the structural minimum before bytes reach the Soroban host.
+///
+/// This is deliberately narrow: it proves the artifact is a version-1 WASM
+/// module, not that it is a valid Soroban contract. Full validation is the
+/// host's job. Catching malformed bytes here turns a host panic into a
+/// structured [`RunnerError::Misconfigured`].
+fn validate_wasm_artifact(wasm: &[u8]) -> Result<(), RunnerError> {
+    if wasm.len() < 8 {
+        return Err(RunnerError::Misconfigured {
+            message: format!("contract wasm is too short: {} bytes", wasm.len()),
+        });
+    }
+    if &wasm[..4] != b"\0asm" {
+        return Err(RunnerError::Misconfigured {
+            message: "contract wasm has an invalid magic header".to_string(),
+        });
+    }
+    if wasm[4..8] != [1, 0, 0, 0] {
+        return Err(RunnerError::Misconfigured {
+            message: format!("unsupported wasm version bytes: {:?}", &wasm[4..8]),
+        });
+    }
+    Ok(())
+}
 
 /// Initial total supply passed to `initialize` in scenarios that call it.
 const INITIAL_SUPPLY: i128 = 1_000_000;
@@ -149,20 +197,23 @@ impl HostContractRunner {
     /// Resolves which wasm to deploy, in priority order: explicit bytes >
     /// `CRASHLAB_CONTRACT_WASM` file > bundled fixture.
     fn resolve_wasm(&self) -> Result<Vec<u8>, RunnerError> {
-        if let Some(wasm) = &self.wasm {
-            return Ok(wasm.clone());
-        }
-        match std::env::var("CRASHLAB_CONTRACT_WASM") {
-            Ok(path) if !path.trim().is_empty() => {
-                std::fs::read(path.trim()).map_err(|e| RunnerError::Misconfigured {
-                    message: format!(
-                        "could not read CRASHLAB_CONTRACT_WASM '{}': {e}",
-                        path.trim()
-                    ),
-                })
+        let wasm = if let Some(wasm) = &self.wasm {
+            wasm.clone()
+        } else {
+            match std::env::var("CRASHLAB_CONTRACT_WASM") {
+                Ok(path) if !path.trim().is_empty() => {
+                    std::fs::read(path.trim()).map_err(|e| RunnerError::Misconfigured {
+                        message: format!(
+                            "could not read CRASHLAB_CONTRACT_WASM '{}': {e}",
+                            path.trim()
+                        ),
+                    })?
+                }
+                _ => DEFAULT_CONTRACT_WASM.to_vec(),
             }
-            _ => Ok(DEFAULT_CONTRACT_WASM.to_vec()),
-        }
+        };
+        validate_wasm_artifact(&wasm)?;
+        Ok(wasm)
     }
 
     /// Executes a seed against a fresh test environment.
@@ -225,16 +276,31 @@ impl HostContractRunner {
             .ok()
             .and_then(|v| v.parse::<u64>().ok());
         let inclusion_fee = Some(
-            observed.diagnostics.cpu_instruction_cost.unwrap_or(0).
-                saturating_add(observed.diagnostics.memory_bytes_cost.unwrap_or(0)).
-                saturating_add(observed.diagnostics.ledger_touch_count.unwrap_or(0).saturating_mul(100))
+            observed
+                .diagnostics
+                .cpu_instruction_cost
+                .unwrap_or(0)
+                .saturating_add(observed.diagnostics.memory_bytes_cost.unwrap_or(0))
+                .saturating_add(
+                    observed
+                        .diagnostics
+                        .ledger_touch_count
+                        .unwrap_or(0)
+                        .saturating_mul(100),
+                ),
         );
-        let rent_bump_fee = Some(observed.diagnostics.ledger_touch_count.unwrap_or(0).saturating_mul(100));
-        let expensive_marker = if let Some(threshold) = fee_threshold {
-            if inclusion_fee.unwrap_or(0) > threshold {
-                Some(if observed.category == "success" { "expensive_success" } else { "expensive_failure" }.to_string())
-            } else { None }
-        } else { None };
+        let rent_bump_fee = Some(
+            observed
+                .diagnostics
+                .ledger_touch_count
+                .unwrap_or(0)
+                .saturating_mul(100),
+        );
+        let expensive_marker = expensive_marker_from_fee(
+            inclusion_fee.unwrap_or(0),
+            fee_threshold,
+            &observed.category,
+        );
 
         let mut diagnostics = observed.diagnostics.clone();
         diagnostics.inclusion_fee = inclusion_fee;
@@ -335,7 +401,10 @@ impl HostContractRunner {
             2 => Some(MockAuthInvoke {
                 contract: &contract_id,
                 fn_name: "transfer",
-                args: to_args(&env, &[admin.to_val(), other.to_val(), amount.into_val(&env)]),
+                args: to_args(
+                    &env,
+                    &[admin.to_val(), other.to_val(), amount.into_val(&env)],
+                ),
                 sub_invokes: &[],
             }),
             _ => None,
@@ -363,20 +432,32 @@ impl HostContractRunner {
                     SignerSet::None => {}
                     SignerSet::Admin => {
                         if let Some(ref invoke) = admin_invoke {
-                            auths.push(MockAuth { address: &admin, invoke });
+                            auths.push(MockAuth {
+                                address: &admin,
+                                invoke,
+                            });
                         }
                     }
                     SignerSet::Other => {
                         if let Some(ref invoke) = other_invoke {
-                            auths.push(MockAuth { address: &other, invoke });
+                            auths.push(MockAuth {
+                                address: &other,
+                                invoke,
+                            });
                         }
                     }
                     SignerSet::AdminAndOther => {
                         if let Some(ref invoke) = admin_invoke {
-                            auths.push(MockAuth { address: &admin, invoke });
+                            auths.push(MockAuth {
+                                address: &admin,
+                                invoke,
+                            });
                         }
                         if let Some(ref invoke) = other_invoke {
-                            auths.push(MockAuth { address: &other, invoke });
+                            auths.push(MockAuth {
+                                address: &other,
+                                invoke,
+                            });
                         }
                     }
                 }
@@ -397,8 +478,17 @@ impl HostContractRunner {
 
         // Run the scenario. The category will be "missing-auth" if the host
         // rejected a require_auth call.
-        let (category, auth_rejected) =
-            run_scenario_classified(&env, &contract_id, seed, &admin, &other, op, amount, mode, signers);
+        let (category, auth_rejected) = run_scenario_classified(
+            &env,
+            &contract_id,
+            seed,
+            &admin,
+            &other,
+            op,
+            amount,
+            mode,
+            signers,
+        );
 
         // Build the diagnostic from the host outcome.
         let diagnostic = if auth_rejected {
@@ -408,12 +498,9 @@ impl HostContractRunner {
             AuthFrameEntry::authorized(mode, signers)
         };
 
-        let digest = seed
-            .payload
-            .iter()
-            .fold(seed.id, |acc, b| {
-                acc.wrapping_mul(1099511628211).wrapping_add(*b as u64)
-            });
+        let digest = seed.payload.iter().fold(seed.id, |acc, b| {
+            acc.wrapping_mul(1099511628211).wrapping_add(*b as u64)
+        });
         let signature_hash = crate::compute_signature_hash(&category, &seed.payload);
 
         Ok((
@@ -541,7 +628,7 @@ fn invoke_and_categorize(
             {
                 diagnostics.trap_origin = Some(HostTrapOrigin::Abort);
             }
-            host_error_category(&diagnostics)
+            host_error_category(host_error)
         }
         Err(Err(invoke_error)) => match invoke_error {
             InvokeError::Contract(code) => {
@@ -561,12 +648,13 @@ fn invoke_and_categorize(
     let budget = env.cost_estimate().budget();
     diagnostics.cpu_instruction_cost = Some(budget.cpu_instruction_cost());
     diagnostics.memory_bytes_cost = Some(budget.memory_bytes_cost());
+    // SDK 26 splits ledger touches into disk, in-memory and write entries.
+    // The diagnostic keeps the historical combined count so stored signatures
+    // remain comparable across the supported host versions.
     diagnostics.ledger_touch_count = env.host().get_last_invocation_resources().map(|resources| {
-        u64::from(
-            resources
-                .read_entries
-                .saturating_add(resources.write_entries),
-        )
+        u64::from(resources.disk_read_entries)
+            .saturating_add(u64::from(resources.memory_read_entries))
+            .saturating_add(u64::from(resources.write_entries))
     });
 
     ObservedInvocation {
@@ -622,18 +710,19 @@ fn run_scenario_classified(
     };
 
     if seed.payload.is_empty() {
-        let cat = invoke_and_categorize(env, contract_id, "total_supply", &[]);
+        let cat = invoke_and_categorize(env, contract_id, "total_supply", &[]).category;
         return (cat, false);
     }
 
     match op {
         0 => {
-            let cat = invoke_and_categorize(env, contract_id, "total_supply", &[]);
+            let cat = invoke_and_categorize(env, contract_id, "total_supply", &[]).category;
             (cat, false)
         }
         1 => {
             initialize(env, contract_id, admin);
-            let cat = invoke_and_categorize(env, contract_id, "balance", &[admin.to_val()]);
+            let cat =
+                invoke_and_categorize(env, contract_id, "balance", &[admin.to_val()]).category;
             (cat, false)
         }
         2 => {
@@ -644,7 +733,8 @@ fn run_scenario_classified(
                 contract_id,
                 "transfer",
                 &[admin.to_val(), other.to_val(), amount.into_val(env)],
-            );
+            )
+            .category;
             // Reclassify trap→missing-auth when we know auth was the cause.
             let (cat, auth_rejected) = if expected_auth_reject && cat == "trap" {
                 (MISSING_AUTH_CATEGORY.to_string(), true)
@@ -661,7 +751,8 @@ fn run_scenario_classified(
                 contract_id,
                 "burn",
                 &[other.to_val(), amount.into_val(env)],
-            );
+            )
+            .category;
             let (cat, auth_rejected) = if expected_auth_reject && cat == "trap" {
                 (MISSING_AUTH_CATEGORY.to_string(), true)
             } else {
@@ -682,9 +773,7 @@ fn run_scenario_classified(
 fn scenario_rejection_info(op: u8, admin: &Address, other: &Address) -> (String, String) {
     // soroban_sdk::Address::to_string() returns soroban_sdk::String which
     // implements ToString, so .to_string() on it yields std::string::String.
-    let addr_std = |addr: &Address| -> String {
-        addr.to_string().to_string()
-    };
+    let addr_std = |addr: &Address| -> String { addr.to_string().to_string() };
     match op {
         2 => ("transfer".to_string(), addr_std(admin)),
         3 => ("burn".to_string(), addr_std(other)),
@@ -742,6 +831,9 @@ fn host_error_category(error: soroban_sdk::Error) -> String {
     if error.is_type(ScErrorType::Events) {
         return "events".to_string();
     }
+    // Unknown host error types must remain a distinct, stable class rather
+    // than silently collapsing into an unrelated category.
+    "unknown".to_string()
 }
 
 fn host_error_type(error: soroban_sdk::Error) -> HostErrorType {
@@ -828,13 +920,36 @@ mod tests {
         })
     }
 
+    #[test]
+    fn malformed_wasm_is_rejected_before_the_host_sees_it() {
+        assert!(validate_wasm_artifact(&[]).is_err());
+        assert!(validate_wasm_artifact(b"not a wasm file").is_err());
+
+        let mut bad_version = DEFAULT_CONTRACT_WASM.to_vec();
+        bad_version[4] = 2;
+        assert!(validate_wasm_artifact(&bad_version).is_err());
+
+        assert!(validate_wasm_artifact(DEFAULT_CONTRACT_WASM).is_ok());
+    }
+
+    #[test]
+    fn a_malformed_explicit_wasm_returns_a_structured_error() {
+        let mut runner = HostContractRunner::with_wasm(b"\0asm\x02\0\0\0".to_vec());
+        let err = runner
+            .run_seed(&seed(1, vec![0x01]))
+            .expect_err("invalid artifact must not execute");
+        assert!(matches!(err, RunnerError::Misconfigured { .. }), "{err}");
+    }
+
     /// End-to-end: deploying the committed soroban-example wasm and invoking a
     /// real entrypoint against the uninitialized contract must trap (reading
-    /// `total_supply` unwraps missing storage). This is a *known trap
-    /// signature* produced by real host execution, not a payload heuristic.
+    /// `total_supply` unwraps missing storage). On SDK 22 this surfaces as a
+    /// guest abort (`Context`/`Abort`), which is classified as `trap` — a host
+    /// observation, not a payload heuristic. We assert the structural
+    /// diagnostics rather than a version-specific numeric error code.
     #[test]
     fn host_runner_produces_known_trap_signature_end_to_end() {
-        let runner = HostContractRunner::new();
+        let runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         let s = seed(7, vec![0x00]);
 
         let outcome = runner
@@ -847,23 +962,23 @@ mod tests {
             &outcome.diagnostics,
         );
 
-        assert_eq!(outcome.signature.category, "trap_contract");
+        assert_eq!(outcome.signature.category, "trap");
         assert_eq!(outcome.signature.digest, expected_digest);
         assert_eq!(outcome.signature.signature_hash, expected_hash);
+        assert_eq!(outcome.diagnostics.trap_origin, Some(HostTrapOrigin::Abort));
+        assert_eq!(outcome.diagnostics.error_type, Some(HostErrorType::Context));
+        assert!(outcome.diagnostics.error_code.is_some());
+        assert!(outcome.diagnostics.cpu_instruction_cost.unwrap_or(0) > 0);
+        assert!(outcome.diagnostics.memory_bytes_cost.unwrap_or(0) > 0);
         assert_eq!(
-            outcome.diagnostics.trap_origin,
-            Some(HostTrapOrigin::Contract)
-        );
-        assert_eq!(outcome.diagnostics.error_code, Some(2));
-        assert_eq!(
-            outcome.diagnostics.error_type,
-            Some(HostErrorType::Contract)
+            outcome.diagnostics.frame_summary.as_deref(),
+            Some("top-level entrypoint: total_supply")
         );
     }
 
     #[test]
     fn host_runner_executes_initialize_and_balance_successfully() {
-        let mut runner = HostContractRunner::new();
+        let mut runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         let s = seed(1, vec![0x01]);
 
         let sig = runner.run_seed(&s).expect("execution succeeded");
@@ -873,21 +988,23 @@ mod tests {
 
     #[test]
     fn host_runner_transfer_traps_on_insufficient_balance() {
-        let mut runner = HostContractRunner::new();
+        let mut runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         // op == 2 with an amount far above the initialized supply.
         let payload = vec![0x02, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F];
         let sig = runner
             .run_seed(&seed(3, payload))
             .expect("execution succeeded");
-        assert_eq!(sig.category, "trap_contract");
+        assert_eq!(sig.category, "trap");
     }
 
     #[test]
     fn host_runner_burn_traps_for_non_admin_account() {
-        let mut runner = HostContractRunner::new();
+        let mut runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         // op == 3: `burn(other, 1)` — `other` has no balance.
         // With mock_all_auths the auth passes but balance check traps.
-        let sig = runner.run_seed(&seed(4, vec![0x03, 0x01])).expect("execution succeeded");
+        let sig = runner
+            .run_seed(&seed(4, vec![0x03, 0x01]))
+            .expect("execution succeeded");
         // Could be "trap" (InsufficientBalance) or "contract-5" depending on the
         // contract's error handling; either way it is not "success".
         assert_ne!(sig.category, "success");
@@ -895,7 +1012,7 @@ mod tests {
 
     #[test]
     fn host_runner_signatures_are_deterministic() {
-        let mut runner = HostContractRunner::new();
+        let mut runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         let s = seed(11, vec![0x02, 0x64]);
 
         let sig1 = runner.run_seed(&s).expect("first run");
@@ -906,7 +1023,7 @@ mod tests {
 
     #[test]
     fn host_runner_exposes_structured_invocation_diagnostics() {
-        let runner = HostContractRunner::new();
+        let runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         let outcome = runner
             .run_seed_with_diagnostics(&seed(12, vec![0x01]))
             .expect("real invocation succeeds");
@@ -929,24 +1046,22 @@ mod tests {
     }
 
     #[test]
-    fn generic_budget_error_is_not_guessed_as_cpu_or_memory() {
-        let diagnostics = HostDiagnostics {
-            error_code: Some(10),
-            error_type: Some(HostErrorType::Budget),
-            cpu_instruction_cost: Some(100),
-            memory_bytes_cost: Some(200),
-            ..HostDiagnostics::default()
-        };
+    fn budget_error_maps_to_the_budget_class_without_guessing_cpu_or_memory() {
+        // The category comes from the host error, never from a guess about
+        // which meter was exhausted. SDK 22 reports budget exhaustion as a
+        // generic `Budget` error, so both CPU and memory exhaustion map here.
+        let error: soroban_sdk::Error =
+            soroban_sdk::xdr::ScError::Budget(soroban_sdk::xdr::ScErrorCode::ExceededLimit).into();
 
         assert_eq!(
-            host_error_category(&diagnostics),
-            crate::taxonomy::FailureClass::HostError.as_str()
+            host_error_category(error),
+            crate::taxonomy::FailureClass::Budget.as_str()
         );
     }
 
     #[test]
     fn host_runner_differs_across_scenarios() {
-        let mut runner = HostContractRunner::new();
+        let mut runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
 
         let success_run = runner
             .run_seed(&seed(1, vec![0x01]))
@@ -956,7 +1071,7 @@ mod tests {
             .expect("execution succeeded");
 
         assert_eq!(success_run.category, "success");
-        assert_eq!(trap_run.category, "trap_contract");
+        assert_eq!(trap_run.category, "trap");
         assert_ne!(success_run.category, trap_run.category);
         assert_ne!(success_run.signature_hash, trap_run.signature_hash);
     }
@@ -1026,15 +1141,19 @@ mod tests {
     #[test]
     fn run_seed_with_mode_enforce_no_signers_returns_missing_auth_for_transfer() {
         use crate::auth_matrix::AuthMode;
-        let runner = HostContractRunner::new();
+        let runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         // op == 2 → transfer(admin, other, 1). admin calls require_auth.
         let s = seed(1, vec![0x02, 0x01]);
 
-        let (sig, diag) = runner.run_seed_with_mode(&s, AuthMode::Enforce)
+        let (sig, diag) = runner
+            .run_seed_with_mode(&s, AuthMode::Enforce)
             .expect("mode execution succeeded");
 
-        assert_eq!(sig.category, MISSING_AUTH_CATEGORY,
-            "host must reject auth and emit missing-auth, got: {}", sig.category);
+        assert_eq!(
+            sig.category, MISSING_AUTH_CATEGORY,
+            "host must reject auth and emit missing-auth, got: {}",
+            sig.category
+        );
         assert!(diag.is_missing_auth());
         assert_eq!(diag.rejecting_call_site.as_deref(), Some("transfer"));
     }
@@ -1044,32 +1163,42 @@ mod tests {
     #[test]
     fn run_seed_with_mode_enforce_admin_transfer_no_missing_auth() {
         use crate::auth_matrix::AuthMode;
-        let runner = HostContractRunner::new();
+        let runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         // op == 2, amount == 0 → transfer(admin, other, 0) → InvalidAmount.
         let s = seed(2, vec![0x02, 0x00]);
 
-        let (sig, diag) = runner.run_seed_with_mode(&s, AuthMode::EnforceAdmin)
+        let (sig, diag) = runner
+            .run_seed_with_mode(&s, AuthMode::EnforceAdmin)
             .expect("mode execution succeeded");
 
         // Auth should be accepted (admin declared); the failure is InvalidAmount.
-        assert_ne!(sig.category, MISSING_AUTH_CATEGORY,
-            "admin declared — must NOT emit missing-auth; got: {}", sig.category);
-        assert!(diag.authorized,
-            "diagnostic must show authorized when admin is declared");
+        assert_ne!(
+            sig.category, MISSING_AUTH_CATEGORY,
+            "admin declared — must NOT emit missing-auth; got: {}",
+            sig.category
+        );
+        assert!(
+            diag.authorized,
+            "diagnostic must show authorized when admin is declared"
+        );
     }
 
     /// Record mode always accepts require_auth; category is never missing-auth.
     #[test]
     fn run_seed_with_mode_record_never_missing_auth() {
         use crate::auth_matrix::AuthMode;
-        let runner = HostContractRunner::new();
+        let runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         let s = seed(3, vec![0x02, 0x01]);
 
-        let (sig, diag) = runner.run_seed_with_mode(&s, AuthMode::Record)
+        let (sig, diag) = runner
+            .run_seed_with_mode(&s, AuthMode::Record)
             .expect("mode execution succeeded");
 
-        assert_ne!(sig.category, MISSING_AUTH_CATEGORY,
-            "record mode should never reject auth; got: {}", sig.category);
+        assert_ne!(
+            sig.category, MISSING_AUTH_CATEGORY,
+            "record mode should never reject auth; got: {}",
+            sig.category
+        );
         assert!(diag.authorized);
     }
 
@@ -1077,10 +1206,11 @@ mod tests {
     #[test]
     fn run_seed_with_mode_record_allow_nonroot_never_missing_auth() {
         use crate::auth_matrix::AuthMode;
-        let runner = HostContractRunner::new();
+        let runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         let s = seed(4, vec![0x02, 0x01]);
 
-        let (sig, _diag) = runner.run_seed_with_mode(&s, AuthMode::RecordAllowNonroot)
+        let (sig, _diag) = runner
+            .run_seed_with_mode(&s, AuthMode::RecordAllowNonroot)
             .expect("mode execution succeeded");
 
         assert_ne!(sig.category, MISSING_AUTH_CATEGORY);
@@ -1092,15 +1222,19 @@ mod tests {
     #[test]
     fn run_seed_with_mode_enforce_mock_signed_both_signers_no_missing_auth() {
         use crate::auth_matrix::AuthMode;
-        let runner = HostContractRunner::new();
+        let runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         // op == 2, amount == 1 → transfer(admin, other, 1). Admin has 1_000_000.
         let s = seed(5, vec![0x02, 0x01]);
 
-        let (sig, diag) = runner.run_seed_with_mode(&s, AuthMode::EnforceMockSigned)
+        let (sig, diag) = runner
+            .run_seed_with_mode(&s, AuthMode::EnforceMockSigned)
             .expect("mode execution succeeded");
 
-        assert_ne!(sig.category, MISSING_AUTH_CATEGORY,
-            "EnforceMockSigned with both signers must not emit missing-auth; got: {}", sig.category);
+        assert_ne!(
+            sig.category, MISSING_AUTH_CATEGORY,
+            "EnforceMockSigned with both signers must not emit missing-auth; got: {}",
+            sig.category
+        );
         assert!(diag.authorized);
     }
 
@@ -1109,20 +1243,27 @@ mod tests {
     #[test]
     fn differential_mock_vs_host_diverges_for_transfer_seed() {
         use crate::auth_matrix::AuthMode;
-        let runner = HostContractRunner::new();
+        let runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         // op == 2, amount == 1 → transfer(admin, other, 1)
         let s = seed(6, vec![0x02, 0x01]);
 
-        let (sig_record, _) = runner.run_seed_with_mode(&s, AuthMode::Record)
+        let (sig_record, _) = runner
+            .run_seed_with_mode(&s, AuthMode::Record)
             .expect("record mode");
-        let (sig_enforce, diag_enforce) = runner.run_seed_with_mode(&s, AuthMode::Enforce)
+        let (sig_enforce, diag_enforce) = runner
+            .run_seed_with_mode(&s, AuthMode::Enforce)
             .expect("enforce mode");
 
         // Record should succeed; Enforce with no signers should reject.
-        assert_ne!(sig_record.category, MISSING_AUTH_CATEGORY,
-            "Record must not emit missing-auth");
-        assert_eq!(sig_enforce.category, MISSING_AUTH_CATEGORY,
-            "Enforce with no signers must emit missing-auth; got: {}", sig_enforce.category);
+        assert_ne!(
+            sig_record.category, MISSING_AUTH_CATEGORY,
+            "Record must not emit missing-auth"
+        );
+        assert_eq!(
+            sig_enforce.category, MISSING_AUTH_CATEGORY,
+            "Enforce with no signers must emit missing-auth; got: {}",
+            sig_enforce.category
+        );
 
         // The signatures must differ — divergence is the key correctness signal.
         assert_ne!(
@@ -1132,55 +1273,65 @@ mod tests {
 
         // The diagnostic must record the call site.
         assert!(diag_enforce.is_missing_auth());
-        assert_eq!(diag_enforce.rejecting_call_site.as_deref(), Some("transfer"));
+        assert_eq!(
+            diag_enforce.rejecting_call_site.as_deref(),
+            Some("transfer")
+        );
     }
 
     /// Enforce with burn (op == 3) and no signers: host rejects require_auth.
     #[test]
     fn run_seed_with_mode_enforce_no_signers_burn_returns_missing_auth() {
         use crate::auth_matrix::AuthMode;
-        let runner = HostContractRunner::new();
+        let runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         // op == 3, amount == 1 → burn(other, 1). other calls require_auth.
         let s = seed(7, vec![0x03, 0x01]);
 
-        let (sig, diag) = runner.run_seed_with_mode(&s, AuthMode::Enforce)
+        let (sig, diag) = runner
+            .run_seed_with_mode(&s, AuthMode::Enforce)
             .expect("mode execution succeeded");
 
-        assert_eq!(sig.category, MISSING_AUTH_CATEGORY,
-            "host must reject auth for burn; got: {}", sig.category);
+        assert_eq!(
+            sig.category, MISSING_AUTH_CATEGORY,
+            "host must reject auth for burn; got: {}",
+            sig.category
+        );
         assert!(diag.is_missing_auth());
         assert_eq!(diag.rejecting_call_site.as_deref(), Some("burn"));
     }
 
-    /// EnforceOther declares only `other`: burn should pass auth, then trap on
-    /// InsufficientBalance (other has 0 balance).
+    /// Threshold marking is pure: no process-global environment mutation, so
+    /// it cannot make unrelated parallel host tests nondeterministic.
     #[test]
     fn fee_threshold_marks_success_and_failure() {
-        std::env::set_var("CRASHLAB_FEE_WARN_THRESHOLD", "0");
-        let mut runner = HostContractRunner::new();
-        let success = runner.run_seed_with_diagnostics(&seed(1, vec![0x01]))
-            .expect("real invocation succeeds");
-        assert!(success.diagnostics.inclusion_fee.is_some());
-        assert_eq!(success.diagnostics.expensive_marker.as_deref(), Some("expensive_success"));
-        let failure = runner.run_seed_with_diagnostics(&seed(2, vec![0x00]))
-            .expect("failure outcome is still a stable result");
-        // An outcome fee over zero is expensive regardless of category.
-        assert!(failure.diagnostics.inclusion_fee.unwrap_or(0) > 0 || failure.diagnostics.expensive_marker.is_none());
-        std::env::remove_var("CRASHLAB_FEE_WARN_THRESHOLD");
+        assert_eq!(
+            expensive_marker_from_fee(100, Some(0), "success").as_deref(),
+            Some("expensive_success")
+        );
+        assert_eq!(
+            expensive_marker_from_fee(100, Some(0), "trap").as_deref(),
+            Some("expensive_failure")
+        );
+        assert_eq!(expensive_marker_from_fee(100, Some(100), "success"), None);
+        assert_eq!(expensive_marker_from_fee(100, None, "success"), None);
     }
 
     #[test]
     fn run_seed_with_mode_enforce_other_burn_no_missing_auth() {
         use crate::auth_matrix::AuthMode;
-        let runner = HostContractRunner::new();
+        let runner = HostContractRunner::with_wasm(DEFAULT_CONTRACT_WASM.to_vec());
         let s = seed(8, vec![0x03, 0x01]);
 
-        let (sig, diag) = runner.run_seed_with_mode(&s, AuthMode::EnforceOther)
+        let (sig, diag) = runner
+            .run_seed_with_mode(&s, AuthMode::EnforceOther)
             .expect("mode execution succeeded");
 
         // Auth is accepted (other is declared), but balance check fails.
-        assert_ne!(sig.category, MISSING_AUTH_CATEGORY,
-            "EnforceOther must not emit missing-auth; got: {}", sig.category);
+        assert_ne!(
+            sig.category, MISSING_AUTH_CATEGORY,
+            "EnforceOther must not emit missing-auth; got: {}",
+            sig.category
+        );
         assert!(diag.authorized);
     }
 }

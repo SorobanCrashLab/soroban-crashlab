@@ -6,17 +6,18 @@
  */
 
 import { spawn, SpawnOptions } from 'node:child_process';
-import { createVerify, createPublicKey, KeyObject } from 'node:crypto';
-import { readFile, writeFile, tmpdir } from 'node:fs/promises';
+import { createVerify, createPublicKey, KeyObject as _KeyObject } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  VerificationMethod,
+  VerificationMethod as _VerificationMethod,
   VerificationResult,
   SignatureVerification,
-  SigningKey,
-  SigningCertificate,
+  SigningKey as _SigningKey,
+  SigningCertificate as _SigningCertificate,
   VerificationPolicy,
-  VerificationRule,
+  VerificationRule as _VerificationRule,
   getVerificationRule,
   determineVerificationAction,
   DEFAULT_VERIFICATION_POLICY,
@@ -408,3 +409,4 @@ export function createSignatureVerifier(
     cosignPath || process.env.COSIGN_PATH || 'cosign'
   );
 }
+export type { VerificationResult };

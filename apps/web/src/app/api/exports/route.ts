@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(job, { status: 202 });
-  } catch (error) {
+  } catch (_error) {
     return NextResponse.json(
       { error: 'Failed to create export job' },
       { status: 500 }
@@ -41,7 +41,7 @@ export async function GET() {
   try {
     const jobs = exportJobsStore.list();
     return NextResponse.json({ jobs });
-  } catch (error) {
+  } catch (_error) {
     return NextResponse.json(
       { error: 'Failed to fetch jobs' },
       { status: 500 }

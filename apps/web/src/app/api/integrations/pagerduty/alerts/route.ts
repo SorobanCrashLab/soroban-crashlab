@@ -63,7 +63,7 @@ const LifecycleSchema = z.discriminatedUnion('action', [
       severity: z.enum(ALERT_SEVERITIES),
       fingerprint: z.string().min(1),
       summary: z.string().min(1),
-      details: z.record(z.unknown()).optional(),
+      details: z.record(z.string(), z.unknown()).optional(),
     }),
   }),
   z.object({ action: z.literal('acknowledge'), id: z.string().min(1), actor: z.string().optional() }),
@@ -107,7 +107,7 @@ async function postHandler(request: Request) {
   }
 
   const parsed = LifecycleSchema.safeParse(body);
-  if (!parsed.success) return errorResponse(parsed.error.errors[0].message, 400);
+  if (!parsed.success) return errorResponse(parsed.error.issues[0].message, 400);
 
   const dispatcher = getAlertDispatcher();
   const input = parsed.data;

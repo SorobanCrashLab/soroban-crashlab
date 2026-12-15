@@ -145,8 +145,7 @@ fn runs_status_json_emits_the_last_log_line_verbatim() {
     let contents = fs::read_to_string(health_snapshot_path(RunId(42), &base)).expect("read log");
     let last_line = contents
         .lines()
-        .filter(|line| !line.trim().is_empty())
-        .next_back()
+        .rfind(|line| !line.trim().is_empty())
         .expect("at least one snapshot");
     assert_eq!(stdout.trim(), last_line.trim());
 

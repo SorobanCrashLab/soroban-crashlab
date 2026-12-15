@@ -141,7 +141,9 @@ pub fn group_bundles_by_normalized_signature<'a>(
 ) -> HashMap<ClusterKey, Vec<&'a CaseBundle>> {
     let mut map: HashMap<ClusterKey, Vec<&CaseBundle>> = HashMap::new();
     for b in bundles {
-        map.entry(normalized_cluster_key(b, rules)).or_default().push(b);
+        map.entry(normalized_cluster_key(b, rules))
+            .or_default()
+            .push(b);
     }
     map
 }
@@ -267,7 +269,7 @@ mod tests {
             environment: None,
             failure_payload: vec![],
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         }
     }
 
@@ -380,8 +382,14 @@ mod tests {
     #[test]
     fn normalized_grouping_separates_distinct_modes() {
         let rules = NormalizationRules::v1();
-        let a = bundle_from_seed(CaseSeed { id: 1, payload: vec![0xA0, 1] });
-        let b = bundle_from_seed(CaseSeed { id: 2, payload: vec![] });
+        let a = bundle_from_seed(CaseSeed {
+            id: 1,
+            payload: vec![0xA0, 1],
+        });
+        let b = bundle_from_seed(CaseSeed {
+            id: 2,
+            payload: vec![],
+        });
         let bundles = [a, b];
         let map = group_bundles_by_normalized_signature(&bundles, &rules);
         assert_eq!(map.len(), 2);

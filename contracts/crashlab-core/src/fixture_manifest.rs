@@ -3,9 +3,7 @@
 //! Stores fixture metadata with schema versioning to enable efficient indexing,
 //! compatibility validation, and manifest-level checks at load time.
 
-use crate::provenance::{
-    verify_optional, ProvenanceOutcome, ProvenancePolicy, ProvenanceRecord,
-};
+use crate::provenance::{verify_optional, ProvenanceOutcome, ProvenancePolicy, ProvenanceRecord};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fmt;
@@ -117,11 +115,7 @@ pub struct FixturePairing {
 
 impl FixturePairing {
     /// Builds a pairing, content-hashing both payloads.
-    pub fn new(
-        original_payload: &[u8],
-        minimal_payload: &[u8],
-        lineage: ShrinkLineage,
-    ) -> Self {
+    pub fn new(original_payload: &[u8], minimal_payload: &[u8], lineage: ShrinkLineage) -> Self {
         Self {
             original_content_hash: crate::provenance::sha256_hex(original_payload),
             minimal_content_hash: crate::provenance::sha256_hex(minimal_payload),
@@ -233,7 +227,10 @@ impl fmt::Display for ManifestError {
             ),
             ManifestError::DuplicateFixtureId(id) => write!(f, "duplicate fixture id: {id}"),
             ManifestError::ProvenanceFailed { fixture_id, reason } => {
-                write!(f, "provenance verification failed for {fixture_id}: {reason}")
+                write!(
+                    f,
+                    "provenance verification failed for {fixture_id}: {reason}"
+                )
             }
             ManifestError::SerializationError(msg) => write!(f, "serialization error: {msg}"),
         }
@@ -244,7 +241,11 @@ impl std::error::Error for ManifestError {}
 
 impl FixtureMetadata {
     /// Creates a new fixture metadata entry.
-    pub fn new(id: impl Into<String>, fixture_type: impl Into<String>, schema_version: u32) -> Self {
+    pub fn new(
+        id: impl Into<String>,
+        fixture_type: impl Into<String>,
+        schema_version: u32,
+    ) -> Self {
         Self {
             id: id.into(),
             fixture_type: fixture_type.into(),
@@ -451,18 +452,24 @@ impl FixtureManifest {
     pub fn by_failure_category(&self, category: &str) -> Vec<&FixtureMetadata> {
         self.fixtures
             .values()
-            .filter(|m| m.failure_category.as_ref().map_or(false, |c| c == category))
+            .filter(|m| m.failure_category.as_ref().is_some_and(|c| c == category))
             .collect()
     }
 
     /// Fixtures that carry a shrink pairing (#1866).
     pub fn paired(&self) -> Vec<&FixtureMetadata> {
-        self.fixtures.values().filter(|m| m.pairing.is_some()).collect()
+        self.fixtures
+            .values()
+            .filter(|m| m.pairing.is_some())
+            .collect()
     }
 
     /// Legacy fixtures that carry no shrink pairing (#1866).
     pub fn original_only(&self) -> Vec<&FixtureMetadata> {
-        self.fixtures.values().filter(|m| m.pairing.is_none()).collect()
+        self.fixtures
+            .values()
+            .filter(|m| m.pairing.is_none())
+            .collect()
     }
 
     /// Serializes manifest to JSON.
@@ -506,8 +513,7 @@ mod tests {
         let valid = FixtureMetadata::new("fix-001", "seed", 1);
         assert!(valid.validate().is_ok());
 
-        let invalid_type =
-            FixtureMetadata::new("fix-001", "invalid_type", 1);
+        let invalid_type = FixtureMetadata::new("fix-001", "invalid_type", 1);
         assert!(invalid_type.validate().is_err());
 
         let empty_id = FixtureMetadata {
@@ -532,7 +538,7 @@ mod tests {
         let mut manifest = FixtureManifest::new(1);
         let meta1 = FixtureMetadata::new("fix-001", "seed", 1);
         let meta2 = FixtureMetadata::new("fix-001", "bundle", 1);
-        
+
         assert!(manifest.add_fixture(meta1).is_ok());
         assert!(manifest.add_fixture(meta2).is_err());
     }
@@ -540,25 +546,25 @@ mod tests {
     #[test]
     fn test_manifest_serialization() {
         let mut manifest = FixtureManifest::new(1);
-        let meta = FixtureMetadata::new("fix-001", "seed", 1)
-            .with_name("Test");
+        let meta = FixtureMetadata::new("fix-001", "seed", 1).with_name("Test");
         manifest.add_fixture(meta).unwrap();
 
         let json = manifest.to_json().unwrap();
         let restored = FixtureManifest::from_json(&json).unwrap();
-        
+
         assert_eq!(manifest.fixtures.len(), restored.fixtures.len());
-        assert_eq!(restored.get_fixture("fix-001").unwrap().name, Some("Test".to_string()));
+        assert_eq!(
+            restored.get_fixture("fix-001").unwrap().name,
+            Some("Test".to_string())
+        );
     }
 
     #[test]
     fn test_manifest_filtering() {
         let mut manifest = FixtureManifest::new(1);
-        let meta1 = FixtureMetadata::new("fix-001", "seed", 1)
-            .add_tag("critical");
-        let meta2 = FixtureMetadata::new("fix-002", "bundle", 1)
-            .add_tag("regression");
-        
+        let meta1 = FixtureMetadata::new("fix-001", "seed", 1).add_tag("critical");
+        let meta2 = FixtureMetadata::new("fix-002", "bundle", 1).add_tag("regression");
+
         manifest.add_fixture(meta1).unwrap();
         manifest.add_fixture(meta2).unwrap();
 
@@ -586,13 +592,21 @@ mod tests {
     fn provenance_round_trips_through_manifest_json() {
         let mut manifest = FixtureManifest::new(1);
         manifest
-            .add_fixture(FixtureMetadata::new("fix-001", "seed", 1).with_provenance(provenance_record("fix")))
+            .add_fixture(
+                FixtureMetadata::new("fix-001", "seed", 1)
+                    .with_provenance(provenance_record("fix")),
+            )
             .unwrap();
 
         let json = manifest.to_json().unwrap();
         assert!(json.contains("content_hash"));
         let restored = FixtureManifest::from_json(&json).unwrap();
-        let rec = restored.get_fixture("fix-001").unwrap().provenance.as_ref().unwrap();
+        let rec = restored
+            .get_fixture("fix-001")
+            .unwrap()
+            .provenance
+            .as_ref()
+            .unwrap();
         rec.verify().unwrap();
     }
 
@@ -606,16 +620,24 @@ mod tests {
             "engine_schema_version": 1
         }"#;
         let manifest = FixtureManifest::from_json(json).unwrap();
-        assert!(manifest.get_fixture("fix-001").unwrap().provenance.is_none());
+        assert!(manifest
+            .get_fixture("fix-001")
+            .unwrap()
+            .provenance
+            .is_none());
     }
 
     #[test]
     fn verify_all_flags_missing_under_warn() {
         let mut manifest = FixtureManifest::new(1);
         manifest
-            .add_fixture(FixtureMetadata::new("with", "seed", 1).with_provenance(provenance_record("with")))
+            .add_fixture(
+                FixtureMetadata::new("with", "seed", 1).with_provenance(provenance_record("with")),
+            )
             .unwrap();
-        manifest.add_fixture(FixtureMetadata::new("without", "seed", 1)).unwrap();
+        manifest
+            .add_fixture(FixtureMetadata::new("without", "seed", 1))
+            .unwrap();
 
         let report = manifest
             .verify_all_provenance(ProvenancePolicy::WarnOnMissing)
@@ -628,7 +650,9 @@ mod tests {
     #[test]
     fn verify_all_rejects_missing_under_require() {
         let mut manifest = FixtureManifest::new(1);
-        manifest.add_fixture(FixtureMetadata::new("without", "seed", 1)).unwrap();
+        manifest
+            .add_fixture(FixtureMetadata::new("without", "seed", 1))
+            .unwrap();
         match manifest.verify_all_provenance(ProvenancePolicy::Require) {
             Err(ManifestError::ProvenanceFailed { fixture_id, .. }) => {
                 assert_eq!(fixture_id, "without")
@@ -698,7 +722,9 @@ mod tests {
     #[test]
     fn legacy_fixture_loads_as_original_only() {
         let mut manifest = FixtureManifest::new(1);
-        manifest.add_fixture(FixtureMetadata::new("legacy", "seed", 1)).unwrap();
+        manifest
+            .add_fixture(FixtureMetadata::new("legacy", "seed", 1))
+            .unwrap();
         manifest
             .add_fixture(FixtureMetadata::new("paired", "seed", 1).with_pairing(
                 FixturePairing::new(&[1, 2], &[1], ShrinkLineage::new("ddmin", 1, 2, 1, 2, 1)),
@@ -706,7 +732,11 @@ mod tests {
             .unwrap();
 
         assert!(manifest.get_fixture("legacy").unwrap().is_original_only());
-        assert!(manifest.get_fixture("legacy").unwrap().shrink_lineage().is_none());
+        assert!(manifest
+            .get_fixture("legacy")
+            .unwrap()
+            .shrink_lineage()
+            .is_none());
         assert_eq!(manifest.paired().len(), 1);
         assert_eq!(manifest.original_only().len(), 1);
     }

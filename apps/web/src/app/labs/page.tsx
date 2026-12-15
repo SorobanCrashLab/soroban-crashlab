@@ -28,7 +28,7 @@ export default function LabsPage() {
     setProgress(loadLabProgress());
   }, []);
 
-  const labs = useMemo(() => learningPathLabs(role), [role]);
+  const labs = useMemo(() => learningPathLabs(role ?? 'contributor'), [role]);
 
   const handleSelectRole = useCallback((next: LabRole) => {
     setRoleState(next);
@@ -73,11 +73,11 @@ export default function LabsPage() {
           </div>
         </div>
 
-        <MilestoneTracker progress={progress} labs={labs} role={ROLE_LABELS[role]} />
+        <MilestoneTracker progress={progress} labs={labs} role={ROLE_LABELS[role ?? 'contributor']} />
 
         <div className="mt-8">
           <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 mb-4">
-            Labs for {ROLE_LABELS[role]} path
+            Labs for {ROLE_LABELS[role ?? 'contributor']} path
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {labs.map((lab) => (
@@ -92,7 +92,7 @@ export default function LabsPage() {
               🎯 Learning path complete
             </h3>
             <p className="text-green-800 dark:text-green-200 text-sm mb-4">
-              Every guided lab in the {ROLE_LABELS[role]} path is finished. You are ready for real campaign triage.
+              Every guided lab in the {ROLE_LABELS[role ?? 'contributor']} path is finished. You are ready for real campaign triage.
             </p>
             <Link href="/" className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors">
               Go to Dashboard

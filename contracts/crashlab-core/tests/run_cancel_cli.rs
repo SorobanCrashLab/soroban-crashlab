@@ -1,4 +1,4 @@
-use crashlab_core::{RunId, cancel_marker_path};
+use crashlab_core::{cancel_marker_path, RunId};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -33,7 +33,11 @@ fn run_cancel_creates_cancel_marker() {
     );
 
     let marker = cancel_marker_path(RunId(42), &base);
-    assert!(marker.exists(), "expected cancel marker at {}", marker.display());
+    assert!(
+        marker.exists(),
+        "expected cancel marker at {}",
+        marker.display()
+    );
 
     let _ = fs::remove_dir_all(&base);
 }

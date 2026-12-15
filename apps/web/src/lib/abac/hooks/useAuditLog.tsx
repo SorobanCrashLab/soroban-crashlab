@@ -8,7 +8,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { BaseAuditEvent } from '../audit/AuditLogger';
-import { AUDIT_LOG_KEY } from '../audit/AuditLogger';
+import { AUDIT_LOG_KEY as _AUDIT_LOG_KEY } from '../audit/AuditLogger';
 
 // ─── Audit Log State Types ───────────────────────────────────────────────────
 

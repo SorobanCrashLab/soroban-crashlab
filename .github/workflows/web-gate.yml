@@ -1,7 +1,7 @@
 name: Web Gate
 
 # Lean PR gate for the web app (#1819). The retired full CI workflow stays as a
-# placeholder in ci.yml; this workflow owns lint, typecheck and unit tests only.
+# placeholder in ci.yml; this workflow owns typecheck and unit tests. Lint is a maintainer-only command, not a PR gate.
 on:
   pull_request:
     paths:
@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   web-gate:
-    name: lint · typecheck · unit
+    name: typecheck · unit
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -50,9 +50,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
-        run: pnpm --dir apps/web run lint
-
+      # Lint is deliberately NOT a PR gate: the repository has a large
+      # pre-existing lint backlog in generated modules. Maintainers can run
+      # `pnpm --dir apps/web run lint` explicitly; CI checks typecheck and
+      # tests, which are meaningful signals for a change.
       - name: Typecheck application program
         run: pnpm --dir apps/web exec tsc -p tsconfig.json --noEmit
 

@@ -429,8 +429,14 @@ impl MutatorRegistry {
         registry.register(Box::new(crate::enum_flip::EnumVariantFlipMutator), 15.0);
         registry.register(Box::new(crate::prng::PrngMutator), 15.0);
         registry.register(Box::new(crate::boundary::BoundaryMutator), 10.0);
-        registry.register(Box::new(crate::container_stress::ContainerStressMutator::default_mutator()), 10.0);
-        registry.register(Box::new(crate::decimal_precision::DecimalPrecisionMutator), 10.0);
+        registry.register(
+            Box::new(crate::container_stress::ContainerStressMutator::default_mutator()),
+            10.0,
+        );
+        registry.register(
+            Box::new(crate::decimal_precision::DecimalPrecisionMutator),
+            10.0,
+        );
         registry
     }
 }
@@ -520,18 +526,15 @@ mod tests {
 
     #[test]
     fn scheduler_errors_on_infinite_weight() {
-        let configs: Vec<(Box<dyn Mutator>, f64)> = vec![
-            (Box::new(MockMutator("a")), f64::INFINITY),
-        ];
+        let configs: Vec<(Box<dyn Mutator>, f64)> =
+            vec![(Box::new(MockMutator("a")), f64::INFINITY)];
         let result = WeightedScheduler::new(configs);
         assert_eq!(result.err(), Some(SchedulerError::InvalidWeight));
     }
 
     #[test]
     fn update_weight_errors_on_nan() {
-        let configs: Vec<(Box<dyn Mutator>, f64)> = vec![
-            (Box::new(MockMutator("a")), 1.0),
-        ];
+        let configs: Vec<(Box<dyn Mutator>, f64)> = vec![(Box::new(MockMutator("a")), 1.0)];
         let mut scheduler = WeightedScheduler::new(configs).unwrap();
         let result = scheduler.update_weight(0, f64::NAN);
         assert_eq!(result.err(), Some(SchedulerError::InvalidWeight));

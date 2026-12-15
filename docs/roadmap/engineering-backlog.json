@@ -1,0 +1,2045 @@
+{
+  "count": 56,
+  "pr_target_branch": "rebuild/product-foundation",
+  "issues": [
+    {
+      "id": "ENG-002",
+      "title": "[Web] Restore TypeScript typecheck to a clean state",
+      "category": "K",
+      "component": "frontend",
+      "priority": "critical",
+      "complexity": "large",
+      "milestone": "Repository Foundation",
+      "description": "`pnpm exec tsc --noEmit` in apps/web reports 171 errors across API routes, dev-tools pages, a11y components and artifact-security modules. Until this is fixed the web gate cannot be a required check.",
+      "context": "Fixing individual errors without a coherent module boundary produces churn. Split follow-up work by the namespaces listed in ENG-003..ENG-006; this issue is the umbrella that flips the gate.",
+      "scope": "Make the whole app type-clean without disabling strict mode, adding blanket @ts-ignore, or excluding files from tsconfig.",
+      "expected_implementation": "Correct types at each callsite, add missing dependencies explicitly, and update tsconfig only when a genuine configuration error is proven.",
+      "files_likely_to_change": [
+        "apps/web/tsconfig.json",
+        "apps/web/package.json",
+        "apps/web/src/**/*.ts",
+        "apps/web/src/**/*.tsx"
+      ],
+      "acceptance_criteria": [
+        "tsc --noEmit exits 0",
+        "strict mode remains enabled",
+        "No new any casts or @ts-ignore",
+        "Production build passes",
+        "CI web-gate becomes required"
+      ],
+      "testing_requirements": "Run pnpm --dir apps/web exec tsc --noEmit, pnpm --dir apps/web run lint and pnpm --dir apps/web run build.",
+      "dependencies": [],
+      "milestone_name": "Repository Foundation",
+      "proposed_labels": [
+        "type: bug",
+        "priority:p0",
+        "area:frontend",
+        "size:large"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-013"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-003",
+      "title": "[Web] Fix API route type errors",
+      "category": "K",
+      "component": "api",
+      "priority": "high",
+      "complexity": "medium",
+      "milestone": "Repository Foundation",
+      "description": "Several API routes fail typecheck, including abac/check (wrong PrincipalAttributes/AuditResource shapes) and secrets/routes (missing server module). These are real contract mismatches, not cosmetic.",
+      "context": "API response shapes are consumed by the typed client and by openapi.json, so a wrong type can hide a runtime breach.",
+      "scope": "Limit changes to apps/web/src/app/api and the server modules they import; keep response envelopes stable.",
+      "expected_implementation": "Align route handlers with the shared domain types; add the missing module or remove the dead route with maintainer approval.",
+      "files_likely_to_change": [
+        "apps/web/src/app/api/abac/check/route.ts",
+        "apps/web/src/app/api/secrets/routes.ts",
+        "apps/web/src/lib/security/"
+      ],
+      "acceptance_criteria": [
+        "All API-route TS errors resolved",
+        "Response shapes remain additive",
+        "Routes have request/response validation tests"
+      ],
+      "testing_requirements": "Run tsc --noEmit and the affected Vitest route tests.",
+      "dependencies": [
+        "ENG-002"
+      ],
+      "milestone_name": "Repository Foundation",
+      "proposed_labels": [
+        "type: bug",
+        "priority:p1",
+        "area:api"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-013"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-004",
+      "title": "[Web] Fix dev-tools and a11y component type errors",
+      "category": "K",
+      "component": "frontend",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Repository Foundation",
+      "description": "dev-tools/onboarding imports a missing icon package and uses invalid BadgeVariant values; ScreenReaderAnnouncer uses useRef without importing it.",
+      "context": "Accessibility components must be type-clean because they are part of the WCAG 2.2 AA claim.",
+      "scope": "Limit work to apps/web/src/app/dev-tools and apps/web/src/components/a11y; do not relax lint rules.",
+      "expected_implementation": "Add the dependency or replace the import, correct variant unions, and add the missing React import.",
+      "files_likely_to_change": [
+        "apps/web/src/app/dev-tools/onboarding/page.tsx",
+        "apps/web/src/components/a11y/ScreenReaderAnnouncer.tsx",
+        "apps/web/package.json"
+      ],
+      "acceptance_criteria": [
+        "Affected files typecheck",
+        "No dependency added without maintainer approval",
+        "A11y e2e specs still pass"
+      ],
+      "testing_requirements": "Run tsc --noEmit and e2e/a11y.spec.ts.",
+      "dependencies": [
+        "ENG-002"
+      ],
+      "milestone_name": "Repository Foundation",
+      "proposed_labels": [
+        "type: bug",
+        "area:frontend"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-013"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-005",
+      "title": "[Web] Fix artifact-security type errors and missing dependency",
+      "category": "K",
+      "component": "frontend",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Repository Foundation",
+      "description": "QuarantineManager imports a `uuid` module that is not declared, and related artifact code fails strict typecheck.",
+      "context": "Artifact handling is a security boundary; a missing runtime dependency would fail at import time in production.",
+      "scope": "Work within apps/web/src/lib/artifact-security and its callers.",
+      "expected_implementation": "Declare and lock the dependency or replace it with a supported ID generator; fix the types without weakening validation.",
+      "files_likely_to_change": [
+        "apps/web/src/lib/artifact-security/quarantine/QuarantineManager.ts",
+        "apps/web/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "acceptance_criteria": [
+        "No missing module at runtime",
+        "Typecheck passes",
+        "Lockfile updated in a dedicated PR per CONTRIBUTING.md"
+      ],
+      "testing_requirements": "Run tsc --noEmit and the artifact-security unit tests.",
+      "dependencies": [
+        "ENG-002"
+      ],
+      "milestone_name": "Repository Foundation",
+      "proposed_labels": [
+        "type: bug",
+        "area:security"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-013"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-006",
+      "title": "[Env] Reconcile environment documentation with code readsites",
+      "category": "O",
+      "component": "docs",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Repository Foundation",
+      "description": "scripts/audit-env.mjs reports 150 variables read in code but absent from apps/web/.env.example and 61 absent from docs/ENV.md.",
+      "context": "A contributor cannot configure the app from the examples; secret and non-secret variables are not distinguished.",
+      "scope": "Do not dump every internal variable into the public example. Classify public, server-only and secret variables, and document only what users can set.",
+      "expected_implementation": "Extend the examples and docs/ENV.md with classified entries; update the audit script if its model is wrong rather than suppressing findings.",
+      "files_likely_to_change": [
+        "apps/web/.env.example",
+        ".env.docker.example",
+        "docs/ENV.md",
+        "scripts/audit-env.mjs"
+      ],
+      "acceptance_criteria": [
+        "node scripts/audit-env.mjs passes",
+        "Every user-facing variable has a secrecy class",
+        "No secret values in examples"
+      ],
+      "testing_requirements": "Run node scripts/audit-env.mjs and review its diff.",
+      "dependencies": [],
+      "milestone_name": "Repository Foundation",
+      "proposed_labels": [
+        "type: documentation",
+        "area:docs"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-023"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-007",
+      "title": "[Backlog] Retire conflicting legacy backlog catalogues",
+      "category": "P",
+      "component": "docs",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Repository Foundation",
+      "description": "Local sources disagree: 140 issues in scripts/roadmap/issues.json, 91 in ops/wave4-backlog.md and 163 rows in ops/wave4-canonical.tsv, with incompatible delimiters.",
+      "context": "Contributors and automation cannot tell which list is authoritative, and create_github_issues.sh defaults to a non-existent file.",
+      "scope": "Keep docs/roadmap/engineering-backlog.{md,json} as the canonical local source. Migrate or archive the old files without deleting issue history.",
+      "expected_implementation": "Fix the importer to read the canonical JSON, add a dry-run validation mode, and add a migration note mapping old IDs to canonical IDs.",
+      "files_likely_to_change": [
+        "scripts/roadmap/create_github_issues.sh",
+        "scripts/roadmap/issues.json",
+        "ops/wave4-backlog.md",
+        "ops/wave4-canonical.tsv",
+        "docs/roadmap/"
+      ],
+      "acceptance_criteria": [
+        "One canonical backlog source is documented",
+        "Importer dry-run resolves every row",
+        "Old IDs map to canonical IDs",
+        "No duplicate publications"
+      ],
+      "testing_requirements": "Run the importer with --dry-run and diff its output against the JSON.",
+      "dependencies": [],
+      "milestone_name": "Repository Foundation",
+      "proposed_labels": [
+        "type: chore",
+        "area:scripts"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-019"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-008",
+      "title": "[Community] Regenerate issue bodies with the development-branch policy",
+      "category": "P",
+      "component": "docs",
+      "priority": "high",
+      "complexity": "medium",
+      "milestone": "Repository Foundation",
+      "description": "All 140 generated issue bodies say 'Open one PR per issue targeting main', contradicting CONTRIBUTING.md and the PR template now in place.",
+      "context": "Contributors following an issue body will target the wrong branch and may have their work blocked.",
+      "scope": "Regenerate the bodies from the canonical backlog; do not hand-edit generated files.",
+      "expected_implementation": "Update the generator templates and issue_body.py, regenerate, and verify no 'targeting main' string remains.",
+      "files_likely_to_change": [
+        "scripts/roadmap/issue_body.py",
+        "scripts/roadmap/issues.json",
+        ".github/ISSUE_TEMPLATE/",
+        "docs/roadmap/"
+      ],
+      "acceptance_criteria": [
+        "No generated body targets main",
+        "All bodies name rebuild/product-foundation",
+        "Existing open issues are edited, not duplicated"
+      ],
+      "testing_requirements": "Grep generated bodies for the forbidden string and review a sample in GitHub.",
+      "dependencies": [],
+      "milestone_name": "Repository Foundation",
+      "proposed_labels": [
+        "type: documentation",
+        "area:docs"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-018"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-009",
+      "title": "[Engine] Make host execution the default runner",
+      "category": "B",
+      "component": "engine",
+      "priority": "critical",
+      "complexity": "large",
+      "milestone": "Verified WASM Execution",
+      "description": "A default campaign uses MockRunner and fabricated signatures. Real execution requires an explicit feature and runner setting.",
+      "context": "The product promise is contract testing. A default that never executes a contract misleads every user who follows the quickstart.",
+      "scope": "Change the default runner to host while keeping mock available as an explicit, clearly labelled simulation mode. Do not change seed generation at the same time.",
+      "expected_implementation": "Enable host-runner by default in Cargo.toml, update create_runner(), and print the active mode in every CLI output and report.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/Cargo.toml",
+        "contracts/crashlab-core/src/runner.rs",
+        "contracts/crashlab-core/src/bin/crashlab.rs",
+        "docs/ARCHITECTURE.md"
+      ],
+      "acceptance_criteria": [
+        "Default campaign executes a real WASM contract",
+        "Mock mode still available with --runner mock",
+        "Every output names the execution mode",
+        "All existing CLI tests updated"
+      ],
+      "testing_requirements": "Run cargo test --workspace --all-targets and a CLI campaign against a fresh WASM.",
+      "dependencies": [],
+      "milestone_name": "Verified WASM Execution",
+      "proposed_labels": [
+        "type: feature",
+        "priority:p0",
+        "component:engine",
+        "size:large"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-001"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-010",
+      "title": "[Engine] Derive failure categories from observed host results",
+      "category": "F",
+      "component": "engine",
+      "priority": "critical",
+      "complexity": "large",
+      "milestone": "Verified WASM Execution",
+      "description": "The default classify_failure() branches on payload bytes, so an input can be labelled 'auth' without any authorization check occurring.",
+      "context": "This is the direct cause of false security claims. Host diagnostics already provide a sound source of categories.",
+      "scope": "Make host-derived classification the default path. Keep input-rejection categories distinct from contract failures, and do not change signature hashing for unchanged host results without a version bump.",
+      "expected_implementation": "Route Campaign outcomes through classify_host_diagnostics, add explicit expected-rejection categories, and document each category's meaning.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/taxonomy.rs",
+        "contracts/crashlab-core/src/host_runner.rs",
+        "contracts/crashlab-core/src/lib.rs",
+        "docs/CI_REQUIRED_CHECKS.md"
+      ],
+      "acceptance_criteria": [
+        "No category is derived from payload[0] on the host path",
+        "Rejected inputs have their own class",
+        "Signature hashes remain stable for unchanged results",
+        "Taxonomy tests updated"
+      ],
+      "testing_requirements": "Run cargo test --features host-runner and add tests with deliberately misleading payload bytes.",
+      "dependencies": [],
+      "milestone_name": "Verified WASM Execution",
+      "proposed_labels": [
+        "type: security",
+        "priority:p0",
+        "component:engine",
+        "size:large"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-004"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-011",
+      "title": "[WASM] Add contract-spec-aware entrypoint discovery",
+      "category": "C",
+      "component": "wasm",
+      "priority": "high",
+      "complexity": "large",
+      "milestone": "Verified WASM Execution",
+      "description": "The host runner deploys a WASM artifact but assumes a fixed scenario set. It does not read the contract spec to learn supported entrypoints or argument types.",
+      "context": "Without spec discovery, campaigns cannot target a new contract's real interface and silently test only the bundled token scenario.",
+      "scope": "Discover exported spec entries from the WASM contractspecv0 section and validate that requested entrypoints exist before execution.",
+      "expected_implementation": "Use the Soroban spec/XDR types already available through the SDK; build a spec index and reject unsupported entrypoints with a structured error.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/host_runner.rs",
+        "contracts/crashlab-core/src/spec.rs (new)",
+        "contracts/crashlab-core/tests/wasm_execution.rs"
+      ],
+      "acceptance_criteria": [
+        "Entrypoint list matches the example contract spec",
+        "Unknown entrypoint returns a structured error",
+        "Discovery works on a freshly built artifact"
+      ],
+      "testing_requirements": "Extend tests/wasm_execution.rs with an unknown-entrypoint case and run it with CRASHLAB_CONTRACT_WASM set.",
+      "dependencies": [],
+      "milestone_name": "Verified WASM Execution",
+      "proposed_labels": [
+        "type: feature",
+        "priority:p1",
+        "component:wasm",
+        "size:large"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-002"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-012",
+      "title": "[WASM] Extend artifact validation beyond the WASM header",
+      "category": "C",
+      "component": "wasm",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Verified WASM Execution",
+      "description": "validate_wasm_artifact checks the magic header and version only. A well-formed WASM module that is not a Soroban contract reaches the host and traps there.",
+      "context": "A clear, early error is better than a host trap that could be mistaken for a contract finding.",
+      "scope": "Add structural checks for Soroban-required custom sections and produce a distinct 'not a Soroban contract' error. Do not reimplement the host's full validator.",
+      "expected_implementation": "Inspect the contractenvmetav0 and contractspecv0 sections; report missing sections with the artifact hash and path.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/host_runner.rs",
+        "contracts/crashlab-core/tests/wasm_execution.rs"
+      ],
+      "acceptance_criteria": [
+        "Plain WASM module rejected with a clear message",
+        "Valid example contract accepted",
+        "Error text includes artifact hash"
+      ],
+      "testing_requirements": "Add tests with a minimal non-Soroban WASM module and the real artifact.",
+      "dependencies": [
+        "ENG-011"
+      ],
+      "milestone_name": "Verified WASM Execution",
+      "proposed_labels": [
+        "type: feature",
+        "component:wasm"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-002"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-014",
+      "title": "[WASM] Record fresh artifact provenance in campaign metadata",
+      "category": "H",
+      "component": "reporting",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Verified WASM Execution",
+      "description": "The bundled fixture and a freshly built artifact can report the same failure differently (trap vs contract-2). Campaign reports do not currently bind a finding to the exact artifact bytes.",
+      "context": "Without an artifact hash, a finding cannot be tied to the code that produced it.",
+      "scope": "Store SHA-256, build command, toolchain and SDK version in run metadata and in each CaseBundle.",
+      "expected_implementation": "Reuse the existing provenance hash-chain module; compute the hash during resolve_wasm and surface it in JSON reports.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/run_metadata.rs",
+        "contracts/crashlab-core/src/host_runner.rs",
+        "contracts/crashlab-core/src/bundle_persist.rs"
+      ],
+      "acceptance_criteria": [
+        "Every host finding carries artifact SHA-256",
+        "Report shows toolchain and SDK version",
+        "Changing the artifact invalidates replay"
+      ],
+      "testing_requirements": "Build twice with different SDK settings and assert the hashes differ and replay flags the mismatch.",
+      "dependencies": [
+        "ENG-011"
+      ],
+      "milestone_name": "Verified WASM Execution",
+      "proposed_labels": [
+        "type: feature",
+        "component:reporting"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-002"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-015",
+      "title": "[Engine] Introduce a severity model for findings",
+      "category": "F",
+      "component": "engine",
+      "priority": "high",
+      "complexity": "medium",
+      "milestone": "Engine Reliability",
+      "description": "There is no Severity type anywhere in the engine. Every failure is currently equivalent for triage.",
+      "context": "Severity must reflect demonstrated impact, not a guessed category. Without it, a normal rejected input can be reported as critical.",
+      "scope": "Add a bounded severity enum with explicit assignment rules based on observed host outcomes and contract-specific invariants; default expected rejections to informational.",
+      "expected_implementation": "Add severity to CrashSignature and CaseBundle with a schema-version bump and a compatibility test for older bundles.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/taxonomy.rs",
+        "contracts/crashlab-core/src/lib.rs",
+        "contracts/crashlab-core/src/bundle_persist.rs",
+        "docs/adr/"
+      ],
+      "acceptance_criteria": [
+        "Severity is assigned from observed evidence",
+        "Expected rejection is never critical",
+        "Schema version bumped with migration test"
+      ],
+      "testing_requirements": "Unit tests for every severity rule; replay of old bundles still works.",
+      "dependencies": [
+        "ENG-010"
+      ],
+      "milestone_name": "Engine Reliability",
+      "proposed_labels": [
+        "type: feature",
+        "priority:p1",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-004"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-016",
+      "title": "[Engine] Make timeout and runner-kill classifications deterministic",
+      "category": "B",
+      "component": "engine",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Engine Reliability",
+      "description": "The reproducibility contract lists timeout and runner kills as known nondeterminism. A wall-clock kill can land at a different point on replay.",
+      "context": "Nondeterministic classifications erode trust in reproducibility claims.",
+      "scope": "Separate resource-budget exhaustion from wall-clock timeouts and record the budget that caused each outcome.",
+      "expected_implementation": "Use host budget diagnostics for deterministic classes; keep wall-clock timeout in a clearly marked external category with no security severity.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/simulation.rs",
+        "contracts/crashlab-core/src/sandbox.rs",
+        "contracts/crashlab-core/src/taxonomy.rs",
+        "docs/reproducibility-contract.md"
+      ],
+      "acceptance_criteria": [
+        "Budget exhaustion reproduces across machines",
+        "Wall-clock timeout never classified as a contract failure",
+        "Docs updated"
+      ],
+      "testing_requirements": "Run the same seed on two hosts and compare classes.",
+      "dependencies": [],
+      "milestone_name": "Engine Reliability",
+      "proposed_labels": [
+        "type: bug",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-004"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-017",
+      "title": "[Security] Implement real per-seed resource limits and isolation",
+      "category": "N",
+      "component": "engine",
+      "priority": "high",
+      "complexity": "large",
+      "milestone": "Engine Reliability",
+      "description": "sandbox.rs has memory_cap_bytes: None by default and provides classification helpers rather than process isolation.",
+      "context": "A hostile or pathological contract can consume unbounded host resources during a campaign.",
+      "scope": "Enforce bounded host budgets per invocation and add an optional process-level kill for the host mode. Keep the limit configuration explicit and recorded.",
+      "expected_implementation": "Use Soroban host budget limits first; add an OS-level watchdog only where the host cannot enforce a bound.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/sandbox.rs",
+        "contracts/crashlab-core/src/host_runner.rs",
+        "docs/security/threat-model-v2.md"
+      ],
+      "acceptance_criteria": [
+        "Default campaign has finite CPU/memory budget",
+        "Limits are recorded in run metadata",
+        "Oversized artifacts fail safely"
+      ],
+      "testing_requirements": "Adversarial fixture that attempts unbounded allocation is terminated and classified as resource exhaustion.",
+      "dependencies": [],
+      "milestone_name": "Engine Reliability",
+      "proposed_labels": [
+        "type: security",
+        "priority:p1",
+        "component:engine",
+        "size:large"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-007"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-018",
+      "title": "[Engine] Remove RPC runner fabrication or clearly disable the mode",
+      "category": "B",
+      "component": "engine",
+      "priority": "high",
+      "complexity": "medium",
+      "milestone": "Engine Reliability",
+      "description": "execute_rpc() returns hardcoded 'rpc-success' and submit/poll are unimplemented stubs, yet the architecture doc lists RPC as 'Real when feature enabled'.",
+      "context": "A fabricated success can be read as a passing contract test.",
+      "scope": "Either implement a real RPC client with transaction submission and polling, or make the mode fail loudly as unavailable and exclude it from evidence.",
+      "expected_implementation": "Start with the explicit unavailable path: return Misconfigured with a clear message and remove success fabrication. Real implementation is a separate issue.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/rpc_runner.rs",
+        "docs/ARCHITECTURE.md",
+        "README.md"
+      ],
+      "acceptance_criteria": [
+        "No category 'rpc-success' is produced",
+        "Mode reports unavailable clearly",
+        "Documentation no longer calls it real"
+      ],
+      "testing_requirements": "Run RPC-mode tests and assert the mode never returns success.",
+      "dependencies": [],
+      "milestone_name": "Engine Reliability",
+      "proposed_labels": [
+        "type: security",
+        "priority:p1",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-003"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-019",
+      "title": "[Engine] Add a compatibility matrix for host and artifact versions",
+      "category": "C",
+      "component": "soroban",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Engine Reliability",
+      "description": "The reproducibility contract requires matching SDK/host versions for host replays, but no matrix is published or tested.",
+      "context": "Operators cannot know which combinations are supported.",
+      "scope": "Publish a tested matrix of engine version, SDK version, stellar CLI and target, and add a smoke test per supported row.",
+      "expected_implementation": "Keep the matrix in docs and generate a machine-readable copy for CI; do not claim untested combinations.",
+      "files_likely_to_change": [
+        "docs/engine-compat-policy.md",
+        "docs/reproducibility-contract.md",
+        ".github/workflows/wasm.yml"
+      ],
+      "acceptance_criteria": [
+        "Every claimed row has a CI run",
+        "Unsupported combinations are explicitly listed",
+        "Machine-readable matrix matches the documentation",
+        "Readers can determine compatibility without asking a maintainer"
+      ],
+      "testing_requirements": "Run the matrix workflow and verify the doc matches its results.",
+      "dependencies": [],
+      "milestone_name": "Engine Reliability",
+      "proposed_labels": [
+        "type: documentation",
+        "component:soroban"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-008"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-020",
+      "title": "[Mutation] Replace the partial ScVal codec with real XDR generation",
+      "category": "D",
+      "component": "mutation",
+      "priority": "high",
+      "complexity": "large",
+      "milestone": "Structured Fuzzing",
+      "description": "scval_mutator.rs documents that it is not a full XDR implementation and falls back to byte flips when its private grammar fails.",
+      "context": "Argument-type-aware generation is the difference between random bytes and meaningful Soroban inputs.",
+      "scope": "Use the Soroban XDR/spec types to generate valid ScVal values for declared argument types, and tag deliberate invalid encodings separately.",
+      "expected_implementation": "Introduce a generator trait keyed by ScSpecTypeDef; keep the legacy havoc mutator for explicit byte-level campaigns.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/scval_mutator.rs",
+        "contracts/crashlab-core/src/havoc.rs",
+        "contracts/crashlab-core/tests/"
+      ],
+      "acceptance_criteria": [
+        "Generated values decode as valid XDR for the declared type",
+        "Invalid encodings are a distinct strategy",
+        "Legacy byte stream unchanged by default"
+      ],
+      "testing_requirements": "Property test: every generated valid value round-trips through the SDK XDR codec.",
+      "dependencies": [],
+      "milestone_name": "Structured Fuzzing",
+      "proposed_labels": [
+        "type: feature",
+        "priority:p1",
+        "component:mutation",
+        "size:large"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-007"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-021",
+      "title": "[Mutation] Add integer and amount boundary generation",
+      "category": "D",
+      "component": "mutation",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Structured Fuzzing",
+      "description": "boundary.rs generates 16-byte little-endian i128/u128 edges, but not typed i32/u32/u64 values, supply boundaries or non-positive amounts for token scenarios.",
+      "context": "Arithmetic edge cases are a core Soroban bug class and need targeted values, not random bytes.",
+      "scope": "Add per-type boundary sets (MIN, MAX, -1, 0, 1, supply, supply+1) driven by the spec type.",
+      "expected_implementation": "Compose with ENG-020 so boundaries are generated as typed ScVals.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/boundary.rs",
+        "contracts/crashlab-core/src/scval_mutator.rs"
+      ],
+      "acceptance_criteria": [
+        "Each declared integer type has a boundary set",
+        "Boundary seeds are reproducible",
+        "Tests demonstrate a known boundary bug is generated"
+      ],
+      "testing_requirements": "Unit tests asserting exact generated values for each type.",
+      "dependencies": [
+        "ENG-020"
+      ],
+      "milestone_name": "Structured Fuzzing",
+      "proposed_labels": [
+        "type: feature",
+        "component:mutation"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-007"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-022",
+      "title": "[Mutation] Generate authorization contexts from declared signers",
+      "category": "D",
+      "component": "mutation",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Structured Fuzzing",
+      "description": "auth_matrix.rs already models 7 modes and SignerSet variants, but the default seed stream does not choose auth contexts; the host runner maps a few fixed scenarios.",
+      "context": "Authorization bugs need coverage of missing, incorrect and propagated signers, not just random bytes.",
+      "scope": "Extend campaign seeds with an auth-context field and pass it to run_seed_with_mode for host campaigns.",
+      "expected_implementation": "Keep the field optional so legacy corpus entries remain readable; record the chosen mode in the finding.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/auth_matrix.rs",
+        "contracts/crashlab-core/src/host_runner.rs",
+        "contracts/crashlab-core/src/lib.rs"
+      ],
+      "acceptance_criteria": [
+        "Campaigns exercise all declared auth modes",
+        "Each finding records the mode",
+        "Missing auth is classified only from host rejection"
+      ],
+      "testing_requirements": "Integration tests across the full auth matrix with fresh WASM.",
+      "dependencies": [
+        "ENG-010"
+      ],
+      "milestone_name": "Structured Fuzzing",
+      "proposed_labels": [
+        "type: feature",
+        "component:mutation"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-004"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-023",
+      "title": "[Mutation] Add nested-structure and invalid-encoding strategies",
+      "category": "D",
+      "component": "mutation",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Structured Fuzzing",
+      "description": "The partial codec models Vec/Map shallowly and has no strategy for deeply nested structures or deliberately corrupt length/ discriminant fields.",
+      "context": "Soroban contracts accept nested ScVals; parser edge cases are where malformed-input bugs live.",
+      "scope": "Add bounded-depth nested generation and an explicit corrupt-encoding strategy with a hard depth/size cap.",
+      "expected_implementation": "Keep budgets explicit; every strategy must have a defined purpose and a test that shows the inputs it uniquely produces.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/scval_mutator.rs",
+        "contracts/crashlab-core/src/mutation_budget.rs"
+      ],
+      "acceptance_criteria": [
+        "Depth and size are bounded",
+        "Corrupt encodings are labelled",
+        "Each strategy has a dedicated test"
+      ],
+      "testing_requirements": "Property tests over generated structures; no unbounded allocation.",
+      "dependencies": [
+        "ENG-020"
+      ],
+      "milestone_name": "Structured Fuzzing",
+      "proposed_labels": [
+        "type: feature",
+        "component:mutation"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-007"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-024",
+      "title": "[State] Support multi-invocation sequences",
+      "category": "E",
+      "component": "engine",
+      "priority": "high",
+      "complexity": "large",
+      "milestone": "Stateful & Invariant Testing",
+      "description": "The host runner executes exactly one controlling entrypoint per seed. Many contract bugs only appear across sequences of calls.",
+      "context": "Single-call fuzzing cannot find state-transition bugs, reinitialization issues or stale-allowance problems.",
+      "scope": "Let a campaign seed encode a bounded sequence of calls with fresh auth contexts per step, reusing one Env across the sequence.",
+      "expected_implementation": "Add a SequenceSpec type and a deterministic decoder; cap sequence length and record the full sequence in the finding.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/sequence.rs",
+        "contracts/crashlab-core/src/host_runner.rs",
+        "contracts/crashlab-core/tests/"
+      ],
+      "acceptance_criteria": [
+        "Sequences replay deterministically",
+        "Length is bounded",
+        "Findings record every step"
+      ],
+      "testing_requirements": "Integration test with a sequence that exposes a known state bug in a fixture contract.",
+      "dependencies": [],
+      "milestone_name": "Stateful & Invariant Testing",
+      "proposed_labels": [
+        "type: feature",
+        "priority:p1",
+        "component:engine",
+        "size:large"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-007"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-025",
+      "title": "[State] Add ledger time and sequence variation",
+      "category": "E",
+      "component": "soroban",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Stateful & Invariant Testing",
+      "description": "The host runner uses the default ledger state. TTL and expiration behaviour depends on ledger sequence and timestamp.",
+      "context": "Storage and TTL bugs are a documented Soroban bug class and cannot be found without varying ledger state.",
+      "scope": "Expose ledger sequence and timestamp as seed-controlled fields with deterministic bounds.",
+      "expected_implementation": "Set ledger values on the test Env before invocation and record them in run metadata.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/host_runner.rs",
+        "contracts/crashlab-core/src/sequence.rs"
+      ],
+      "acceptance_criteria": [
+        "Ledger fields are reproducible",
+        "TTL-expiry scenario is testable",
+        "Values recorded in findings"
+      ],
+      "testing_requirements": "Integration test that advances the ledger and observes a TTL-dependent outcome.",
+      "dependencies": [
+        "ENG-024"
+      ],
+      "milestone_name": "Stateful & Invariant Testing",
+      "proposed_labels": [
+        "type: feature",
+        "component:soroban"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-007"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-026",
+      "title": "[State] Define storage invariant checks",
+      "category": "E",
+      "component": "engine",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Stateful & Invariant Testing",
+      "description": "There is no way to assert that a contract invariant (for example total supply equals the sum of balances) holds after a fuzzed sequence.",
+      "context": "A successful call is not the same as a valid state transition.",
+      "scope": "Add a contract-specific invariant hook evaluated after each sequence step, initially for the bundled token contract.",
+      "expected_implementation": "Define the hook as a trait so fixtures can supply their own checks without changing the engine.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/sequence.rs",
+        "contracts/soroban-example/src/lib.rs",
+        "contracts/crashlab-core/tests/wasm_execution.rs"
+      ],
+      "acceptance_criteria": [
+        "Invariant violation is a distinct finding class",
+        "Token supply invariant is checked",
+        "Hook failures record the state snapshot"
+      ],
+      "testing_requirements": "Test that deliberately breaking the invariant produces a finding.",
+      "dependencies": [
+        "ENG-024"
+      ],
+      "milestone_name": "Stateful & Invariant Testing",
+      "proposed_labels": [
+        "type: feature",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-004"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-027",
+      "title": "[State] Add persistent, instance and temporary storage coverage",
+      "category": "E",
+      "component": "soroban",
+      "priority": "medium",
+      "complexity": "small",
+      "milestone": "Stateful & Invariant Testing",
+      "description": "storage_conformance.rs covers storage drivers mostly for the web app; the host campaign does not distinguish Soroban storage classes.",
+      "context": "TTL and expiration semantics differ by storage class and need explicit coverage.",
+      "scope": "Add fixture scenarios that read each storage class and assert behavior across ledger advancement.",
+      "expected_implementation": "Use the existing host runner scenarios and ENG-025 ledger controls.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/tests/storage_conformance.rs",
+        "contracts/soroban-example/src/lib.rs"
+      ],
+      "acceptance_criteria": [
+        "Each storage class has a scenario",
+        "Expiration outcomes are classified",
+        "Tests are deterministic"
+      ],
+      "testing_requirements": "cargo test --features host-runner with the new scenarios.",
+      "dependencies": [
+        "ENG-025"
+      ],
+      "milestone_name": "Stateful & Invariant Testing",
+      "proposed_labels": [
+        "type: test",
+        "component:soroban"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-007"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-028",
+      "title": "[Replay] Implement host-backed replay of persisted findings",
+      "category": "H",
+      "component": "engine",
+      "priority": "critical",
+      "complexity": "large",
+      "milestone": "Reproducibility & Regression",
+      "description": "replay_seed_bundle_checked calls classify() on the stored seed rather than re-executing the contract. The help text calls this 'replay end to end'.",
+      "context": "Reproducibility evidence is self-consistency of a hash function, not reproduction of contract behaviour.",
+      "scope": "Re-execute the recorded seed against the recorded artifact hash and compare observed host categories and diagnostics.",
+      "expected_implementation": "Extend CaseBundle with artifact hash and execution mode (ENG-014); fail replay when the artifact differs unless explicitly overridden.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/replay.rs",
+        "contracts/crashlab-core/src/bundle_persist.rs",
+        "contracts/crashlab-core/src/bin/replay-single-seed.rs",
+        "docs/reproducibility-contract.md"
+      ],
+      "acceptance_criteria": [
+        "Replay re-executes in the host",
+        "Changed artifact is detected",
+        "Legacy bundles fail with a clear error",
+        "Docs updated"
+      ],
+      "testing_requirements": "Replay a real finding, then mutate the WASM and assert a mismatch.",
+      "dependencies": [
+        "ENG-014"
+      ],
+      "milestone_name": "Reproducibility & Regression",
+      "proposed_labels": [
+        "type: feature",
+        "priority:p0",
+        "component:engine",
+        "size:large"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-005"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-029",
+      "title": "[Security] Implement fsync and generation fallback for checkpoints",
+      "category": "H",
+      "component": "engine",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Reproducibility & Regression",
+      "description": "checkpoint.rs documents fsync and previous-generation recovery but performs neither; a torn newest file returns CrcMismatch with no fallback.",
+      "context": "Long campaigns cannot trust their resume point after an abrupt shutdown.",
+      "scope": "Implement the documented behaviour or finalize the corrected limited contract and remove the aspiration from all docs.",
+      "expected_implementation": "Prefer implementing: fsync temp file and parent directory, keep the previous generation, and mark recovered checkpoints loudly.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/checkpoint.rs",
+        "docs/adr/0008-run-lifecycle-and-checkpoint-recovery.md"
+      ],
+      "acceptance_criteria": [
+        "Power-loss test recovers previous generation",
+        "recovered flag is true only after fallback",
+        "Docs match code"
+      ],
+      "testing_requirements": "Fault-injection test with a truncated newest generation.",
+      "dependencies": [],
+      "milestone_name": "Reproducibility & Regression",
+      "proposed_labels": [
+        "type: bug",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-006"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-030",
+      "title": "[Regression] Generate CI regression tests only from reproducible host findings",
+      "category": "H",
+      "component": "engine",
+      "priority": "high",
+      "complexity": "medium",
+      "milestone": "Reproducibility & Regression",
+      "description": "Fixture export can turn a payload classification into a 'regression test' even when no contract was executed.",
+      "context": "A regression suite full of synthetic tests gives false confidence and hides real regressions.",
+      "scope": "Require a host-backed finding with an artifact hash and a stable signature before generating a regression fixture.",
+      "expected_implementation": "Add a reproduction-status field and refuse export for mock or non-reproducible findings with a clear diagnostic.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/scenario_export.rs",
+        "contracts/crashlab-core/src/reproducer.rs",
+        "contracts/crashlab-core/fixtures/"
+      ],
+      "acceptance_criteria": [
+        "Mock findings cannot be exported",
+        "Exported fixture re-executes in host mode",
+        "Regression suite passes"
+      ],
+      "testing_requirements": "Attempt to export a mock finding and assert refusal; export a real finding and replay it.",
+      "dependencies": [
+        "ENG-028"
+      ],
+      "milestone_name": "Reproducibility & Regression",
+      "proposed_labels": [
+        "type: security",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-005"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-031",
+      "title": "[Repro] Add cross-process determinism test",
+      "category": "H",
+      "component": "engine",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Reproducibility & Regression",
+      "description": "Determinism is tested within one process. The claim is that a finding reproduces independently of the original campaign.",
+      "context": "Process-local state or environment can hide nondeterminism.",
+      "scope": "Run the same campaign in two separate processes and compare class, signature and artifact hash.",
+      "expected_implementation": "Add a CLI integration test that writes both reports to temporary directories and diffs the normalized JSON.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/tests/replay_equivalence.rs",
+        ".github/workflows/regression-suite.yml"
+      ],
+      "acceptance_criteria": [
+        "Two processes produce identical results",
+        "Environment differences are reported",
+        "CI runs the test"
+      ],
+      "testing_requirements": "cargo test --test replay_equivalence and a CI job on two platforms.",
+      "dependencies": [
+        "ENG-028"
+      ],
+      "milestone_name": "Reproducibility & Regression",
+      "proposed_labels": [
+        "type: test",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-005"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-032",
+      "title": "[Repro] Implement failure minimization against host behaviour",
+      "category": "H",
+      "component": "engine",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Reproducibility & Regression",
+      "description": "shrink_seed_preserving_signature uses a caller-supplied closure, but the default closure compares synthetic classifications.",
+      "context": "Minimization must preserve the observed host failure, not a byte-derived label.",
+      "scope": "Wire the shrinker to a host re-execution closure that compares observed categories and diagnostics.",
+      "expected_implementation": "Keep a step budget and record the minimized seed plus its signature.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/shrink.rs",
+        "contracts/crashlab-core/src/reproducer.rs"
+      ],
+      "acceptance_criteria": [
+        "Minimized seed still fails in the host",
+        "Minimization terminates",
+        "Original and minimized signatures match"
+      ],
+      "testing_requirements": "Property test over a corpus of real host findings.",
+      "dependencies": [
+        "ENG-028"
+      ],
+      "milestone_name": "Reproducibility & Regression",
+      "proposed_labels": [
+        "type: feature",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-005"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-033",
+      "title": "[CLI] Print execution mode, artifact hash and engine version in every campaign output",
+      "category": "J",
+      "component": "cli",
+      "priority": "high",
+      "complexity": "small",
+      "milestone": "CLI & Developer Experience",
+      "description": "Campaign output does not make the execution mode obvious, so a mock result can be mistaken for a contract result.",
+      "context": "A small, high-value DX fix that prevents the most serious misinterpretation.",
+      "scope": "Include mode, artifact SHA-256, engine version and SDK version in human and JSON output headers.",
+      "expected_implementation": "Reuse run metadata rather than duplicating fields.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/bin/crashlab.rs",
+        "contracts/crashlab-core/src/run_metadata.rs"
+      ],
+      "acceptance_criteria": [
+        "Human output visibly states MOCK or HOST",
+        "JSON includes artifact hash",
+        "Existing CLI tests updated"
+      ],
+      "testing_requirements": "Run a mock and a host campaign and inspect both outputs.",
+      "dependencies": [],
+      "milestone_name": "CLI & Developer Experience",
+      "proposed_labels": [
+        "type: feature",
+        "area:cli"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-001"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-034",
+      "title": "[CLI] Add a `crashlab build` command wrapping stellar contract build",
+      "category": "J",
+      "component": "cli",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "CLI & Developer Experience",
+      "description": "Users must know the external build command and target. The shell script works but is not discoverable through the CLI.",
+      "context": "A coherent build \u2192 test \u2192 fuzz \u2192 replay workflow reduces setup errors.",
+      "scope": "Add a build subcommand that invokes the pinned Stellar CLI, validates the artifact and prints the path and hash.",
+      "expected_implementation": "Keep it a thin wrapper; do not reimplement stellar contract build.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/bin/crashlab.rs",
+        "scripts/contracts/build-soroban-example.sh"
+      ],
+      "acceptance_criteria": [
+        "crashlab build produces a valid artifact",
+        "Missing CLI produces a clear error",
+        "Output is CI-friendly"
+      ],
+      "testing_requirements": "CLI integration test with a stubbed or installed stellar CLI.",
+      "dependencies": [
+        "ENG-016"
+      ],
+      "milestone_name": "CLI & Developer Experience",
+      "proposed_labels": [
+        "type: feature",
+        "area:cli"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-008"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-035",
+      "title": "[CLI] Define meaningful exit codes and structured diagnostics",
+      "category": "J",
+      "component": "cli",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "CLI & Developer Experience",
+      "description": "Mixed success and failure paths use ad-hoc exit values. CI cannot distinguish a contract finding from a misconfigured runner.",
+      "context": "Stable exit codes are part of a CI-friendly contract.",
+      "scope": "Define and document exit codes: success, findings present, misconfiguration, infrastructure failure, invalid artifact.",
+      "expected_implementation": "Map RunnerError variants to codes; keep human output stable and add a --format json path.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/bin/crashlab.rs",
+        "docs/contributors/cli-guide.md"
+      ],
+      "acceptance_criteria": [
+        "Every exit code documented",
+        "CI can branch on findings vs failure",
+        "JSON output has a version field"
+      ],
+      "testing_requirements": "CLI integration tests asserting each exit code.",
+      "dependencies": [],
+      "milestone_name": "CLI & Developer Experience",
+      "proposed_labels": [
+        "type: feature",
+        "area:cli"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-009"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-036",
+      "title": "[CLI] Add campaign preset validation and dry-run",
+      "category": "J",
+      "component": "cli",
+      "priority": "medium",
+      "complexity": "small",
+      "milestone": "CLI & Developer Experience",
+      "description": "Invalid preset/budget combinations are discovered during a campaign rather than before it starts.",
+      "context": "A dry run lets contributors validate configuration without spending compute.",
+      "scope": "Validate configuration up front and add --dry-run that prints the resolved preset, seed range and execution mode.",
+      "expected_implementation": "Reuse the existing preset resolver; do not execute contracts in dry-run mode.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/campaign_presets.rs",
+        "contracts/crashlab-core/src/bin/crashlab.rs"
+      ],
+      "acceptance_criteria": [
+        "Invalid config fails before execution",
+        "Dry run never executes a contract",
+        "Output is machine-readable"
+      ],
+      "testing_requirements": "CLI tests for invalid and valid configurations.",
+      "dependencies": [],
+      "milestone_name": "CLI & Developer Experience",
+      "proposed_labels": [
+        "type: feature",
+        "area:cli"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-020"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-037",
+      "title": "[API] Define a versioned engine report schema",
+      "category": "L",
+      "component": "api",
+      "priority": "high",
+      "complexity": "large",
+      "milestone": "Frontend & Reporting",
+      "description": "There is no shared document format between the Rust engine and the Next.js API; the dashboard reads TypeScript fixtures.",
+      "context": "Without a schema, real results cannot be imported and validated safely.",
+      "scope": "Implement ADR-0019: a versioned JSON document emitted by the CLI and validated at the API boundary.",
+      "expected_implementation": "Publish docs/reference/report-schema.md and derive TypeScript types from the documented schema; add an N-1 compatibility test.",
+      "files_likely_to_change": [
+        "docs/reference/report-schema.md (new)",
+        "contracts/crashlab-core/src/report_schema.rs (new)",
+        "apps/web/src/lib/schemas/",
+        "docs/adr/0019-versioned-engine-report-schema.md"
+      ],
+      "acceptance_criteria": [
+        "CLI emits a valid document",
+        "API rejects invalid documents with a clear error",
+        "Types agree across stacks",
+        "ADR status becomes Accepted"
+      ],
+      "testing_requirements": "End-to-end test importing a CLI-produced report into the API.",
+      "dependencies": [],
+      "milestone_name": "Frontend & Reporting",
+      "proposed_labels": [
+        "type: feature",
+        "priority:p1",
+        "component:api",
+        "size:large"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-014"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-038",
+      "title": "[Frontend] Show a persistent MOCK DATA indicator",
+      "category": "K",
+      "component": "frontend",
+      "priority": "high",
+      "complexity": "small",
+      "milestone": "Frontend & Reporting",
+      "description": "Mock mode is visible only on a settings page. A user landing on the dashboard can mistake fixture data for engine output.",
+      "context": "This is a correctness-of-presentation issue, not a styling preference.",
+      "scope": "Add a dismissible but persistent indicator in the dashboard chrome when no real report is loaded, including on the landing demo.",
+      "expected_implementation": "Derive the indicator from the same configuration the API routes use; do not hardcode it per page.",
+      "files_likely_to_change": [
+        "apps/web/src/app/dashboard/page.tsx",
+        "apps/web/src/components/",
+        "apps/web/src/features/landing/SandboxDemo.tsx"
+      ],
+      "acceptance_criteria": [
+        "Indicator present whenever mock data is served",
+        "Indicator absent with a real report",
+        "A11y e2e test covers it"
+      ],
+      "testing_requirements": "Playwright test in both mock and imported-report modes.",
+      "dependencies": [
+        "ENG-037"
+      ],
+      "milestone_name": "Frontend & Reporting",
+      "proposed_labels": [
+        "type: feature",
+        "priority:p1",
+        "component:frontend"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-014"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-039",
+      "title": "[API] Replace stubbed Sentry and Prometheus states",
+      "category": "L",
+      "component": "api",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Frontend & Reporting",
+      "description": "Sentry crash reports are sample data and Prometheus health is hardcoded true with a 'Simulated health check' comment.",
+      "context": "An integrations hub that reports healthy without checking anything is misleading in an incident.",
+      "scope": "Either implement bounded real checks with timeouts, or label the surfaces as demos in the UI and API response.",
+      "expected_implementation": "Prefer real checks: query the Sentry API and the Prometheus endpoint with strict timeouts and redacted errors.",
+      "files_likely_to_change": [
+        "apps/web/src/lib/integrations/sentry-store.ts",
+        "apps/web/src/app/api/integrations/prometheus/health/route.ts"
+      ],
+      "acceptance_criteria": [
+        "No hardcoded healthy result",
+        "Failures surface in the UI",
+        "No secrets in error messages"
+      ],
+      "testing_requirements": "Unit tests with mocked failing endpoints; e2e integration test.",
+      "dependencies": [],
+      "milestone_name": "Frontend & Reporting",
+      "proposed_labels": [
+        "type: feature",
+        "component:api"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-015"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-040",
+      "title": "[Frontend] Trace every dashboard metric to a report field",
+      "category": "K",
+      "component": "frontend",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Frontend & Reporting",
+      "description": "The dashboard has many metrics and charts. It is not recorded which are derived from real engine data and which are fixture-only.",
+      "context": "A metric without a source cannot be trusted during review.",
+      "scope": "Add a metric catalogue mapping each rendered metric to a report schema field or marking it fixture-only.",
+      "expected_implementation": "Use the schema from ENG-037; remove or clearly label metrics with no source.",
+      "files_likely_to_change": [
+        "apps/web/src/app/analytics/",
+        "docs/reference/report-schema.md (new)"
+      ],
+      "acceptance_criteria": [
+        "Every metric has a documented source",
+        "Fixture-only metrics are labelled",
+        "No decorative cards with invented numbers"
+      ],
+      "testing_requirements": "Review each analytics page against the catalogue in a PR checklist.",
+      "dependencies": [
+        "ENG-037"
+      ],
+      "milestone_name": "Frontend & Reporting",
+      "proposed_labels": [
+        "type: documentation",
+        "component:frontend"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-014"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-041",
+      "title": "[Data] Add database migration tests for the import path",
+      "category": "L",
+      "component": "api",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Frontend & Reporting",
+      "description": "The app has a migration framework and several storage drivers. Importing real reports may require schema changes.",
+      "context": "A schema change without a reversible migration can lose stored campaign data.",
+      "scope": "Add migration tests for importing a versioned report into each supported storage driver.",
+      "expected_implementation": "Use the existing scripts/test-migrations.mjs harness and keep migrations backward compatible.",
+      "files_likely_to_change": [
+        "scripts/test-migrations.mjs",
+        "apps/web/.data/",
+        "apps/web/src/lib/storage/"
+      ],
+      "acceptance_criteria": [
+        "Migration is reversible",
+        "All drivers pass conformance",
+        "Old data remains readable"
+      ],
+      "testing_requirements": "Run node scripts/test-migrations.mjs and driver conformance suite.",
+      "dependencies": [
+        "ENG-037"
+      ],
+      "milestone_name": "Frontend & Reporting",
+      "proposed_labels": [
+        "type: test",
+        "component:api"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-014"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-042",
+      "title": "[CI] Make web-gate a required status check after typecheck is clean",
+      "category": "M",
+      "component": "ci",
+      "priority": "high",
+      "complexity": "small",
+      "milestone": "CI/CD & Security",
+      "description": "web-gate.yml runs lint/typecheck/tests but is not a required check because typecheck currently fails.",
+      "context": "A non-required gate does not protect the mainline.",
+      "scope": "After ENG-002 lands, enable the check in branch protection and verify it on a test PR.",
+      "expected_implementation": "Update docs/CI_REQUIRED_CHECKS.md with the verified check name and a maintainer note.",
+      "files_likely_to_change": [
+        ".github/workflows/web-gate.yml",
+        "docs/CI_REQUIRED_CHECKS.md"
+      ],
+      "acceptance_criteria": [
+        "Check name matches branch protection",
+        "A failing PR is actually blocked",
+        "Doc reflects reality"
+      ],
+      "testing_requirements": "Open a scratch PR with an intentional lint error and confirm the block.",
+      "dependencies": [
+        "ENG-002"
+      ],
+      "milestone_name": "CI/CD & Security",
+      "proposed_labels": [
+        "type: chore",
+        "priority:p1",
+        "component:ci"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-013"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-043",
+      "title": "[CI] Ratchet Clippy warnings to zero",
+      "category": "M",
+      "component": "ci",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "CI/CD & Security",
+      "description": "Clippy reports 48 warnings after mechanical fixes, including dead code in stubs and style lints.",
+      "context": "A warning-saturated lint output stops being useful, and a -D warnings gate cannot be enabled.",
+      "scope": "Reduce warnings by module with narrow, justified allows only where an API is intentionally kept for compatibility.",
+      "expected_implementation": "Each PR may touch one module; document any allow with a reason and an issue link.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/**/*.rs",
+        ".github/workflows/rust-quality.yml"
+      ],
+      "acceptance_criteria": [
+        "cargo clippy --all-targets --all-features -- -D warnings passes",
+        "No broad crate-level allows added",
+        "Doc updated"
+      ],
+      "testing_requirements": "Run the exact CI clippy command with -D warnings.",
+      "dependencies": [],
+      "milestone_name": "CI/CD & Security",
+      "proposed_labels": [
+        "type: chore",
+        "component:ci"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-011"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-044",
+      "title": "[Security] Add dependency review and license compliance gate",
+      "category": "M",
+      "component": "ci",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "CI/CD & Security",
+      "description": "dependency-audit.yml is report-only and dependabot version updates are disabled (open-pull-requests-limit: 0).",
+      "context": "Vulnerable or unlicensed dependencies can enter without blocking a PR.",
+      "scope": "Add dependency-review on pull requests and a license allowlist check; re-enable scoped dependabot updates.",
+      "expected_implementation": "Start report-only for one sprint, then make new high/critical findings blocking.",
+      "files_likely_to_change": [
+        ".github/dependabot.yml",
+        ".github/workflows/dependency-audit.yml",
+        ".github/workflows/"
+      ],
+      "acceptance_criteria": [
+        "Dependency review runs on PRs",
+        "License violations are reported",
+        "Dependabot opens controlled updates"
+      ],
+      "testing_requirements": "Open a test PR adding a known-vulnerable dependency in a scratch branch.",
+      "dependencies": [],
+      "milestone_name": "CI/CD & Security",
+      "proposed_labels": [
+        "type: security",
+        "component:ci"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-022"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-045",
+      "title": "[CI] Verify action pins resolve, not just look like SHAs",
+      "category": "M",
+      "component": "ci",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "CI/CD & Security",
+      "description": "check-action-pins.sh validates shape and uniqueness but cannot tell whether a SHA resolves to a real commit.",
+      "context": "A well-formed but nonexistent SHA still breaks every workflow.",
+      "scope": "Add a scheduled job that resolves each pinned ref through the GitHub API and reports missing refs.",
+      "expected_implementation": "Keep the offline structural check for PRs; add the network check as a scheduled, report-only job.",
+      "files_likely_to_change": [
+        "scripts/check-action-pins.sh",
+        ".github/workflows/action-pins.yml"
+      ],
+      "acceptance_criteria": [
+        "Scheduled resolution check passes",
+        "Missing refs open an issue",
+        "Offline check still passes locally"
+      ],
+      "testing_requirements": "Run the script and the scheduled job against the current tree.",
+      "dependencies": [],
+      "milestone_name": "CI/CD & Security",
+      "proposed_labels": [
+        "type: security",
+        "component:ci"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-011"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-046",
+      "title": "[Ops] Close or re-scope stale milestones",
+      "category": "P",
+      "component": "ops",
+      "priority": "low",
+      "complexity": "small",
+      "milestone": "CI/CD & Security",
+      "description": "All six P0\u2013P5 milestones are open with zero open issues, despite 15\u201335 closed issues each.",
+      "context": "Stale milestones misrepresent project state to contributors and grant reviewers.",
+      "scope": "Close completed milestones and create milestones matching the current roadmap.",
+      "expected_implementation": "Do not delete old milestones; closing preserves history.",
+      "files_likely_to_change": [
+        "docs/ROADMAP.md",
+        "GitHub milestones (external)"
+      ],
+      "acceptance_criteria": [
+        "Milestone states match reality",
+        "New milestones map to backlog categories",
+        "No milestone is deleted or renamed",
+        "Contributor docs reference the current milestones"
+      ],
+      "testing_requirements": "Read-only API check after changes.",
+      "dependencies": [],
+      "milestone_name": "CI/CD & Security",
+      "proposed_labels": [
+        "type: chore",
+        "area:ops"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-022"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-047",
+      "title": "[Benchmarks] Add intentionally vulnerable and fixed Soroban contract pairs",
+      "category": "I",
+      "component": "soroban",
+      "priority": "high",
+      "complexity": "large",
+      "milestone": "Benchmarks & External Validation",
+      "description": "There are no benchmark fixtures with documented expected outcomes. A test that finds nothing cannot distinguish a good contract from a broken tool.",
+      "context": "Measured validation needs a known-bad contract and a corrected counterpart.",
+      "scope": "Add pairs covering auth mistakes, bad state transitions, arithmetic boundaries, TTL handling and invalid input, each with a spec of expected findings.",
+      "expected_implementation": "Keep fixtures under contracts/fixtures/vulnerable and /fixed with a manifest describing expected classes.",
+      "files_likely_to_change": [
+        "contracts/fixtures/vulnerable/ (new)",
+        "contracts/fixtures/fixed/ (new)",
+        "contracts/fixtures/manifest.json (new)"
+      ],
+      "acceptance_criteria": [
+        "Each pair builds via stellar contract build",
+        "Expected findings are documented",
+        "Fixed pairs produce no expected finding"
+      ],
+      "testing_requirements": "Run the benchmark suite against both pairs and compare results.",
+      "dependencies": [],
+      "milestone_name": "Benchmarks & External Validation",
+      "proposed_labels": [
+        "type: feature",
+        "priority:p1",
+        "component:soroban",
+        "size:large"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-001"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-048",
+      "title": "[Benchmarks] Measure detection, false positives and reproduction rate",
+      "category": "I",
+      "component": "engine",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Benchmarks & External Validation",
+      "description": "No benchmark metrics exist. Claims about detection quality are therefore unverifiable.",
+      "context": "A benchmark must report misses and false positives, not only successes.",
+      "scope": "Build a runner that records expected vs detected findings, false positives, reproduction success, time to first finding and throughput.",
+      "expected_implementation": "Emit machine-readable JSON and a human summary; never invent comparison numbers.",
+      "files_likely_to_change": [
+        "benchmarks/ (new)",
+        "contracts/crashlab-core/src/bin/",
+        "docs/"
+      ],
+      "acceptance_criteria": [
+        "Metrics are produced from real runs",
+        "False positives counted",
+        "Output reproducible with a fixed seed"
+      ],
+      "testing_requirements": "Run the benchmark twice and compare metrics.",
+      "dependencies": [
+        "ENG-047"
+      ],
+      "milestone_name": "Benchmarks & External Validation",
+      "proposed_labels": [
+        "type: feature",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-001"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-049",
+      "title": "[Benchmarks] Compare fairly with Soroban-Fuzzer and rust-fuzz workflows",
+      "category": "I",
+      "component": "research",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Benchmarks & External Validation",
+      "description": "The brief asks for comparison with relevant tools. No comparison or limitation statement exists.",
+      "context": "An unverified comparison would be worse than none.",
+      "scope": "Run the same fixtures through Soroban-Fuzzer and a plain Rust fuzz target with comparable budgets, documenting configuration and limitations.",
+      "expected_implementation": "Publish the raw outputs alongside the summary; mark any unrun comparison as not measured.",
+      "files_likely_to_change": [
+        "benchmarks/ (new)",
+        "docs/"
+      ],
+      "acceptance_criteria": [
+        "Configurations are documented",
+        "Unrun tools are marked not measured",
+        "No invented numbers"
+      ],
+      "testing_requirements": "Independent review of the raw artifacts by a maintainer.",
+      "dependencies": [
+        "ENG-048"
+      ],
+      "milestone_name": "Benchmarks & External Validation",
+      "proposed_labels": [
+        "type: research",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-001"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-050",
+      "title": "[Testing] Establish a documented testing pyramid",
+      "category": "O",
+      "component": "testing",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Benchmarks & External Validation",
+      "description": "Tests exist at many layers but there is no document defining what each layer covers or which bugs each must catch.",
+      "context": "Without a pyramid, contributors add tests at random layers and gaps persist.",
+      "scope": "Document unit, integration, WASM, security regression, property, self-test, e2e, determinism and performance layers with entry commands.",
+      "expected_implementation": "Reference real test files and CI jobs; do not describe tests that do not exist.",
+      "files_likely_to_change": [
+        "docs/testing/README.md (new)",
+        "docs/testing/",
+        "docs/CI_REQUIRED_CHECKS.md"
+      ],
+      "acceptance_criteria": [
+        "Every layer has a command and example",
+        "Gaps listed honestly",
+        "CI mapping documented"
+      ],
+      "testing_requirements": "Review each documented command actually runs.",
+      "dependencies": [],
+      "milestone_name": "Benchmarks & External Validation",
+      "proposed_labels": [
+        "type: documentation",
+        "area:testing"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-020"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-051",
+      "title": "[Docs] Publish CLI and configuration references from verified behaviour",
+      "category": "O",
+      "component": "docs",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Documentation & Community",
+      "description": "CLI docs exist but predate the execution-mode repairs and do not state which commands execute contracts.",
+      "context": "A reference that omits mode and artifact flags leads to mock results being treated as real.",
+      "scope": "Generate or update the CLI reference with every flag, exit code and output field, including mock/host/rpc semantics.",
+      "expected_implementation": "Reuse docs/contributors/cli-guide.md and the report schema from ENG-037.",
+      "files_likely_to_change": [
+        "docs/contributors/cli-guide.md",
+        "docs/REFERENCE.md (new)"
+      ],
+      "acceptance_criteria": [
+        "All flags documented",
+        "Exit codes documented",
+        "Examples reproduce exactly"
+      ],
+      "testing_requirements": "Run every documented command and compare output.",
+      "dependencies": [
+        "ENG-035"
+      ],
+      "milestone_name": "Documentation & Community",
+      "proposed_labels": [
+        "type: documentation",
+        "area:docs"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-001"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-052",
+      "title": "[Docs] Add a threat model that matches actual execution paths",
+      "category": "O",
+      "component": "security",
+      "priority": "high",
+      "complexity": "medium",
+      "milestone": "Documentation & Community",
+      "description": "The threat model describes sandboxing and resource limits that the code does not currently implement.",
+      "context": "A threat model that overstates controls is dangerous for reviewers and adopters.",
+      "scope": "Rewrite it around the three real execution modes, the current artifact-validation boundary, storage drivers and the report import boundary.",
+      "expected_implementation": "Map each abuse case to a test or an explicit open issue.",
+      "files_likely_to_change": [
+        "docs/security/threat-model-v2.md",
+        "docs/security/README.md",
+        "docs/THREAT_MODEL_ARTIFACT_HANDLING.md"
+      ],
+      "acceptance_criteria": [
+        "No control described without code evidence",
+        "Each gap has an issue link",
+        "CI threat-model check passes"
+      ],
+      "testing_requirements": "Run node scripts/check-threat-model.mjs and review mappings.",
+      "dependencies": [
+        "ENG-017"
+      ],
+      "milestone_name": "Documentation & Community",
+      "proposed_labels": [
+        "type: security",
+        "priority:p1",
+        "area:security"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-006"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-053",
+      "title": "[Community] Add issue triage SLA and first-contributor path",
+      "category": "P",
+      "component": "docs",
+      "priority": "medium",
+      "complexity": "small",
+      "milestone": "Documentation & Community",
+      "description": "The repo has many wave-specific playbooks but no simple path for a first-time contributor arriving from Drips.",
+      "context": "A newcomer needs one page that says what to pick, how to set up, and what to expect from review.",
+      "scope": "Add a short first-contributor guide referencing the canonical backlog, dev branch, required checks and review expectations.",
+      "expected_implementation": "Keep it one page; link to CONTRIBUTING.md for detail.",
+      "files_likely_to_change": [
+        "docs/MAINTAINER_ONBOARDING.md",
+        "CONTRIBUTING.md",
+        "docs/roadmap/"
+      ],
+      "acceptance_criteria": [
+        "Guide references the canonical backlog",
+        "Branch and PR target are unambiguous",
+        "Review SLA stated"
+      ],
+      "testing_requirements": "Ask a new contributor to follow the guide in a dry run and report friction.",
+      "dependencies": [],
+      "milestone_name": "Documentation & Community",
+      "proposed_labels": [
+        "type: documentation",
+        "good first issue",
+        "help wanted"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-018"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-054",
+      "title": "[Docs] Add a migration guide for the CrashLab to Faultline rename",
+      "category": "O",
+      "component": "docs",
+      "priority": "medium",
+      "complexity": "small",
+      "milestone": "Documentation & Community",
+      "description": "The product name changed while paths and URLs did not. Existing docs, screenshots and issues still use the old name.",
+      "context": "A reader needs to know that the old name refers to the same repository.",
+      "scope": "Publish a short migration note with old\u2192new terminology and an explicit statement that paths and GitHub URLs are unchanged.",
+      "expected_implementation": "Do not bulk-rewrite historical documents; add the note and update primary entry points.",
+      "files_likely_to_change": [
+        "docs/MIGRATION.md (new)",
+        "README.md",
+        "docs/README.md"
+      ],
+      "acceptance_criteria": [
+        "Note linked from README",
+        "No claim of a renamed GitHub repo",
+        "Historical docs left intact"
+      ],
+      "testing_requirements": "Doc-link check passes.",
+      "dependencies": [],
+      "milestone_name": "Documentation & Community",
+      "proposed_labels": [
+        "type: documentation",
+        "area:docs"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-016"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-055",
+      "title": "[Research] Differential testing between host and native contract execution",
+      "category": "R",
+      "component": "research",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Documentation & Community",
+      "description": "The bundled token contract has 50 native tests and a WASM fixture. Their observable behaviours may diverge for the same input.",
+      "context": "A differential oracle can reveal host/spec mismatches that neither suite finds alone.",
+      "scope": "Run the same scenario set natively and through WASM, compare categories and state, and report divergences with a concrete hypothesis.",
+      "expected_implementation": "Start with the bundled token; do not generalize before a reproducible divergence is found.",
+      "files_likely_to_change": [
+        "contracts/soroban-example/src/test.rs",
+        "contracts/crashlab-core/tests/wasm_execution.rs",
+        "docs/adr/"
+      ],
+      "acceptance_criteria": [
+        "Harness runs both modes",
+        "Divergences recorded with evidence",
+        "No divergence claimed without reproduction"
+      ],
+      "testing_requirements": "Run the harness and review any divergence manually.",
+      "dependencies": [],
+      "milestone_name": "Documentation & Community",
+      "proposed_labels": [
+        "type: research",
+        "component:soroban"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-002"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-056",
+      "title": "[Research] Metamorphic testing for token invariants",
+      "category": "R",
+      "component": "research",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Documentation & Community",
+      "description": "Token operations have metamorphic relations (transfer then transfer back, mint/burn symmetry) that can be checked without an explicit oracle.",
+      "context": "These relations can find accounting bugs that example-based tests miss.",
+      "scope": "Implement a small set of relations for the bundled token and record which ones hold across fuzzed sequences.",
+      "expected_implementation": "Define each relation precisely before implementing it; failures must be reproducible.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/sequence.rs",
+        "contracts/soroban-example/src/lib.rs"
+      ],
+      "acceptance_criteria": [
+        "Each relation has a formal statement",
+        "Violations reproduce",
+        "Results documented"
+      ],
+      "testing_requirements": "Run against vulnerable and fixed fixtures (ENG-047).",
+      "dependencies": [
+        "ENG-047"
+      ],
+      "milestone_name": "Documentation & Community",
+      "proposed_labels": [
+        "type: research",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-007"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-057",
+      "title": "[Research] Cross-contract invocation coverage",
+      "category": "R",
+      "component": "research",
+      "priority": "medium",
+      "complexity": "medium",
+      "milestone": "Documentation & Community",
+      "description": "The host runner executes one contract. Soroban contracts call other contracts, and auth propagation across calls is a known bug class.",
+      "context": "Cross-contract behaviour cannot currently be tested at all.",
+      "scope": "Prototype a two-contract fixture and determine whether the test host can register and invoke both with propagated auth.",
+      "expected_implementation": "Produce a feasibility note with a concrete example or a clear blocker before adding engine complexity.",
+      "files_likely_to_change": [
+        "contracts/fixtures/ (new)",
+        "contracts/crashlab-core/src/host_runner.rs",
+        "docs/adr/"
+      ],
+      "acceptance_criteria": [
+        "Feasibility documented",
+        "Example succeeds or blocker explained",
+        "No speculative implementation"
+      ],
+      "testing_requirements": "Run the prototype and attach the transcript.",
+      "dependencies": [],
+      "milestone_name": "Documentation & Community",
+      "proposed_labels": [
+        "type: research",
+        "component:soroban"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-004"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    },
+    {
+      "id": "ENG-058",
+      "title": "[Research] Better failure minimization for host diagnostics",
+      "category": "R",
+      "component": "research",
+      "priority": "medium",
+      "complexity": "small",
+      "milestone": "Documentation & Community",
+      "description": "ddmin works on bytes, but host failures depend on diagnostics that are not monotonic in payload size.",
+      "context": "Byte-level shrinking can produce a minimal input that no longer exhibits the same host failure.",
+      "scope": "Investigate a diagnostic-guided shrinker that re-executes candidates and preserves observed categories rather than hash equality.",
+      "expected_implementation": "Report whether the approach improves on ENG-032 with measured examples.",
+      "files_likely_to_change": [
+        "contracts/crashlab-core/src/shrink.rs",
+        "benchmarks/ (new)"
+      ],
+      "acceptance_criteria": [
+        "Hypothesis stated and tested",
+        "Measurements from real runs",
+        "Negative result documented if applicable"
+      ],
+      "testing_requirements": "Compare old and new minimizer on the same corpus.",
+      "dependencies": [
+        "ENG-032"
+      ],
+      "milestone_name": "Documentation & Community",
+      "proposed_labels": [
+        "type: research",
+        "component:engine"
+      ],
+      "pr_target_branch": "rebuild/product-foundation",
+      "audit_findings": [
+        "AUD-005"
+      ],
+      "pr_instructions": "Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue, explain the problem, describe the implementation, include tests and documentation changes where needed, and ensure all required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required. Include `Closes #<issue_number>` in the PR description so GitHub links the PR to this issue and closes it when the PR is merged."
+    }
+  ]
+}

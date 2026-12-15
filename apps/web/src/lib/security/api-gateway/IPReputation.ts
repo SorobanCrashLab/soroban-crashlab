@@ -212,7 +212,7 @@ export class IPReputation {
       try {
         const cached = this.redis.get(`reputation:${ip}`);
         if (cached) {
-          return cached as ReputationCacheEntry;
+          return cached as unknown as ReputationCacheEntry;
         }
       } catch {
         // Fall through to local cache
@@ -231,9 +231,9 @@ export class IPReputation {
       score: result.score,
       categories: result.categories,
       inThreatFeed: result.inThreatFeed,
-      lastSeen: result.lastSeen,
+      lastSeen: typeof result.lastSeen === 'number' ? result.lastSeen : Date.now(),
       cachedAt: Date.now(),
-      ttl: this.config.cacheTtlMs,
+      ttl: this.config.cacheTtlMs ?? 0,
     };
 
     if (this.useRedis && this.redis) {

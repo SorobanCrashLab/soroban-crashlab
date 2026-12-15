@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADRs)
 
-This directory contains Architecture Decision Records (ADRs) for Soroban CrashLab. We use ADRs to document significant architectural and design choices, providing context, rationale, and consequences for future maintainers and contributors.
+This directory contains Architecture Decision Records (ADRs) for Soroban Faultline. We use ADRs to document significant architectural and design choices, providing context, rationale, and consequences for future maintainers and contributors.
 
 ## Current ADRs
 
@@ -18,8 +18,13 @@ This directory contains Architecture Decision Records (ADRs) for Soroban CrashLa
 | [ADR-0010](0010-org-project-tenancy.md) | Org → Project Tenancy | Accepted | Type-enforced tenant scoping, prefixed storage keys, isolation suite and backfill plan. |
 | [ADR-0011](0011-fixture-provenance-hash-chain.md) | Fixture Provenance: Hash Chain vs. Signatures | Accepted | Tamper-evident seed → run → engine → environment provenance sealed by a SHA-256 hash chain. |
 | [ADR-0012](0012-keyset-pagination-snapshot-consistency.md) | Keyset Pagination: Cursor Contract & Snapshot Consistency | Accepted | Total-order (sort_key, id) keyset paging with filter-bound, versioned cursors and property-tested no-loss/no-duplicate guarantees. |
-| [ADR-0012b](0012-capability-driven-ui-gating.md) | Capability-driven UI gating and 403 recovery | Accepted | Declarative capability checks keep unauthorized controls out of the UI while preserving a recoverable 403 path. |
 | [ADR-0013](0013-worker-xdr-inspection.md) | Browser-worker XDR inspection | Proposed | Bounded typed decoding/editing and redacted local exports for adversarial Soroban payloads. |
+| [ADR-0014](0014-capability-driven-ui-gating.md) | Capability-driven UI gating and 403 recovery | Accepted | Declarative capability checks keep unauthorized controls out of the UI while preserving a recoverable 403 path. |
+| [ADR-0015](0015-product-identity-faultline.md) | Product identity: Soroban Faultline | Accepted | Adopts a name that describes finding the point where a contract fractures. |
+| [ADR-0016](0016-rust-toolchain-and-wasm-target.md) | Pinned toolchain and `wasm32v1-none` | Accepted | Reproducible builds with `stellar contract build`. |
+| [ADR-0017](0017-execution-modes-are-not-interchangeable.md) | Execution modes are not interchangeable | Accepted | Mock, host and RPC results are kept distinct in code and documentation. |
+| [ADR-0018](0018-integration-branch-policy.md) | Integration branch policy | Accepted | `main` stays stable; work targets `rebuild/product-foundation`. |
+| [ADR-0019](0019-versioned-engine-report-schema.md) | Versioned engine report schema | Proposed | A shared, validated document connects engine results to the dashboard. |
 
 ---
 

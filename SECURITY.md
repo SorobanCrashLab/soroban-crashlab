@@ -11,7 +11,7 @@ in return.
 
 ## Supported Versions
 
-Per the [release policy](https://github.com/SorobanCrashLab/soroban-crashlab/blob/main/docs/releases/policy.md),
+Per the [release policy](https://github.com/SorobanCrashLab/soroban-crashlab/blob/rebuild/product-foundation/docs/releases/policy.md),
 security fixes land on `main` and in a patch release of the latest minor line.
 The previous minor line receives fixes for **90 days** after its successor
 ships (the N-1 window).
@@ -44,7 +44,7 @@ ships (the N-1 window).
   privilege escalation (RBAC), cross-tenant access, secret disclosure, code
   execution from a fuzz input/bundle/artifact, integrity of results
   (forged/hidden crashes, tampered audit log), supply chain. The
-  [threat model](https://github.com/SorobanCrashLab/soroban-crashlab/blob/main/docs/THREAT_MODEL_ARTIFACT_HANDLING.md)
+  [threat model](https://github.com/SorobanCrashLab/soroban-crashlab/blob/rebuild/product-foundation/docs/THREAT_MODEL_ARTIFACT_HANDLING.md)
   lists the boundaries we defend.
 - **Reproduction** — minimal steps, request/response pairs or a proof of
   concept, and what you observed vs expected.
@@ -135,10 +135,10 @@ days**, fix or mitigation plan within **14 days**.
 ## Known Gaps and Accepted Risks
 
 See the Operational Security Assumptions section of
-[`MAINTAINER_WAVE_PLAYBOOK.md`](https://github.com/SorobanCrashLab/soroban-crashlab/blob/main/MAINTAINER_WAVE_PLAYBOOK.md#operational-security-assumptions).
+[`MAINTAINER_WAVE_PLAYBOOK.md`](https://github.com/SorobanCrashLab/soroban-crashlab/blob/rebuild/product-foundation/MAINTAINER_WAVE_PLAYBOOK.md#operational-security-assumptions).
 
 ## For maintainers
 
 Intake, severity mapping, advisory and release steps, and the
 repository-settings checklist are in
-[`docs/security/disclosure.md`](https://github.com/SorobanCrashLab/soroban-crashlab/blob/main/docs/security/disclosure.md).
+[`docs/security/disclosure.md`](https://github.com/SorobanCrashLab/soroban-crashlab/blob/rebuild/product-foundation/docs/security/disclosure.md).

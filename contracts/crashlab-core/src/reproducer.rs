@@ -208,7 +208,10 @@ where
 {
     let mut stable_bundles = Vec::new();
     for bundle in bundles {
-        if detector.check(bundle, retry_config, &mut reproducer)?.is_stable {
+        if detector
+            .check(bundle, retry_config, &mut reproducer)?
+            .is_stable
+        {
             stable_bundles.push(bundle);
         }
     }
@@ -403,7 +406,9 @@ mod tests {
         let detector = FlakyDetector::new(8, 0.5);
         let config = RetryConfig::default();
 
-        let report = detector.check(&bundle, &config, |_| Ok(divergent_sig())).unwrap();
+        let report = detector
+            .check(&bundle, &config, |_| Ok(divergent_sig()))
+            .unwrap();
 
         assert_eq!(report.stable_count, 0);
         assert_eq!(report.flake_rate, 1.0);
@@ -419,16 +424,18 @@ mod tests {
         let config = RetryConfig::default();
         let counter = Cell::new(0u32);
 
-        let report = detector.check(&bundle, &config, |_| {
-            let n = counter.get();
-            counter.set(n + 1);
-            // Even calls reproduce correctly; odd calls diverge → 2/4 stable.
-            if n % 2 == 0 {
-                Ok(bundle.signature.clone())
-            } else {
-                Ok(divergent_sig())
-            }
-        }).unwrap();
+        let report = detector
+            .check(&bundle, &config, |_| {
+                let n = counter.get();
+                counter.set(n + 1);
+                // Even calls reproduce correctly; odd calls diverge → 2/4 stable.
+                if n.is_multiple_of(2) {
+                    Ok(bundle.signature.clone())
+                } else {
+                    Ok(divergent_sig())
+                }
+            })
+            .unwrap();
 
         assert_eq!(report.stable_count, 2);
         assert!((report.flake_rate - 0.5).abs() < f64::EPSILON);
@@ -675,7 +682,7 @@ mod tests {
             environment: None,
             failure_payload: vec![],
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
         let shrunk = shrink_bundle_payload(&bundle, anchor_signature).unwrap();
@@ -714,22 +721,37 @@ mod tests {
         // Should have zeroed 0xCC but kept the length if removal was not possible.
         // Wait, in this case 0xCC *could* be removed if the signature allows it.
         // Let's make it so it MUST be there but can be 0.
-        
+
         assert_eq!(shrunk.payload, vec![0x00, 0xAA, 0xBB]);
     }
 
     #[test]
     fn shrink_seed_handles_empty_payload() {
-        let seed = CaseSeed { id: 1, payload: vec![] };
-        let expected = CrashSignature { category: "empty".into(), digest: 0, signature_hash: 0 };
-        let shrunk = shrink_seed_preserving_signature(&seed, &expected, |_| Ok(expected.clone())).unwrap();
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![],
+        };
+        let expected = CrashSignature {
+            category: "empty".into(),
+            digest: 0,
+            signature_hash: 0,
+        };
+        let shrunk =
+            shrink_seed_preserving_signature(&seed, &expected, |_| Ok(expected.clone())).unwrap();
         assert!(shrunk.payload.is_empty());
     }
 
     #[test]
     fn shrink_seed_stops_at_minimal_case() {
-        let seed = CaseSeed { id: 1, payload: vec![0xAA] };
-        let expected = CrashSignature { category: "one".into(), digest: 1, signature_hash: 1 };
+        let seed = CaseSeed {
+            id: 1,
+            payload: vec![0xAA],
+        };
+        let expected = CrashSignature {
+            category: "one".into(),
+            digest: 1,
+            signature_hash: 1,
+        };
         let expected_clone = expected.clone();
         let shrunk = shrink_seed_preserving_signature(&seed, &expected, move |s| {
             if s.payload.len() == 1 && s.payload[0] == 0xAA {
@@ -737,7 +759,8 @@ mod tests {
             } else {
                 Ok(divergent_sig())
             }
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(shrunk.payload, vec![0xAA]);
     }
 
@@ -755,10 +778,11 @@ mod tests {
             environment: None,
             failure_payload: vec![],
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
-        let (shrunk, lineage) = shrink_bundle_with_lineage(&bundle, "ddmin", anchor_signature).unwrap();
+        let (shrunk, lineage) =
+            shrink_bundle_with_lineage(&bundle, "ddmin", anchor_signature).unwrap();
 
         assert_eq!(anchor_signature(&shrunk.seed).unwrap(), bundle.signature);
         assert_eq!(lineage.strategy, "ddmin");
@@ -771,17 +795,21 @@ mod tests {
 
     #[test]
     fn shrink_bundle_with_lineage_reports_no_reduction_for_minimal_input() {
-        let seed = CaseSeed { id: 7, payload: vec![0xAA, 0xBB] };
+        let seed = CaseSeed {
+            id: 7,
+            payload: vec![0xAA, 0xBB],
+        };
         let bundle = CaseBundle {
             seed: seed.clone(),
             signature: anchor_signature(&seed).unwrap(),
             environment: None,
             failure_payload: vec![],
             rpc_envelope: None,
-        engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
+            engine_version: crate::engine_version::ENGINE_VERSION.to_string(),
         };
 
-        let (shrunk, lineage) = shrink_bundle_with_lineage(&bundle, "ddmin", anchor_signature).unwrap();
+        let (shrunk, lineage) =
+            shrink_bundle_with_lineage(&bundle, "ddmin", anchor_signature).unwrap();
 
         assert_eq!(shrunk.seed.payload, seed.payload);
         assert_eq!(lineage.removed_bytes, 0);

@@ -5,7 +5,7 @@
  */
 
 import type { PolicyRecord } from './PolicyStore';
-import type { PolicyValidationResult } from './PolicyValidator';
+import type { PolicyValidationResult as _PolicyValidationResult } from './PolicyValidator';
 import { validatePolicyString } from './PolicyValidator';
 
 // ─── Test Case Types ───────────────────────────────────────────────────────
@@ -216,7 +216,7 @@ export class PolicyTester {
    * Evaluate a policy for a test case.
    * This is a simplified implementation - production would use Cedar SDK properly.
    */
-  private async evaluatePolicy(policy: PolicyRecord, testCase: PolicyTestCase, context: { time?: number; ip?: string; mfaVerified?: boolean; userAgent?: string; isDryRun?: boolean }): Promise<'permit' | 'deny'> {
+  private async evaluatePolicy(policy: PolicyRecord, testCase: PolicyTestCase, _context: { time?: number; ip?: string; mfaVerified?: boolean; userAgent?: string; isDryRun?: boolean }): Promise<'permit' | 'deny'> {
     const code = policy.cedarCode;
     const { principal, action, resource } = testCase;
 

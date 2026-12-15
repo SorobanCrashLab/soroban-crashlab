@@ -1,11 +1,11 @@
 name: Feature request
 description: Request a new feature or improvement to an existing capability.
-labels: ["type:docs", "priority:p1", "area:docs"]
+labels: ["type: feature", "priority:p2"]
 body:
   - type: markdown
     attributes:
       value: |
-        Before filing, please search existing issues and the [roadmap](https://github.com/SorobanCrashLab/soroban-crashlab/blob/main/docs/ROADMAP.md) to avoid duplicates.
+        Before filing, please search existing issues and the [roadmap](https://github.com/SorobanCrashLab/soroban-crashlab/blob/rebuild/product-foundation/docs/ROADMAP.md) to avoid duplicates.
 
   - type: textarea
     id: problem

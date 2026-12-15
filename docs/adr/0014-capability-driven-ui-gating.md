@@ -1,4 +1,4 @@
-# ADR 0012: Capability-driven UI gating and 403 recovery
+# ADR 0014: Capability-driven UI gating and 403 recovery
 
 **Status:** Accepted
 **Date:** 2026-10-19

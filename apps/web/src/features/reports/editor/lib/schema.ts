@@ -38,7 +38,7 @@ export const EntitySnapshotSchema: z.ZodType<EntitySnapshot> = z
     timestamp: TIMESTAMP,
     sourceUrl: z.string().max(2000),
     summary: z.string().max(4000),
-    fields: z.record(FIELD_VALUE).optional(),
+    fields: z.record(z.string(), FIELD_VALUE).optional(),
   })
   .strict();
 
@@ -82,7 +82,7 @@ export const ReportDocumentSchema: z.ZodType<ReportDocument> = z
     markdown: z.string().max(2_000_000),
     revision: z.number().int().nonnegative(),
     updatedAt: TIMESTAMP,
-    embeds: z.record(EvidenceRefSchema),
+    embeds: z.record(z.string(), EvidenceRefSchema),
     comments: z.array(ReportCommentSchema).max(1000),
   })
   .strict();
@@ -126,7 +126,7 @@ export const CreateReportSchema = z
     id: z.string().min(1).max(200).optional(),
     title: z.string().min(1).max(300),
     markdown: z.string().max(2_000_000),
-    embeds: z.record(EvidenceRefSchema).default({}),
+    embeds: z.record(z.string(), EvidenceRefSchema).default({}),
     comments: z.array(ReportCommentSchema).max(1000).default([]),
     author: z.string().min(1).max(100).default('anonymous'),
   })
@@ -140,7 +140,7 @@ export const PatchReportSchema = z
       .object({
         title: z.string().min(1).max(300).optional(),
         markdown: z.string().max(2_000_000).optional(),
-        embeds: z.record(EvidenceRefSchema).optional(),
+        embeds: z.record(z.string(), EvidenceRefSchema).optional(),
         comments: z.array(ReportCommentSchema).max(1000).optional(),
       })
       .strict(),

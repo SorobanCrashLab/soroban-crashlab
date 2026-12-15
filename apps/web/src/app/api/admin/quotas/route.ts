@@ -11,7 +11,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getQuotaManager } from '@/lib/security/api-gateway/QuotaManager';
-import { QuotaTierSchema } from '@/lib/security/api-gateway/policies';
+import { QuotaTierSchema as _QuotaTierSchema } from '@/lib/security/api-gateway/policies';
 import { z } from 'zod';
 
 // ─── Validation Schemas ──────────────────────────────────────────────────────
@@ -26,7 +26,7 @@ const GrantGraceSchema = z.object({
   durationMs: z.number().int().positive().max(86400000), // Max 24 hours
 });
 
-const ResetQuotaSchema = z.object({
+const _ResetQuotaSchema = z.object({
   tenantId: z.string().min(1),
 });
 
@@ -103,7 +103,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: { code: 'VALIDATION_FAILED', message: 'Invalid request body', details: error.errors } },
+        { error: { code: 'VALIDATION_FAILED', message: 'Invalid request body', details: error.issues } },
         { status: 400 }
       );
     }

@@ -56,10 +56,7 @@ pub enum ScValNode {
 pub enum AddressNode {
     Account([u8; 32]),
     Contract([u8; 32]),
-    MuxedAccount {
-        ed25519: [u8; 32],
-        id: u64,
-    },
+    MuxedAccount { ed25519: [u8; 32], id: u64 },
 }
 
 /// Result of a mutation attempt.
@@ -158,7 +155,9 @@ const SCV_MAP: u32 = 23;
 
 fn read_u32(bytes: &[u8], pos: &mut usize) -> Result<u32, ScValDecodeError> {
     if *pos + 4 > bytes.len() {
-        return Err(ScValDecodeError::Decode("unexpected end of input".to_string()));
+        return Err(ScValDecodeError::Decode(
+            "unexpected end of input".to_string(),
+        ));
     }
     let mut buf = [0u8; 4];
     buf.copy_from_slice(&bytes[*pos..*pos + 4]);
@@ -168,7 +167,9 @@ fn read_u32(bytes: &[u8], pos: &mut usize) -> Result<u32, ScValDecodeError> {
 
 fn read_u64(bytes: &[u8], pos: &mut usize) -> Result<u64, ScValDecodeError> {
     if *pos + 8 > bytes.len() {
-        return Err(ScValDecodeError::Decode("unexpected end of input".to_string()));
+        return Err(ScValDecodeError::Decode(
+            "unexpected end of input".to_string(),
+        ));
     }
     let mut buf = [0u8; 8];
     buf.copy_from_slice(&bytes[*pos..*pos + 8]);
@@ -178,18 +179,16 @@ fn read_u64(bytes: &[u8], pos: &mut usize) -> Result<u64, ScValDecodeError> {
 
 fn read_fixed(bytes: &[u8], pos: &mut usize, n: usize) -> Result<Vec<u8>, ScValDecodeError> {
     if *pos + n > bytes.len() {
-        return Err(ScValDecodeError::Decode("unexpected end of input".to_string()));
+        return Err(ScValDecodeError::Decode(
+            "unexpected end of input".to_string(),
+        ));
     }
     let v = bytes[*pos..*pos + n].to_vec();
     *pos += n;
     Ok(v)
 }
 
-fn decode_node(
-    bytes: &[u8],
-    pos: &mut usize,
-    depth: usize,
-) -> Result<ScValNode, ScValDecodeError> {
+fn decode_node(bytes: &[u8], pos: &mut usize, depth: usize) -> Result<ScValNode, ScValDecodeError> {
     if depth > MAX_MUTATION_DEPTH {
         return Err(ScValDecodeError::Decode("max depth exceeded".to_string()));
     }

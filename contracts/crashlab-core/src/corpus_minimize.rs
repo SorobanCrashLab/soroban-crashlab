@@ -124,7 +124,7 @@ impl std::error::Error for MinimizeError {}
 /// unless its non-empty provenance tag is carried by no other live record.
 pub fn plan_minimization(store: &[CorpusRecord]) -> Result<MinimizationPlan, MinimizeError> {
     let mut live: Vec<&CorpusRecord> = store.iter().filter(|r| !r.tombstoned).collect();
-    live.sort_by(|a, b| a.seed.id.cmp(&b.seed.id));
+    live.sort_by_key(|a| a.seed.id);
 
     for pair in live.windows(2) {
         if pair[0].seed.id == pair[1].seed.id {
@@ -148,7 +148,10 @@ pub fn plan_minimization(store: &[CorpusRecord]) -> Result<MinimizationPlan, Min
 
     let mut buckets: BTreeMap<BehaviorKey, Vec<&CorpusRecord>> = BTreeMap::new();
     for record in &live {
-        buckets.entry(behavior_key(record)).or_default().push(*record);
+        buckets
+            .entry(behavior_key(record))
+            .or_default()
+            .push(*record);
     }
 
     let mut plan = MinimizationPlan::default();
@@ -166,7 +169,7 @@ pub fn plan_minimization(store: &[CorpusRecord]) -> Result<MinimizationPlan, Min
         member_ids.sort_unstable();
 
         for (index, record) in members.iter().enumerate() {
-            let retained = index == 0 || has_unique_provenance(*record);
+            let retained = index == 0 || has_unique_provenance(record);
             if retained {
                 plan.keep.push(record.seed.id);
             } else {
@@ -281,8 +284,14 @@ mod tests {
     #[test]
     fn fallback_key_uses_outcome_class_when_no_signature() {
         // Both payloads start with 0x05 (Xdr class) and have no observed signature.
-        let a = CorpusRecord::new(CaseSeed { id: 1, payload: vec![0x05, 0x00, 0x00] });
-        let b = CorpusRecord::new(CaseSeed { id: 2, payload: vec![0x05] });
+        let a = CorpusRecord::new(CaseSeed {
+            id: 1,
+            payload: vec![0x05, 0x00, 0x00],
+        });
+        let b = CorpusRecord::new(CaseSeed {
+            id: 2,
+            payload: vec![0x05],
+        });
         assert_eq!(behavior_key(&a), behavior_key(&b));
         assert_eq!(behavior_key(&a).signature_hash, None);
         let plan = plan_minimization(&[a, b]).unwrap();
@@ -332,5 +341,4 @@ mod tests {
         assert!(replan.remove.is_empty());
         assert_eq!(replan.keep, vec![2]);
     }
-
 }

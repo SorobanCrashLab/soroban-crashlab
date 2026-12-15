@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { AbuseDetector, RequestFingerprint } from '@/lib/security/api-gateway/AbuseDetector';
+import { AbuseDetector, RequestFingerprint as _RequestFingerprint } from '@/lib/security/api-gateway/AbuseDetector';
 import { DEFAULT_ABUSE_DETECTION_CONFIG } from '@/lib/security/api-gateway/policies';
 import { getAbuseDetector, resetAbuseDetector } from '@/lib/security/api-gateway/AbuseDetector';
 

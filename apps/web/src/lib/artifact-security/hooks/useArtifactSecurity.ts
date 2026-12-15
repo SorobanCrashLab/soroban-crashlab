@@ -7,11 +7,12 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { MalwareScanner, ScanResult, QuarantineDecision, ScanJob, ScanStats } from '../scanning/MalwareScanner.js';
+import { MalwareScanner, ScanJob, ScanStats } from '../scanning/MalwareScanner.js';
+import { ScanResult, QuarantineDecision } from '../scanning/ScanResult.js';
 import { SignatureVerifier, VerificationResult } from '../verification/SignatureVerifier.js';
 import { ReproducerVerifier, ReproducerVerificationResult } from '../verification/ReproducerVerifier.js';
 import { QuarantineManager, QuarantineEntry, QuarantineFilter, QuarantineStats } from '../quarantine/QuarantineManager.js';
-import { ReproductionExecutor, ReproductionRequest, ReproductionResult } from '../sandbox/ReproductionExecutor.js';
+import { ReproductionExecutor as _ReproductionExecutor, ReproductionRequest, ReproductionResult } from '../sandbox/ReproductionExecutor.js';
 import { SLSAAttestationService, SLSAAttestation, VerificationResult as SLSAVerificationResult } from '../supplychain/SLSAAttestation.js';
 import { SBOMGenerator, CycloneDXBOM } from '../supplychain/SBOMGenerator.js';
 import { VulnerabilityScanner, ScanResult as VulnScanResult } from '../supplychain/VulnerabilityScanner.js';
