@@ -13,7 +13,7 @@ vi.mock('@/lib/rbac', () => ({
       authenticated: true,
     },
     role: 'maintainer',
-    satisfies: () => true,
+    satisfies: (_requiredRole: string) => true,
   })),
 }));
 
@@ -28,8 +28,10 @@ const principalAs = (role: 'anonymous' | 'analyst' | 'maintainer', authenticated
     subject: 'github:tester',
     authenticated,
   },
-  role,
-  satisfies: () => true,
+  // The route models an anonymous viewer with a role value outside the
+  // authenticated role union; cast only at this mock boundary.
+  role: role as 'analyst' | 'maintainer',
+  satisfies: (_requiredRole: 'analyst' | 'maintainer') => true,
 });
 
 describe('GET /api/ci/gates', () => {

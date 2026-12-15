@@ -54,7 +54,7 @@ describe('request size rejection', () => {
 
   it('emits the standard 413 envelope and logs the route class', async () => {
     const info = vi.spyOn(logger, 'info').mockImplementation(() => undefined);
-    const wrapped = withRouteErrorHandling('POST /api/webhooks/retry', async () => new Response('ok'));
+    const wrapped = withRouteErrorHandling('POST /api/webhooks/retry', async (_request: Request) => new Response('ok'));
     const request = new Request('https://example.com/api/webhooks/retry', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'content-length': '999999' },
