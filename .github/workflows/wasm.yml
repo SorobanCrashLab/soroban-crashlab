@@ -41,6 +41,10 @@ jobs:
         with:
           workspaces: contracts
 
+      # stellar-cli depends on libdbus-sys, which needs the system dbus headers.
+      - name: Install Stellar CLI build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
+
       - name: Install pinned Stellar CLI
         run: cargo install --locked stellar-cli --version "$STELLAR_CLI_VERSION"
         env:

@@ -20,7 +20,9 @@ const PD_EVENTS_API_URL = 'https://events.pagerduty.com/v2/enqueue';
 /** `ALERT_POLICY_PATH` overrides; otherwise the repo's `ops/alert-policies.yml`. */
 export function loadAlertPolicy(policyPath = process.env.ALERT_POLICY_PATH): AlertPolicy {
   const resolved = policyPath?.trim() || path.resolve(process.cwd(), '../../ops/alert-policies.yml');
-  return parseAlertPolicy(fs.readFileSync(resolved, 'utf8'));
+  // The path is operator-supplied runtime configuration, not a build-time
+  // asset. Tell Turbopack not to trace it into the server output.
+  return parseAlertPolicy(fs.readFileSync(/* turbopackIgnore: true */ resolved, 'utf8'));
 }
 
 function describe({ action, incident }: AlertNotification): string {

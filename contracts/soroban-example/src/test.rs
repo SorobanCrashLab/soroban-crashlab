@@ -753,13 +753,8 @@ impl EventRecorder {
                 let publisher_sc = ScVal::Address(ScAddress::Contract(
                     event.contract_id.clone().expect("event has a contract id"),
                 ));
-                let publisher =
-                    Address::from_val(env, &scval_to_val(env, &publisher_sc));
-                let topics = body
-                    .topics
-                    .iter()
-                    .map(|sc| scval_to_val(env, sc))
-                    .collect();
+                let publisher = Address::from_val(env, &scval_to_val(env, &publisher_sc));
+                let topics = body.topics.iter().map(|sc| scval_to_val(env, sc)).collect();
                 (publisher, topics, scval_to_val(env, &body.data))
             })
             .collect()

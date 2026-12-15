@@ -14,7 +14,7 @@ and verify it. Do not claim these checks are enforced until that is done.
 |---|---|---|
 | `rust-quality.yml` | `quality` | `cargo fmt --check`, locked workspace check, unit + integration tests, doc tests, host-runner feature compilation |
 | `wasm.yml` | `wasm` | Real `stellar contract build`, artifact validation, host execution of a freshly compiled WASM contract |
-| `web-gate.yml` | existing web gate | pnpm lockfile, typecheck, lint, unit tests. **Currently blocked by 171 TypeScript errors** (AUD-013) — see below |
+| `web-gate.yml` | `web-gate` | pnpm lockfile, typecheck (app + tests), unit tests. Lint is intentionally not a PR gate. TypeScript is now clean (0 errors). |
 | `regression-suite.yml` | existing fixture replay | Known reproducer corpus stays replayable |
 | `docs-links.yml` | existing link/ADR check | Documentation refers to real paths |
 | `action-pins.yml` | `scripts/check-action-pins.sh` | All remote actions pinned to immutable commit SHAs |
@@ -38,12 +38,16 @@ resolved:
 - `sentry-release.yml` (source maps)
 - `docker-build.yml` with image signing
 
-## Known blockers to making `web-gate.yml` required
+## Lint policy
 
-`pnpm exec tsc --noEmit` fails with 171 diagnostics (see
-`docs/audits/initial-repository-audit.md`, AUD-013). Making the gate required
-before fixing them would block every PR for reasons unrelated to the change.
-Fix the errors first, then flip this check to required.
+`pnpm --dir apps/web run lint` still reports pre-existing findings (mostly
+`no-explicit-any` and hook rules in generated modules). Per maintainer request
+it is **not** a PR gate so contributors see only meaningful failures. It remains
+available as an explicit maintainer command and is tracked in the backlog.
+Next.js 16 does not run ESLint during `next build`; lint is a standalone maintainer command.
+
+TypeScript is now clean (0 errors), so `web-gate` can be made required once a
+maintainer enables branch protection.
 
 ## Hardening decisions applied in this branch
 

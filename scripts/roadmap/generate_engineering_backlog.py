@@ -65,7 +65,8 @@ def issue(
             "Reference this issue, explain the problem, describe the implementation, "
             "include tests and documentation changes where needed, and ensure all "
             "required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review "
-            "is required."
+            "is required. Include `Closes #<issue_number>` in the PR description so "
+            "GitHub links the PR to this issue and closes it when the PR is merged."
         ),
     }
 
