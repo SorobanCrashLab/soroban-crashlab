@@ -6,6 +6,7 @@
  *                                        request_approval | approve | feedback
  */
 
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   RunbookError,
@@ -34,6 +35,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const { actor, role } = identityFromHeaders(request.headers);
   if (!hasRole(role, 'responder')) {
     return NextResponse.json({ error: 'Responder role required' }, { status: 403 });

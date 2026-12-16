@@ -4,6 +4,7 @@
  *                                 {action:"revise"|"approve", id, ...}
  */
 
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import { RunbookError, approveTemplate, freshnessLabel, hasRole, isStale, reviseTemplate, suggestTemplates, validateTemplate } from '@/features/runbooks/engine';
 import { identityFromHeaders, runbookStore } from '@/features/runbooks/store';
@@ -22,6 +23,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const { actor, role } = identityFromHeaders(request.headers);
   try {
     const body = (await request.json()) as Record<string, unknown>;

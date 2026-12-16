@@ -1,7 +1,12 @@
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import { InvocationScenario, SAMPLE_CONTRACT, validateScenario } from '@/lib/invocations/schema';
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   try {
     const body: unknown = await request.json();
     if (!body || typeof body !== 'object' || !('steps' in body) || !Array.isArray((body as InvocationScenario).steps)) return NextResponse.json({ error: 'A scenario with a steps array is required.' }, { status: 400 });

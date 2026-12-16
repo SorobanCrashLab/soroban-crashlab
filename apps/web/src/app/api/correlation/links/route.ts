@@ -6,6 +6,7 @@
  *                                {action: "create_set"|"update_set", ...} | {action:"bundle", id}
  */
 
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import { buildEvidenceBundle, decide, manualLink, redactForAccess } from '@/lib/correlation/engine';
 import { accessFromHeaders, correlationStore } from '@/lib/correlation/store';
@@ -24,6 +25,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const access = accessFromHeaders(request.headers);
   if (!access.canWrite) return NextResponse.json({ error: 'Responder or maintainer role required' }, { status: 403 });
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
