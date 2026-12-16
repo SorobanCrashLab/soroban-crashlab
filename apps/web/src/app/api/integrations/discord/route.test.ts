@@ -2,13 +2,15 @@
  * Tests for Discord webhook API route
  */
 
+import { assignRole } from '@/lib/storage/role-store';
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
 import { POST } from './route';
 
 describe('POST /api/integrations/discord', () => {
   const originalEnv = process.env;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
     vi.restoreAllMocks();
     process.env = { ...originalEnv };
   });

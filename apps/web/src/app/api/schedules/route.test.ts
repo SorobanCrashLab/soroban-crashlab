@@ -1,3 +1,4 @@
+import { assignRole } from '@/lib/storage/role-store';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GET, POST } from './route';
 import { PUT, DELETE } from './[id]/route';
@@ -7,7 +8,7 @@ import { resetSchedulerState } from './_store';
 function jsonRequest(url: string, method: string, body?: unknown): Request {
   return new Request(url, {
     method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json', Origin: 'http://localhost' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }

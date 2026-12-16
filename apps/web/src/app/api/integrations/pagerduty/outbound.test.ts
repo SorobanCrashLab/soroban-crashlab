@@ -2,6 +2,7 @@
  * PagerDuty routes under the uniform outbound policy (#1633): each scenario
  * scripts the fake Events API behind `fetch`.
  */
+import { assignRole } from '@/lib/storage/role-store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as TRIGGER } from './trigger/route';
 import { POST as TEST_CONNECTION } from './test-connection/route';
@@ -18,7 +19,8 @@ function hangUntilAborted(init: RequestInit): Promise<Response> {
   });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
   script = [];
   calls = [];
   vi.stubGlobal(
@@ -39,14 +41,14 @@ afterEach(() => {
 const triggerRequest = () =>
   new Request('http://t/api/integrations/pagerduty/trigger', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
     body: JSON.stringify({ integrationKey: KEY, runId: 'run-1', signature: 'sig', summary: 'boom' }),
   });
 
 const testConnectionRequest = () =>
   new Request('http://t/api/integrations/pagerduty/test-connection', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
     body: JSON.stringify({ integrationKey: KEY }),
   });
 

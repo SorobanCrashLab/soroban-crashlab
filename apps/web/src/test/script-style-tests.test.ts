@@ -22,9 +22,34 @@ describe('script-style tests', () => {
     expect(scriptStyleTests.filter((f) => QUARANTINED_TESTS.includes(f))).toEqual([]);
   });
 
+  // Legacy script-style suites sometimes declare describe/it/hooks even
+  // though they are pure assertion scripts. Inside this wrapper those calls
+  // must execute immediately; real registration is not allowed here.
   for (const relativePath of scriptStyleTests) {
     it(relativePath, async () => {
-      await import(/* @vite-ignore */ path.join(WEB_ROOT, relativePath));
+      const globals = globalThis as unknown as Record<string, unknown>;
+      const saved = {
+        describe: globals.describe,
+        it: globals.it,
+        test: globals.test,
+        beforeEach: globals.beforeEach,
+        afterEach: globals.afterEach,
+        beforeAll: globals.beforeAll,
+        afterAll: globals.afterAll,
+      };
+      const runNow = (_name: unknown, fn?: () => unknown) => fn?.();
+      globals.describe = runNow;
+      globals.it = runNow;
+      globals.test = runNow;
+      globals.beforeEach = () => {};
+      globals.afterEach = () => {};
+      globals.beforeAll = () => {};
+      globals.afterAll = () => {};
+      try {
+        await import(/* @vite-ignore */ path.join(WEB_ROOT, relativePath));
+      } finally {
+        Object.assign(globals, saved);
+      }
     });
   }
 });

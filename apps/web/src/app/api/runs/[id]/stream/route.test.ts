@@ -1,3 +1,4 @@
+import { assignRole } from '@/lib/storage/role-store';
 import { afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type { FuzzingRun } from '@/app/types';
 
@@ -49,7 +50,8 @@ function readIds(rawBody: string): string[] {
 }
 
 describe('GET /api/runs/[id]/stream', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
     getRun.mockReset();
   });
 

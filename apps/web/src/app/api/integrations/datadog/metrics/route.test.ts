@@ -2,6 +2,7 @@
  * Tests for Datadog metrics API route
  */
 
+import { assignRole } from '@/lib/storage/role-store';
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import { GET } from './route';
 
@@ -22,7 +23,8 @@ function clearEnvKeys(): void {
 describe('GET /api/integrations/datadog/metrics', () => {
   const originalEnv = process.env;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
     clearEnvKeys();
   });
 

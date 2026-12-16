@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -15,11 +16,11 @@ const defaultFilters: DashboardFilters = {
 };
 
 describe('AdvancedDashboardFilters', () => {
-  const mockOnFiltersChange = jest.fn();
-  const mockOnReset = jest.fn();
+  const mockOnFiltersChange = vi.fn();
+  const mockOnReset = vi.fn();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('Primary Flow', () => {

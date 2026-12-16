@@ -1,3 +1,4 @@
+import { assignRole } from '@/lib/storage/role-store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -14,7 +15,7 @@ const FAILED_ID = 'del_1002';
 function retryRequest(id: unknown): Request {
   return new Request('http://t/api/webhooks/retry', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
     body: JSON.stringify({ id }),
   });
 }
@@ -25,7 +26,8 @@ async function readData<T>(res: Response): Promise<T> {
 
 let dataDir: string;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'webhook-route-'));
   resetWebhookStore();
   resetWebhookRecovery();
@@ -131,7 +133,7 @@ describe('POST /api/webhooks/retry (#1635)', () => {
       const req = new Request('http://t/api/webhooks/retry', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json', Origin: 'http://localhost',
           'Authorization': 'Bearer secret-key',
         },
         body: JSON.stringify({ id: FAILED_ID }),

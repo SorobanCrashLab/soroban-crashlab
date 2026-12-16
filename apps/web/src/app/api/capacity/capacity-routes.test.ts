@@ -28,7 +28,7 @@ const OPERATOR_KEY = 'operator-key-for-tests';
 function campaignRequest(body: unknown, headers: Record<string, string> = {}): NextRequest {
   return new NextRequest('http://localhost/api/campaigns', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...headers },
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost', ...headers },
     body: JSON.stringify(body),
   });
 }
@@ -40,7 +40,7 @@ async function campaignId(res: Response): Promise<string> {
 function usageRequest(body: unknown, token?: string): NextRequest {
   return new NextRequest('http://localhost/api/capacity/usage', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(body),
   });
 }
@@ -52,6 +52,7 @@ beforeEach(async () => {
   resetApiTokenStore();
   resetAuditLog();
   await resetRoleStore();
+    await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
 });
 
 afterEach(() => {
@@ -232,7 +233,7 @@ describe('GET /api/capacity — utilization and cost report (#1904)', () => {
 
 describe('schedules — capacity class and windows (#1904)', () => {
   function scheduleRequest(url: string, method: string, body: unknown): NextRequest {
-    return new NextRequest(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return new NextRequest(url, { method, headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' }, body: JSON.stringify(body) });
   }
 
   beforeEach(() => resetSchedulerState());

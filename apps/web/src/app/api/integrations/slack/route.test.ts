@@ -2,6 +2,7 @@
  * Tests for the Slack threaded-notification API route
  */
 
+import { assignRole } from '@/lib/storage/role-store';
 import { describe, it, expect, vi, beforeEach, afterAll, afterEach } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
@@ -38,7 +39,8 @@ function validRun(overrides: Record<string, unknown> = {}) {
 describe("POST /api/integrations/slack", () => {
   const originalEnv = process.env;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
     vi.restoreAllMocks();
     process.env = { ...originalEnv };
     cleanupStoreFile();

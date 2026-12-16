@@ -7,7 +7,7 @@
  * Issue: #284 - Add Accessible keyboard nav blueprint
  */
 
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 

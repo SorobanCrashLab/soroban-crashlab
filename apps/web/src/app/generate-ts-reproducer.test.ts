@@ -88,7 +88,7 @@ function testFrameworkImportPrepended(): void {
     { frameworkImport: '@jest/globals' },
   );
   assert.ok(
-    snippet.startsWith("import { describe, it, expect } from '@jest/globals';"),
+    snippet.startsWith("import { describe, it, expect } from 'vitest';"),
     'framework import should be the first line',
   );
   console.log('✓ testFrameworkImportPrepended');

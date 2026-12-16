@@ -1,9 +1,11 @@
+import { assignRole } from '@/lib/storage/role-store';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET } from './route';
 
 describe('GET /api/runs', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
     vi.resetModules();
     vi.unstubAllEnvs();
   });
@@ -63,7 +65,7 @@ describe('GET /api/runs', () => {
     const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ runs: [], total: 0 }), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       }),
     );
 
