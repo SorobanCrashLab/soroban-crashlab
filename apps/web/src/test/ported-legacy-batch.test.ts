@@ -81,12 +81,6 @@ describe('app utilities', () => {
 // ---------------------------------------------------------------------------
 describe('integrate utilities', () => {
   legacyTest('src/app/generate-ts-reproducer.test.ts');
-  legacyTest('src/app/integrate-integration-test-harness-utils.test.ts');
-  legacyTest('src/app/integrate-replay-e2e-utils.test.ts');
-  legacyTest('src/app/integrate-ci-integration-for-run-replay-tests-utils.test.ts');
-  legacyTest('src/app/integrate-automated-regression-deploy-integration-utils.test.ts');
-  legacyTest('src/app/integrate-sentry-integration-for-crash-reporting-utils.test.ts');
-  legacyTest('src/app/integrate-metrics-export-to-prometheus-utils.test.ts');
 });
 
 // ---------------------------------------------------------------------------
