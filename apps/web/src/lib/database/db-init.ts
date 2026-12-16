@@ -52,7 +52,7 @@ class Database {
       path: process.env.SQLITE_PATH || '.data/crashlab.db',
       connectionPool: {
         min: 1,
-        max: 5,
+        max: parseInt(process.env.DB_POOL_MAX || '5', 10),
       },
     };
   }

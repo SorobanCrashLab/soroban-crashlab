@@ -13,7 +13,7 @@ import { getWebhookRecovery, resetWebhookRecovery } from '../../../../lib/webhoo
 const FAILED_ID = 'del_1002';
 
 function retryRequest(id: unknown): Request {
-  return new Request('http://t/api/webhooks/retry', {
+  return new Request('http://localhost/api/webhooks/retry', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
     body: JSON.stringify({ id }),
@@ -27,7 +27,8 @@ async function readData<T>(res: Response): Promise<T> {
 let dataDir: string;
 
 beforeEach(async () => {
-  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
+  await assignRole({ identityType: 'anonymous' as never, identityValue: 'anonymous', role: 'maintainer' });
+  process.env.CRASHLAB_ALLOW_UNAUTHENTICATED_WEBHOOKS = '1';
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'webhook-route-'));
   resetWebhookStore();
   resetWebhookRecovery();
@@ -130,7 +131,7 @@ describe('POST /api/webhooks/retry (#1635)', () => {
     it('allows when API key is configured and correct token is provided', async () => {
       process.env.CRASHLAB_WEBHOOK_API_KEY = 'secret-key';
       delete process.env.CRASHLAB_ALLOW_UNAUTHENTICATED_WEBHOOKS;
-      const req = new Request('http://t/api/webhooks/retry', {
+      const req = new Request('http://localhost/api/webhooks/retry', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json', Origin: 'http://localhost',

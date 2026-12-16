@@ -40,7 +40,7 @@ describe("POST /api/integrations/slack", () => {
   const originalEnv = process.env;
 
   beforeEach(async () => {
-  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
+  await assignRole({ identityType: 'anonymous' as never, identityValue: 'anonymous', role: 'maintainer' });
     vi.restoreAllMocks();
     process.env = { ...originalEnv };
     cleanupStoreFile();
@@ -88,7 +88,7 @@ describe("POST /api/integrations/slack", () => {
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toContain("run");
+    expect(data.error).toContain("Invalid request body");
   });
 
   it("posts a new top-level message for the first event on a run", async () => {

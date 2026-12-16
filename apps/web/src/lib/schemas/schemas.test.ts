@@ -217,6 +217,7 @@ describe('WebhookHistoryResponseSchema', () => {
     deliveredCount: 1,
     failedCount: 0,
     queuedCount: 0,
+    parkedCount: 0,
     successRate: 100,
     averageAttempts: 1,
   };

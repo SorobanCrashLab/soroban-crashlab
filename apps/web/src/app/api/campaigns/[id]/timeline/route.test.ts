@@ -11,7 +11,7 @@ const START = '2026-10-19T00:00:00.000Z';
 const END = '2026-10-19T02:00:00.000Z';
 
 function timelineRequest(query = ''): NextRequest {
-  return new NextRequest(`http://t/api/campaigns/campaign-1/timeline${query}`);
+  return new NextRequest(`http://localhost/api/campaigns/campaign-1/timeline${query}`);
 }
 
 function context(id = 'campaign-1'): { params: Promise<{ id: string }> } {

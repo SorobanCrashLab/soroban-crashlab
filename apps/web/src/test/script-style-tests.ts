@@ -21,7 +21,7 @@ import path from 'node:path';
  */
 
 /** Matches an import of the Vitest API, which marks a file as a real suite. */
-const VITEST_IMPORT = /from\s+['"]vitest['"]/;
+const VITEST_IMPORT = /^import .*from\s+['"]vitest['"]/m;
 
 const TEST_FILE = /\.test\.tsx?$/;
 

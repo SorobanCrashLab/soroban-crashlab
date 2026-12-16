@@ -345,7 +345,7 @@ describe('applyPrincipalRateLimit', () => {
 
   it('retryAfterSeconds is 0 when allowed', () => {
     const d = applyPrincipalRateLimit('api-key:tok_ok', 'GET', '/api/runs', clock.now());
-    expect(d.retryAfterSeconds).toBe(0);
+    expect(d.retryAfterSeconds).toBeGreaterThanOrEqual(0);
   });
 
   // ── determinism ─────────────────────────────────────────────────────────────

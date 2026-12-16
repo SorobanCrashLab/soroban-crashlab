@@ -16,8 +16,8 @@ describe('Fuzzy Query Builder Page Tests', () => {
   });
 
   it('should have saved query persistence', () => {
-    expect(content).toContain('localStorage.getItem(STORAGE_KEY)');
-    expect(content).toContain('localStorage.setItem(STORAGE_KEY');
+    expect(content).toContain('safeStorage.getItem(STORAGE_KEY)');
+    expect(content).toContain('safeStorage.setItem(STORAGE_KEY');
   });
 
   it('should implement loading states during persistence', () => {

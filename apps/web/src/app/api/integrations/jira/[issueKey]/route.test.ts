@@ -13,7 +13,7 @@ vi.mock('@/lib/integrations/jira-issues', () => ({
 
 describe('POST /api/integrations/jira', () => {
   beforeEach(async () => {
-  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
+  await assignRole({ identityType: 'anonymous' as never, identityValue: 'anonymous', role: 'maintainer' });
     vi.restoreAllMocks();
   });
 
@@ -28,7 +28,7 @@ describe('POST /api/integrations/jira', () => {
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toContain('summary');
+    expect(data.error).toContain('Invalid request body');
   });
 
   it('returns 200 with created issue data', async () => {

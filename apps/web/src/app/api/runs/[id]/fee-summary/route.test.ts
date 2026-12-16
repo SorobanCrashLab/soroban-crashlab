@@ -26,7 +26,7 @@ function makeRun(overrides: Partial<FuzzingRun> = {}): FuzzingRun {
 }
 
 function request(headers: Record<string, string> = {}): Request {
-  return new Request('http://t/api/runs/run-1/fee-summary', { headers });
+  return new Request('http://localhost/api/runs/run-1/fee-summary', { headers });
 }
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });

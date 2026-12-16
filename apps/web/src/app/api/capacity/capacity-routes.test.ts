@@ -52,7 +52,7 @@ beforeEach(async () => {
   resetApiTokenStore();
   resetAuditLog();
   await resetRoleStore();
-    await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
+    await assignRole({ identityType: 'anonymous' as never, identityValue: 'anonymous', role: 'maintainer' });
 });
 
 afterEach(() => {

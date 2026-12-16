@@ -26,7 +26,7 @@ async function campaignId(res: Response): Promise<string> {
 }
 
 beforeEach(async () => {
-  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
+  await assignRole({ identityType: 'anonymous' as never, identityValue: 'anonymous', role: 'maintainer' });
   resetIdempotencyStore(new InMemoryIdempotencyStore());
   resetPrincipalLimiters();
 });

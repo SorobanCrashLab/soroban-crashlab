@@ -53,7 +53,7 @@ function readIds(rawBody: string): string[] {
 
 describe('GET /api/runs/[id]/stream', () => {
   beforeEach(async () => {
-  await assignRole({ identityType: 'anonymous', identityValue: 'anonymous', role: 'maintainer' });
+  await assignRole({ identityType: 'anonymous' as never, identityValue: 'anonymous', role: 'maintainer' });
     getRun.mockReset();
   });
 
