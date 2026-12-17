@@ -56,6 +56,11 @@ export async function POST(request: NextRequest) {
   if (!body?.experiment) {
     return NextResponse.json({ error: 'experiment is required' }, { status: 400 });
   }
+  if (!compareExperiments(body.experiment)) {
+    return NextResponse.json({
+      error: 'Baseline and candidate campaigns must have matching configuration fingerprints.',
+    }, { status: 400 });
+  }
   store.experiments.push(body.experiment);
   if (body.candidate) store.strategies.set(body.candidate.id, body.candidate);
   return NextResponse.json({ experiment: body.experiment }, { status: 201 });

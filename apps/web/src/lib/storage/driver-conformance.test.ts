@@ -489,6 +489,12 @@ function createFakeRecordRedis(): RecordRedisClient {
       });
       return 'OK';
     },
+    async eval(_script, keys, args) {
+      const current = values.get(keys[0]);
+      if (!current || current.value !== args[0]) return 0;
+      values.set(keys[0], { value: args[1] });
+      return 1;
+    },
     async del(key) {
       return values.delete(key) ? 1 : 0;
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeSnapshots } from './normalizeSnapshots';
+import { importHostExecutionSnapshot, normalizeSnapshots } from './normalizeSnapshots';
 import { diffStateSnapshots } from './diffEngine';
 import { buildStateKeyIndex, searchStateKeyIndex } from './keyIndex';
 
@@ -19,6 +19,43 @@ describe('state timeline normalization', () => {
     const result = normalizeSnapshots({ runId: 'run-2', ledgerChanges: [{ id: 'contract:key', entryType: 'ContractData', changeType: 'created', after: '{"value":1}' }] });
     expect(result.quality.status).toBe('partial');
     expect(result.snapshots.length).toBe(2);
+  });
+
+  it('validates imported host context snapshots, binds them to the run and redacts secrets', () => {
+    const data = importHostExecutionSnapshot({
+      schemaVersion: 1,
+      runId: 'host-run-1',
+      executionContext: {
+        snapshots: [{
+          id: 'ledger-42',
+          ledger: 42,
+          entries: { 'contract:balance': 7, 'contract:secret': 'private-value' },
+        }],
+      },
+    }, 'host-run-1');
+    expect(data.snapshots[0].entries).toEqual({
+      'contract:balance': 7,
+      'contract:secret': '[REDACTED]',
+    });
+    expect(data.snapshots[0].source).toBe('artifact-1');
+    expect(() => importHostExecutionSnapshot({
+      schemaVersion: 1,
+      runId: 'another-run',
+      executionContext: { snapshots: [{ id: 'snapshot', entries: {} }] },
+    }, 'host-run-1')).toThrow('different run');
+  });
+
+  it('rejects malformed or unsupported host snapshot schemas', () => {
+    expect(() => importHostExecutionSnapshot({
+      schemaVersion: 2,
+      runId: 'host-run-1',
+      executionContext: { snapshots: [] },
+    }, 'host-run-1')).toThrow('schema version');
+    expect(() => importHostExecutionSnapshot({
+      schemaVersion: 1,
+      runId: 'host-run-1',
+      executionContext: { snapshots: [{ id: 'missing-entries' }] },
+    }, 'host-run-1')).toThrow('entries object');
   });
 });
 

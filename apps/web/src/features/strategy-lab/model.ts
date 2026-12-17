@@ -33,13 +33,39 @@ export interface Metrics {
   costUsd: number;
 }
 
+export interface CampaignConfiguration {
+  seed: string;
+  presetId: string;
+  network?: string;
+  contractId?: string;
+}
+
 export interface Experiment {
   id: string;
   baselineId: string;
   candidateId: string;
+  baselineConfiguration: CampaignConfiguration;
+  candidateConfiguration: CampaignConfiguration;
   baseline: Metrics;
   candidate: Metrics;
   createdAt: string;
+}
+
+export function campaignConfigurationFingerprint(configuration: CampaignConfiguration | undefined): string | null {
+  if (!configuration || typeof configuration.seed !== 'string' || !configuration.seed
+    || typeof configuration.presetId !== 'string' || !configuration.presetId) return null;
+  return JSON.stringify([
+    configuration.seed,
+    configuration.presetId,
+    configuration.network ?? null,
+    configuration.contractId ?? null,
+  ]);
+}
+
+export function hasMatchedCampaignConfiguration(experiment: Experiment): boolean {
+  const baseline = campaignConfigurationFingerprint(experiment.baselineConfiguration);
+  const candidate = campaignConfigurationFingerprint(experiment.candidateConfiguration);
+  return baseline !== null && candidate !== null && baseline === candidate;
 }
 
 export interface StrategyDiffRow {
@@ -49,7 +75,7 @@ export interface StrategyDiffRow {
 }
 
 export interface Recommendation {
-  kind: 'starving-mutator' | 'diminishing-returns' | 'cost-regression' | 'improvement';
+  kind: 'starving-mutator' | 'diminishing-returns' | 'cost-regression' | 'improvement' | 'configuration-mismatch';
   detail: string;
   severity: 'info' | 'warning';
 }
@@ -124,6 +150,7 @@ export function diffStrategies(before: Strategy, after: Strategy): StrategyDiffR
 
 /** Delta metrics and derived yield/cost metrics for an A/B experiment. */
 export function compareExperiments(experiment: Experiment) {
+  if (!hasMatchedCampaignConfiguration(experiment)) return null;
   const { baseline: b, candidate: c } = experiment;
   return {
     coverageDelta: Math.round((c.coveragePct - b.coveragePct) * 100) / 100,
@@ -139,8 +166,15 @@ export function compareExperiments(experiment: Experiment) {
 }
 
 export function recommend(experiment: Experiment, strategy: Strategy): Recommendation[] {
-  const result: Recommendation[] = [];
   const delta = compareExperiments(experiment);
+  if (!delta) {
+    return [{
+      kind: 'configuration-mismatch',
+      detail: 'Baseline and candidate campaigns must use the same seed and campaign configuration.',
+      severity: 'warning',
+    }];
+  }
+  const result: Recommendation[] = [];
   const starving = strategy.mutators.filter((mutator) => mutator.enabled && mutator.weight < 5);
   for (const mutator of starving) {
     result.push({
@@ -182,9 +216,12 @@ export function evaluateRolloutGuard(
   const reasons: string[] = [];
   const errors = validateStrategy(strategy);
   reasons.push(...errors);
+  if (!hasMatchedCampaignConfiguration(experiment)) {
+    reasons.push('Baseline and candidate campaign configurations do not match');
+  }
   const delta = compareExperiments(experiment);
-  if (delta.uniqueCrashesDelta < 0) reasons.push('Candidate discovers fewer crashes than baseline');
-  if (delta.costDelta > 0 && delta.uniqueCrashesDelta <= 0) reasons.push('Cost regression without crash gain');
+  if (delta && delta.uniqueCrashesDelta < 0) reasons.push('Candidate discovers fewer crashes than baseline');
+  if (delta && delta.costDelta > 0 && delta.uniqueCrashesDelta <= 0) reasons.push('Cost regression without crash gain');
   if (options.approvals < options.requiredApprovals) reasons.push('Required approvals not met');
   if (!options.canApply) reasons.push('Caller lacks permission to apply strategies to this campaign');
   return { approved: reasons.length === 0, reasons };
