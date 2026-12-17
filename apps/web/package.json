@@ -34,7 +34,9 @@
     "test:e2e:maintainer": "playwright test e2e/maintainer.spec.ts",
     "test:error-boundary": "npx tsc src/components/error-boundary-utils.ts src/components/error-boundary-utils.test.ts --skipLibCheck --module commonjs --target es2020 --rootDir src --outDir build/test-tmp --esModuleInterop --jsx react && node build/test-tmp/components/error-boundary-utils.test.js",
     "test:features": "npx tsc src/components/charts/transforms/charts.test.ts src/features/runbooks/engine.test.ts src/lib/topology/topology.test.ts src/lib/correlation/correlation.test.ts --module commonjs --target es2020 --outDir build/test-features --esModuleInterop --skipLibCheck && node build/test-features/components/charts/transforms/charts.test.js && node build/test-features/features/runbooks/engine.test.js && node build/test-features/lib/topology/topology.test.js && node build/test-features/lib/correlation/correlation.test.js",
-    "test:rate-limit": "vitest run src/lib/rate-limit.test.ts src/rate-limit.test.ts"
+    "test:rate-limit": "vitest run src/lib/rate-limit.test.ts src/rate-limit.test.ts",
+    "test:reproducer-fixtures": "vitest run src/lib/reproducers/fixtures.test.ts",
+    "test:utils-boundary": "node scripts/check-utils-boundary.mjs"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
