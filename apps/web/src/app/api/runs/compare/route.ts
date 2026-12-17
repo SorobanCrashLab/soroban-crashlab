@@ -4,6 +4,7 @@ import { ComparisonTooLargeError, compareSides } from '@/lib/comparison/delta';
 import { toComparisonSide } from '@/lib/comparison/from-run';
 import { matchesComparisonFilter, decodeComparisonSearch } from '@/lib/comparison/url-state';
 import { errorResponse, status, successResponse } from '@/lib/api-response-utils';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,7 +89,7 @@ export async function GET(request: NextRequest) {
     if (error instanceof ComparisonTooLargeError) {
       return NextResponse.json(
         {
-          error: error.message,
+          error: safeErrorMessage(error),
           code: 'COMPARISON_TOO_LARGE',
           guidance: error.guidance,
           signatureCount: error.signatureCount,

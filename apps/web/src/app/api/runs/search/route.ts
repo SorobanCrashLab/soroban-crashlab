@@ -1,6 +1,7 @@
 import { successResponse } from '@/lib/api-response-utils';
 import { withRouteErrorHandling } from '@/lib/route-handler';
 import { sanitizeSearchQuery } from '@/lib/sanitize';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import { selectRunStorageDriver } from '@/lib/storage';
 import { API_FETCH_TIMEOUT_MS } from '@/lib/timeouts';
 import {
@@ -59,7 +60,7 @@ export const GET = withRouteErrorHandling('GET /api/runs/search', async (request
           total: 0,
           truncated: false,
           error: {
-            message: outcome.error.message,
+            message: safeErrorMessage(outcome.error.message),
             position: outcome.error.position,
             expected: outcome.error.expected,
           },
