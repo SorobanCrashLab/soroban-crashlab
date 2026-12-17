@@ -3,14 +3,25 @@
  * Connects TimelineScrubber with ContractSequenceDiagramView.
  */
 
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { TimelineIndex, buildTimelineIndex, getCorrelatedFrame, getAdjacentLog, getAdjacentFrame, isMappingAmbiguous, isFrameMappingAmbiguous } from './index';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import {
+    TimelineIndex,
+    TimelineWarning,
+    TimelineGap,
+    buildTimelineIndex,
+    getCorrelatedFrame,
+    getAdjacentLog,
+    getAdjacentFrame,
+    isMappingAmbiguous,
+    isFrameMappingAmbiguous,
+} from './index';
 import { isEditableTarget } from '../is-editable-target';
 
 export interface UseTimelineSyncOptions {
     epsilonMs?: number;
     useSequenceOrder?: boolean;
     smoothScroll?: boolean;
+    onWarning?: (warning: TimelineWarning) => void;
 }
 
 export interface TimelineSyncState {
@@ -25,6 +36,12 @@ export interface TimelineSyncState {
     pinnedFrameId: string | null;
     // Sync mode
     syncMode: 'soft' | 'hard' | 'off';
+    // Clock skew and gap diagnostics
+    warnings: TimelineWarning[];
+    gaps: TimelineGap[];
+    hasClockSkew: boolean;
+    hasGaps: boolean;
+    maxObservedSkewMs: number;
 }
 
 export interface TimelineSyncActions {
@@ -54,10 +71,11 @@ export function useTimelineSync(
         epsilonMs = 100,
         useSequenceOrder = true,
         smoothScroll = true,
+        onWarning,
     } = options;
 
     // Build timeline index
-    const [index] = useState(() => {
+    const index = useMemo(() => {
         const logEntries = logs.map(l => ({
             id: l.id,
             timestamp: l.timestamp,
@@ -80,8 +98,9 @@ export function useTimelineSync(
         return buildTimelineIndex(logEntries, sequenceFrames, {
             epsilonMs,
             useSequenceOrder,
+            onWarning,
         });
-    });
+    }, [logs, frames, epsilonMs, useSequenceOrder, onWarning]);
 
     // Sync state
     const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
@@ -247,6 +266,10 @@ export function useTimelineSync(
     // Ambiguity detection
     const logAmbiguous = selectedLogId ? isMappingAmbiguous(index, selectedLogId) : false;
     const frameAmbiguous = selectedFrameId ? isFrameMappingAmbiguous(index, selectedFrameId) : false;
+    const hasClockSkew = index.warnings.some(
+        (w) => w.type === 'clock_skew' || w.type === 'timestamp_inversion',
+    );
+    const hasGaps = index.gaps.length > 0;
 
     const state: TimelineSyncState & { logAmbiguous: boolean; frameAmbiguous: boolean } = {
         selectedLogId,
@@ -256,6 +279,11 @@ export function useTimelineSync(
         pinnedLogId,
         pinnedFrameId,
         syncMode,
+        warnings: index.warnings,
+        gaps: index.gaps,
+        hasClockSkew,
+        hasGaps,
+        maxObservedSkewMs: index.maxObservedSkewMs,
         logAmbiguous,
         frameAmbiguous,
     };
