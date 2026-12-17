@@ -1,8 +1,8 @@
 {
   "version": 1,
   "description": "Per-route performance budgets (W5-D09 / #1881). Bootstrapped from the optimized build; the ratchet only lowers these values unless a reviewed --allow-increase lands.",
-  "generatedAt": "2026-11-20T14:22:04.398Z",
-  "commitSha": "a7c2f05ad9f7b76497ffa20da3d57594511df21b",
+  "generatedAt": "2026-12-17T16:28:46.619Z",
+  "commitSha": "aa5365107fefbae2bed519fa1df80b2829c4662f",
   "source": "client-reference-manifest",
   "fixture": {
     "runId": "run-1024",
@@ -17,10 +17,10 @@
   },
   "routes": {
     "/": {
-      "firstLoadJsGzip": 321024,
-      "firstLoadJsRaw": 1078784,
-      "routeOnlyJsGzip": 7710,
-      "routeOnlyJsRaw": 25318,
+      "firstLoadJsGzip": 219392,
+      "firstLoadJsRaw": 738560,
+      "routeOnlyJsGzip": 7680,
+      "routeOnlyJsRaw": 25344,
       "rscPayloadBytes": 20480,
       "htmlBytes": 70144,
       "ttfbMs": 60,
@@ -29,28 +29,28 @@
       "inpMs": 425
     },
     "/403": {
-      "firstLoadJsGzip": 316160,
-      "firstLoadJsRaw": 1060864,
-      "routeOnlyJsGzip": 2804,
-      "routeOnlyJsRaw": 7393
+      "firstLoadJsGzip": 214272,
+      "firstLoadJsRaw": 720384,
+      "routeOnlyJsGzip": 2816,
+      "routeOnlyJsRaw": 7424
     },
     "/_global-error": {
-      "firstLoadJsGzip": 130560,
-      "firstLoadJsRaw": 439570,
+      "firstLoadJsGzip": 132352,
+      "firstLoadJsRaw": 444160,
       "routeOnlyJsGzip": 0,
       "routeOnlyJsRaw": 0
     },
     "/_not-found": {
-      "firstLoadJsGzip": 313344,
-      "firstLoadJsRaw": 1053440,
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
       "routeOnlyJsGzip": 0,
       "routeOnlyJsRaw": 0
     },
     "/analytics": {
-      "firstLoadJsGzip": 315648,
-      "firstLoadJsRaw": 1060096,
-      "routeOnlyJsGzip": 2226,
-      "routeOnlyJsRaw": 6586,
+      "firstLoadJsGzip": 213760,
+      "firstLoadJsRaw": 719872,
+      "routeOnlyJsGzip": 2304,
+      "routeOnlyJsRaw": 6656,
       "rscPayloadBytes": 25088,
       "htmlBytes": 54016,
       "ttfbMs": 65,
@@ -59,88 +59,88 @@
       "inpMs": 340
     },
     "/analytics/calendar": {
-      "firstLoadJsGzip": 317440,
-      "firstLoadJsRaw": 1063936,
-      "routeOnlyJsGzip": 4037,
-      "routeOnlyJsRaw": 10415
+      "firstLoadJsGzip": 215552,
+      "firstLoadJsRaw": 723456,
+      "routeOnlyJsGzip": 4096,
+      "routeOnlyJsRaw": 10496
     },
     "/analytics/chart-builder": {
-      "firstLoadJsGzip": 318464,
-      "firstLoadJsRaw": 1068800,
-      "routeOnlyJsGzip": 5029,
-      "routeOnlyJsRaw": 15205
+      "firstLoadJsGzip": 216576,
+      "firstLoadJsRaw": 728064,
+      "routeOnlyJsGzip": 5120,
+      "routeOnlyJsRaw": 15104
     },
     "/analytics/clusters": {
-      "firstLoadJsGzip": 315904,
-      "firstLoadJsRaw": 1061120,
-      "routeOnlyJsGzip": 2584,
-      "routeOnlyJsRaw": 7604
-    },
-    "/analytics/comparison": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054720,
-      "routeOnlyJsGzip": 773,
-      "routeOnlyJsRaw": 1284
-    },
-    "/analytics/environment-matrix": {
-      "firstLoadJsGzip": 316672,
-      "firstLoadJsRaw": 1061632,
-      "routeOnlyJsGzip": 3584,
+      "firstLoadJsGzip": 214528,
+      "firstLoadJsRaw": 721408,
+      "routeOnlyJsGzip": 3072,
       "routeOnlyJsRaw": 8448
     },
+    "/analytics/comparison": {
+      "firstLoadJsGzip": 212480,
+      "firstLoadJsRaw": 714496,
+      "routeOnlyJsGzip": 1024,
+      "routeOnlyJsRaw": 1536
+    },
+    "/analytics/environment-matrix": {
+      "firstLoadJsGzip": 215040,
+      "firstLoadJsRaw": 721408,
+      "routeOnlyJsGzip": 3328,
+      "routeOnlyJsRaw": 8192
+    },
     "/analytics/flaky": {
-      "firstLoadJsGzip": 319488,
-      "firstLoadJsRaw": 1072128,
+      "firstLoadJsGzip": 217856,
+      "firstLoadJsRaw": 731648,
       "routeOnlyJsGzip": 6400,
       "routeOnlyJsRaw": 18688
     },
     "/analytics/heatmap": {
-      "firstLoadJsGzip": 318976,
-      "firstLoadJsRaw": 1071104,
-      "routeOnlyJsGzip": 5574,
-      "routeOnlyJsRaw": 17640
+      "firstLoadJsGzip": 217088,
+      "firstLoadJsRaw": 730880,
+      "routeOnlyJsGzip": 5632,
+      "routeOnlyJsRaw": 17664
     },
     "/analytics/taxonomy": {
-      "firstLoadJsGzip": 318208,
-      "firstLoadJsRaw": 1067264,
-      "routeOnlyJsGzip": 4878,
-      "routeOnlyJsRaw": 13667
+      "firstLoadJsGzip": 216576,
+      "firstLoadJsRaw": 726784,
+      "routeOnlyJsGzip": 4864,
+      "routeOnlyJsRaw": 13824
     },
     "/api-docs": {
-      "firstLoadJsGzip": 313344,
-      "firstLoadJsRaw": 1053440,
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
       "routeOnlyJsGzip": 0,
       "routeOnlyJsRaw": 0
     },
     "/audit": {
-      "firstLoadJsGzip": 316416,
-      "firstLoadJsRaw": 1061376,
-      "routeOnlyJsGzip": 2953,
-      "routeOnlyJsRaw": 7790
+      "firstLoadJsGzip": 214528,
+      "firstLoadJsRaw": 720896,
+      "routeOnlyJsGzip": 3072,
+      "routeOnlyJsRaw": 7936
     },
     "/campaign-comparison": {
-      "firstLoadJsGzip": 317696,
-      "firstLoadJsRaw": 1065728,
-      "routeOnlyJsGzip": 4296,
-      "routeOnlyJsRaw": 12288
+      "firstLoadJsGzip": 215808,
+      "firstLoadJsRaw": 725248,
+      "routeOnlyJsGzip": 4352,
+      "routeOnlyJsRaw": 12032
     },
     "/campaign-cost-estimator": {
-      "firstLoadJsGzip": 316928,
-      "firstLoadJsRaw": 1063168,
-      "routeOnlyJsGzip": 3515,
+      "firstLoadJsGzip": 215040,
+      "firstLoadJsRaw": 722688,
+      "routeOnlyJsGzip": 3584,
       "routeOnlyJsRaw": 9728
     },
     "/campaign-milestone-timeline": {
-      "firstLoadJsGzip": 316416,
-      "firstLoadJsRaw": 1062400,
-      "routeOnlyJsGzip": 3109,
-      "routeOnlyJsRaw": 8958
+      "firstLoadJsGzip": 214784,
+      "firstLoadJsRaw": 722176,
+      "routeOnlyJsGzip": 3328,
+      "routeOnlyJsRaw": 8960
     },
     "/dashboard": {
-      "firstLoadJsGzip": 337664,
-      "firstLoadJsRaw": 1130752,
-      "routeOnlyJsGzip": 24320,
-      "routeOnlyJsRaw": 77312,
+      "firstLoadJsGzip": 242944,
+      "firstLoadJsRaw": 813568,
+      "routeOnlyJsGzip": 19968,
+      "routeOnlyJsRaw": 61696,
       "rscPayloadBytes": 27136,
       "htmlBytes": 54528,
       "ttfbMs": 55,
@@ -149,142 +149,142 @@
       "inpMs": 555
     },
     "/filter-presets": {
-      "firstLoadJsGzip": 315136,
-      "firstLoadJsRaw": 1058560,
-      "routeOnlyJsGzip": 1673,
-      "routeOnlyJsRaw": 5124
+      "firstLoadJsGzip": 213248,
+      "firstLoadJsRaw": 718336,
+      "routeOnlyJsGzip": 1792,
+      "routeOnlyJsRaw": 5120
     },
     "/flaky-tests": {
-      "firstLoadJsGzip": 315904,
-      "firstLoadJsRaw": 1060352,
-      "routeOnlyJsGzip": 2431,
-      "routeOnlyJsRaw": 6717
+      "firstLoadJsGzip": 214016,
+      "firstLoadJsRaw": 719872,
+      "routeOnlyJsGzip": 2560,
+      "routeOnlyJsRaw": 6912
     },
     "/heatmap-calendar": {
-      "firstLoadJsGzip": 316416,
-      "firstLoadJsRaw": 1061888,
-      "routeOnlyJsGzip": 3005,
-      "routeOnlyJsRaw": 8417
+      "firstLoadJsGzip": 215040,
+      "firstLoadJsRaw": 722944,
+      "routeOnlyJsGzip": 3584,
+      "routeOnlyJsRaw": 9984
     },
     "/integrations": {
-      "firstLoadJsGzip": 317952,
-      "firstLoadJsRaw": 1069824,
-      "routeOnlyJsGzip": 4450,
-      "routeOnlyJsRaw": 16161
+      "firstLoadJsGzip": 215040,
+      "firstLoadJsRaw": 723456,
+      "routeOnlyJsGzip": 3584,
+      "routeOnlyJsRaw": 10496
     },
     "/integrations/api-errors": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 675,
-      "routeOnlyJsRaw": 1384
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714496,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/artifacts": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 675,
-      "routeOnlyJsRaw": 1384
+      "firstLoadJsGzip": 212480,
+      "firstLoadJsRaw": 715008,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 2048
     },
     "/integrations/auth": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 681,
-      "routeOnlyJsRaw": 1460
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714752,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/ci-replay": {
-      "firstLoadJsGzip": 316160,
-      "firstLoadJsRaw": 1061632,
-      "routeOnlyJsGzip": 2850,
-      "routeOnlyJsRaw": 8112
+      "firstLoadJsGzip": 214528,
+      "firstLoadJsRaw": 721152,
+      "routeOnlyJsGzip": 3072,
+      "routeOnlyJsRaw": 8192
     },
     "/integrations/db-migrations": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 684,
-      "routeOnlyJsRaw": 1460
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714752,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/github-actions": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 676,
-      "routeOnlyJsRaw": 1384
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714496,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/grafana": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 697,
-      "routeOnlyJsRaw": 1468
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714752,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/issue-links": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 698,
-      "routeOnlyJsRaw": 1419
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714496,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/pagerduty": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 697,
-      "routeOnlyJsRaw": 1469
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714752,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/prometheus": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 699,
-      "routeOnlyJsRaw": 1492
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714752,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/replay-e2e": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 674,
-      "routeOnlyJsRaw": 1384
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714496,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/sanity-check": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 674,
-      "routeOnlyJsRaw": 1384
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714496,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/sentry": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 699,
-      "routeOnlyJsRaw": 1466
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714752,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/smtp": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 701,
-      "routeOnlyJsRaw": 1467
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714752,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/ui-harness": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 696,
-      "routeOnlyJsRaw": 1467
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714752,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/webhooks": {
-      "firstLoadJsGzip": 317952,
-      "firstLoadJsRaw": 1068544,
-      "routeOnlyJsGzip": 4681,
-      "routeOnlyJsRaw": 14904
+      "firstLoadJsGzip": 216320,
+      "firstLoadJsRaw": 728064,
+      "routeOnlyJsGzip": 4864,
+      "routeOnlyJsRaw": 14848
     },
     "/integrations/webhooks/dead-letter-queue": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 686,
-      "routeOnlyJsRaw": 1460
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714752,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/integrations/webhooks/retry-dashboard": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 686,
-      "routeOnlyJsRaw": 1460
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714752,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
     },
     "/logs": {
-      "firstLoadJsGzip": 326400,
-      "firstLoadJsRaw": 1096704,
-      "routeOnlyJsGzip": 13312,
-      "routeOnlyJsRaw": 43264,
+      "firstLoadJsGzip": 244480,
+      "firstLoadJsRaw": 816384,
+      "routeOnlyJsGzip": 33024,
+      "routeOnlyJsRaw": 103168,
       "rscPayloadBytes": 24832,
       "htmlBytes": 65024,
       "ttfbMs": 55,
@@ -293,64 +293,64 @@
       "inpMs": 330
     },
     "/maintainer": {
-      "firstLoadJsGzip": 315904,
-      "firstLoadJsRaw": 1060352,
-      "routeOnlyJsGzip": 2462,
-      "routeOnlyJsRaw": 6786
+      "firstLoadJsGzip": 214016,
+      "firstLoadJsRaw": 719872,
+      "routeOnlyJsGzip": 2560,
+      "routeOnlyJsRaw": 6912
     },
     "/maintainer/audit-log": {
-      "firstLoadJsGzip": 316928,
-      "firstLoadJsRaw": 1063424,
-      "routeOnlyJsGzip": 3571,
-      "routeOnlyJsRaw": 9800
+      "firstLoadJsGzip": 215040,
+      "firstLoadJsRaw": 722944,
+      "routeOnlyJsGzip": 3584,
+      "routeOnlyJsRaw": 9984
     },
     "/notification-center": {
-      "firstLoadJsGzip": 322560,
-      "firstLoadJsRaw": 1088512,
-      "routeOnlyJsGzip": 9212,
-      "routeOnlyJsRaw": 34956
+      "firstLoadJsGzip": 220672,
+      "firstLoadJsRaw": 748032,
+      "routeOnlyJsGzip": 9216,
+      "routeOnlyJsRaw": 34816
     },
     "/onboarding": {
-      "firstLoadJsGzip": 314368,
-      "firstLoadJsRaw": 1054976,
-      "routeOnlyJsGzip": 867,
-      "routeOnlyJsRaw": 1451
+      "firstLoadJsGzip": 212480,
+      "firstLoadJsRaw": 714752,
+      "routeOnlyJsGzip": 1024,
+      "routeOnlyJsRaw": 1536
     },
     "/onboarding-wizard": {
-      "firstLoadJsGzip": 316160,
-      "firstLoadJsRaw": 1061120,
-      "routeOnlyJsGzip": 2700,
-      "routeOnlyJsRaw": 7527
+      "firstLoadJsGzip": 214272,
+      "firstLoadJsRaw": 720640,
+      "routeOnlyJsGzip": 2816,
+      "routeOnlyJsRaw": 7680
     },
     "/query-builder": {
-      "firstLoadJsGzip": 315648,
-      "firstLoadJsRaw": 1060096,
-      "routeOnlyJsGzip": 2171,
-      "routeOnlyJsRaw": 6560
+      "firstLoadJsGzip": 213760,
+      "firstLoadJsRaw": 719616,
+      "routeOnlyJsGzip": 2304,
+      "routeOnlyJsRaw": 6656
     },
     "/regression-suite": {
-      "firstLoadJsGzip": 317952,
-      "firstLoadJsRaw": 1065728,
-      "routeOnlyJsGzip": 4864,
+      "firstLoadJsGzip": 216320,
+      "firstLoadJsRaw": 725248,
+      "routeOnlyJsGzip": 4608,
       "routeOnlyJsRaw": 12288
     },
     "/reports/[id]/edit": {
-      "firstLoadJsGzip": 125005,
-      "firstLoadJsRaw": 413712,
-      "routeOnlyJsGzip": 63389,
-      "routeOnlyJsRaw": 203068
+      "firstLoadJsGzip": 274944,
+      "firstLoadJsRaw": 916480,
+      "routeOnlyJsGzip": 63488,
+      "routeOnlyJsRaw": 203264
     },
     "/reproduction-snippet": {
-      "firstLoadJsGzip": 319232,
-      "firstLoadJsRaw": 1070080,
-      "routeOnlyJsGzip": 5846,
-      "routeOnlyJsRaw": 16640
+      "firstLoadJsGzip": 217600,
+      "firstLoadJsRaw": 730112,
+      "routeOnlyJsGzip": 5888,
+      "routeOnlyJsRaw": 16896
     },
     "/runs": {
-      "firstLoadJsGzip": 334080,
-      "firstLoadJsRaw": 1121536,
-      "routeOnlyJsGzip": 20992,
-      "routeOnlyJsRaw": 68096,
+      "firstLoadJsGzip": 232192,
+      "firstLoadJsRaw": 780800,
+      "routeOnlyJsGzip": 20736,
+      "routeOnlyJsRaw": 67584,
       "rscPayloadBytes": 27136,
       "htmlBytes": 54016,
       "ttfbMs": 40,
@@ -359,10 +359,10 @@
       "inpMs": 340
     },
     "/runs/[id]": {
-      "firstLoadJsGzip": 350464,
-      "firstLoadJsRaw": 1172736,
-      "routeOnlyJsGzip": 37120,
-      "routeOnlyJsRaw": 119296,
+      "firstLoadJsGzip": 248320,
+      "firstLoadJsRaw": 831744,
+      "routeOnlyJsGzip": 36864,
+      "routeOnlyJsRaw": 118784,
       "rscPayloadBytes": 47872,
       "htmlBytes": 130560,
       "ttfbMs": 125,
@@ -371,106 +371,106 @@
       "inpMs": 315
     },
     "/runs/[id]/replay-history": {
-      "firstLoadJsGzip": 317440,
-      "firstLoadJsRaw": 1063936,
-      "routeOnlyJsGzip": 4068,
+      "firstLoadJsGzip": 215552,
+      "firstLoadJsRaw": 723456,
+      "routeOnlyJsGzip": 4096,
       "routeOnlyJsRaw": 10496
     },
     "/runs/[id]/sequence": {
-      "firstLoadJsGzip": 315904,
-      "firstLoadJsRaw": 1060608,
-      "routeOnlyJsGzip": 2407,
-      "routeOnlyJsRaw": 6958
+      "firstLoadJsGzip": 214016,
+      "firstLoadJsRaw": 720128,
+      "routeOnlyJsGzip": 2560,
+      "routeOnlyJsRaw": 7168
     },
     "/runs/query": {
-      "firstLoadJsGzip": 314880,
-      "firstLoadJsRaw": 1056768,
-      "routeOnlyJsGzip": 1562,
-      "routeOnlyJsRaw": 3337
+      "firstLoadJsGzip": 213248,
+      "firstLoadJsRaw": 716544,
+      "routeOnlyJsGzip": 1792,
+      "routeOnlyJsRaw": 3584
     },
     "/schedules": {
-      "firstLoadJsGzip": 322560,
-      "firstLoadJsRaw": 1079040,
-      "routeOnlyJsGzip": 9216,
-      "routeOnlyJsRaw": 25600
+      "firstLoadJsGzip": 218624,
+      "firstLoadJsRaw": 734208,
+      "routeOnlyJsGzip": 7168,
+      "routeOnlyJsRaw": 20992
     },
     "/search": {
-      "firstLoadJsGzip": 315136,
-      "firstLoadJsRaw": 1058560,
-      "routeOnlyJsGzip": 1639,
-      "routeOnlyJsRaw": 5040
+      "firstLoadJsGzip": 213248,
+      "firstLoadJsRaw": 718080,
+      "routeOnlyJsGzip": 1792,
+      "routeOnlyJsRaw": 5120
     },
     "/settings": {
-      "firstLoadJsGzip": 316928,
-      "firstLoadJsRaw": 1062656,
-      "routeOnlyJsGzip": 3435,
-      "routeOnlyJsRaw": 9042
+      "firstLoadJsGzip": 215040,
+      "firstLoadJsRaw": 722176,
+      "routeOnlyJsGzip": 3584,
+      "routeOnlyJsRaw": 9216
     },
     "/settings/accessibility": {
-      "firstLoadJsGzip": 316160,
-      "firstLoadJsRaw": 1062400,
-      "routeOnlyJsGzip": 2808,
-      "routeOnlyJsRaw": 8772
+      "firstLoadJsGzip": 224768,
+      "firstLoadJsRaw": 758016,
+      "routeOnlyJsGzip": 13312,
+      "routeOnlyJsRaw": 44800
     },
     "/settings/alerting": {
-      "firstLoadJsGzip": 315904,
-      "firstLoadJsRaw": 1060864,
-      "routeOnlyJsGzip": 2502,
-      "routeOnlyJsRaw": 7398
+      "firstLoadJsGzip": 214016,
+      "firstLoadJsRaw": 720640,
+      "routeOnlyJsGzip": 2560,
+      "routeOnlyJsRaw": 7424
     },
     "/settings/alerting/presets": {
-      "firstLoadJsGzip": 315904,
-      "firstLoadJsRaw": 1061120,
-      "routeOnlyJsGzip": 2517,
-      "routeOnlyJsRaw": 7443
+      "firstLoadJsGzip": 214016,
+      "firstLoadJsRaw": 720640,
+      "routeOnlyJsGzip": 2560,
+      "routeOnlyJsRaw": 7424
     },
     "/settings/api": {
-      "firstLoadJsGzip": 313856,
-      "firstLoadJsRaw": 1054464,
-      "routeOnlyJsGzip": 557,
-      "routeOnlyJsRaw": 967
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714240,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1024
     },
     "/settings/config-bundle": {
-      "firstLoadJsGzip": 320512,
-      "firstLoadJsRaw": 1074176,
-      "routeOnlyJsGzip": 7113,
-      "routeOnlyJsRaw": 20609
+      "firstLoadJsGzip": 218624,
+      "firstLoadJsRaw": 733184,
+      "routeOnlyJsGzip": 7168,
+      "routeOnlyJsRaw": 20224
     },
     "/settings/network": {
-      "firstLoadJsGzip": 315136,
-      "firstLoadJsRaw": 1058560,
-      "routeOnlyJsGzip": 1671,
-      "routeOnlyJsRaw": 5122
+      "firstLoadJsGzip": 213248,
+      "firstLoadJsRaw": 718336,
+      "routeOnlyJsGzip": 1792,
+      "routeOnlyJsRaw": 5120
     },
     "/settings/notifications": {
-      "firstLoadJsGzip": 316672,
-      "firstLoadJsRaw": 1063680,
-      "routeOnlyJsGzip": 3394,
-      "routeOnlyJsRaw": 10189
+      "firstLoadJsGzip": 215040,
+      "firstLoadJsRaw": 723456,
+      "routeOnlyJsGzip": 3584,
+      "routeOnlyJsRaw": 10496
     },
     "/settings/reporting": {
-      "firstLoadJsGzip": 315136,
-      "firstLoadJsRaw": 1058816,
-      "routeOnlyJsGzip": 1683,
-      "routeOnlyJsRaw": 5155
+      "firstLoadJsGzip": 213248,
+      "firstLoadJsRaw": 718336,
+      "routeOnlyJsGzip": 1792,
+      "routeOnlyJsRaw": 5120
     },
     "/settings/roles": {
-      "firstLoadJsGzip": 317184,
-      "firstLoadJsRaw": 1066240,
-      "routeOnlyJsGzip": 3785,
-      "routeOnlyJsRaw": 12681
+      "firstLoadJsGzip": 215296,
+      "firstLoadJsRaw": 725760,
+      "routeOnlyJsGzip": 3840,
+      "routeOnlyJsRaw": 12800
     },
     "/start": {
-      "firstLoadJsGzip": 319232,
-      "firstLoadJsRaw": 1070592,
-      "routeOnlyJsGzip": 5770,
-      "routeOnlyJsRaw": 17048
+      "firstLoadJsGzip": 217344,
+      "firstLoadJsRaw": 730112,
+      "routeOnlyJsGzip": 5888,
+      "routeOnlyJsRaw": 16896
     },
     "/trends": {
-      "firstLoadJsGzip": 331776,
-      "firstLoadJsRaw": 1112576,
-      "routeOnlyJsGzip": 18432,
-      "routeOnlyJsRaw": 59136,
+      "firstLoadJsGzip": 230144,
+      "firstLoadJsRaw": 772352,
+      "routeOnlyJsGzip": 7424,
+      "routeOnlyJsRaw": 20480,
       "rscPayloadBytes": 28672,
       "htmlBytes": 54784,
       "ttfbMs": 90,
@@ -479,10 +479,10 @@
       "inpMs": 355
     },
     "/triage": {
-      "firstLoadJsGzip": 323584,
-      "firstLoadJsRaw": 1083392,
-      "routeOnlyJsGzip": 10337,
-      "routeOnlyJsRaw": 29942,
+      "firstLoadJsGzip": 221696,
+      "firstLoadJsRaw": 741888,
+      "routeOnlyJsGzip": 10240,
+      "routeOnlyJsRaw": 28928,
       "rscPayloadBytes": 25088,
       "htmlBytes": 51200,
       "ttfbMs": 45,
@@ -491,40 +491,364 @@
       "inpMs": 425
     },
     "/triage/board": {
-      "firstLoadJsGzip": 315392,
-      "firstLoadJsRaw": 1057536,
-      "routeOnlyJsGzip": 1911,
-      "routeOnlyJsRaw": 4050
+      "firstLoadJsGzip": 213504,
+      "firstLoadJsRaw": 717056,
+      "routeOnlyJsGzip": 2048,
+      "routeOnlyJsRaw": 4096
     },
     "/wasm-ingestion": {
-      "firstLoadJsGzip": 317696,
-      "firstLoadJsRaw": 1068544,
-      "routeOnlyJsGzip": 4387,
-      "routeOnlyJsRaw": 14973
+      "firstLoadJsGzip": 216064,
+      "firstLoadJsRaw": 728064,
+      "routeOnlyJsGzip": 4608,
+      "routeOnlyJsRaw": 15104
     },
     "/campaigns/[id]": {
-      "firstLoadJsGzip": 320768,
-      "firstLoadJsRaw": 1074944,
-      "routeOnlyJsGzip": 7424,
-      "routeOnlyJsRaw": 21504
+      "firstLoadJsGzip": 219392,
+      "firstLoadJsRaw": 735232,
+      "routeOnlyJsGzip": 7680,
+      "routeOnlyJsRaw": 22272
     },
     "/compare": {
-      "firstLoadJsGzip": 313344,
-      "firstLoadJsRaw": 1053440,
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
       "routeOnlyJsGzip": 0,
       "routeOnlyJsRaw": 0
     },
     "/replay/[id]": {
-      "firstLoadJsGzip": 314112,
-      "firstLoadJsRaw": 1054976,
+      "firstLoadJsGzip": 212480,
+      "firstLoadJsRaw": 714496,
       "routeOnlyJsGzip": 1024,
       "routeOnlyJsRaw": 1536
     },
     "/triage/queue": {
-      "firstLoadJsGzip": 318208,
-      "firstLoadJsRaw": 1067008,
+      "firstLoadJsGzip": 216576,
+      "firstLoadJsRaw": 726528,
       "routeOnlyJsGzip": 4864,
       "routeOnlyJsRaw": 13568
+    },
+    "/analysis/regression-matrix": {
+      "firstLoadJsGzip": 215040,
+      "firstLoadJsRaw": 721920,
+      "routeOnlyJsGzip": 3584,
+      "routeOnlyJsRaw": 8704
+    },
+    "/analytics/explore": {
+      "firstLoadJsGzip": 242944,
+      "firstLoadJsRaw": 810752,
+      "routeOnlyJsGzip": 31488,
+      "routeOnlyJsRaw": 97536
+    },
+    "/analytics/topology": {
+      "firstLoadJsGzip": 221184,
+      "firstLoadJsRaw": 739328,
+      "routeOnlyJsGzip": 9472,
+      "routeOnlyJsRaw": 26112
+    },
+    "/artifacts/[id]/preview": {
+      "firstLoadJsGzip": 215040,
+      "firstLoadJsRaw": 720128,
+      "routeOnlyJsGzip": 3328,
+      "routeOnlyJsRaw": 7168
+    },
+    "/automation/[ruleId]": {
+      "firstLoadJsGzip": 216064,
+      "firstLoadJsRaw": 730368,
+      "routeOnlyJsGzip": 4608,
+      "routeOnlyJsRaw": 17152
+    },
+    "/automation/executions": {
+      "firstLoadJsGzip": 212992,
+      "firstLoadJsRaw": 716288,
+      "routeOnlyJsGzip": 1280,
+      "routeOnlyJsRaw": 3072
+    },
+    "/automation": {
+      "firstLoadJsGzip": 213248,
+      "firstLoadJsRaw": 717312,
+      "routeOnlyJsGzip": 1536,
+      "routeOnlyJsRaw": 4096
+    },
+    "/campaign-designer": {
+      "firstLoadJsGzip": 226304,
+      "firstLoadJsRaw": 761088,
+      "routeOnlyJsGzip": 3584,
+      "routeOnlyJsRaw": 9216
+    },
+    "/contracts/[id]/storage": {
+      "firstLoadJsGzip": 215808,
+      "firstLoadJsRaw": 724224,
+      "routeOnlyJsGzip": 4352,
+      "routeOnlyJsRaw": 11264
+    },
+    "/contracts/compose": {
+      "firstLoadJsGzip": 218880,
+      "firstLoadJsRaw": 734720,
+      "routeOnlyJsGzip": 7424,
+      "routeOnlyJsRaw": 21760
+    },
+    "/corpus": {
+      "firstLoadJsGzip": 236288,
+      "firstLoadJsRaw": 792064,
+      "routeOnlyJsGzip": 3584,
+      "routeOnlyJsRaw": 9216
+    },
+    "/coverage": {
+      "firstLoadJsGzip": 235776,
+      "firstLoadJsRaw": 790016,
+      "routeOnlyJsGzip": 2816,
+      "routeOnlyJsRaw": 7168
+    },
+    "/data-quality": {
+      "firstLoadJsGzip": 225792,
+      "firstLoadJsRaw": 760320,
+      "routeOnlyJsGzip": 3072,
+      "routeOnlyJsRaw": 8448
+    },
+    "/dev/mock-scenarios": {
+      "firstLoadJsGzip": 218368,
+      "firstLoadJsRaw": 734208,
+      "routeOnlyJsGzip": 6912,
+      "routeOnlyJsRaw": 20992
+    },
+    "/dev-tools/onboarding": {
+      "firstLoadJsGzip": 226816,
+      "firstLoadJsRaw": 765184,
+      "routeOnlyJsGzip": 4096,
+      "routeOnlyJsRaw": 13312
+    },
+    "/dev-tools/pattern-catalog": {
+      "firstLoadJsGzip": 228864,
+      "firstLoadJsRaw": 769792,
+      "routeOnlyJsGzip": 6144,
+      "routeOnlyJsRaw": 17920
+    },
+    "/developer/api/collections": {
+      "firstLoadJsGzip": 211968,
+      "firstLoadJsRaw": 713728,
+      "routeOnlyJsGzip": 512,
+      "routeOnlyJsRaw": 768
+    },
+    "/developer/api": {
+      "firstLoadJsGzip": 212992,
+      "firstLoadJsRaw": 716032,
+      "routeOnlyJsGzip": 1536,
+      "routeOnlyJsRaw": 3072
+    },
+    "/diagrams/[id]": {
+      "firstLoadJsGzip": 215296,
+      "firstLoadJsRaw": 722688,
+      "routeOnlyJsGzip": 3584,
+      "routeOnlyJsRaw": 9728
+    },
+    "/experiments": {
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/help/[slug]": {
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/help/changelog": {
+      "firstLoadJsGzip": 211968,
+      "firstLoadJsRaw": 713728,
+      "routeOnlyJsGzip": 512,
+      "routeOnlyJsRaw": 768
+    },
+    "/help": {
+      "firstLoadJsGzip": 212736,
+      "firstLoadJsRaw": 715008,
+      "routeOnlyJsGzip": 1024,
+      "routeOnlyJsRaw": 2048
+    },
+    "/incidents/[id]": {
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714496,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1536
+    },
+    "/incidents/[id]/postmortem": {
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714240,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1024
+    },
+    "/incidents": {
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714496,
+      "routeOnlyJsGzip": 768,
+      "routeOnlyJsRaw": 1280
+    },
+    "/investigations": {
+      "firstLoadJsGzip": 218880,
+      "firstLoadJsRaw": 732416,
+      "routeOnlyJsGzip": 7424,
+      "routeOnlyJsRaw": 19200
+    },
+    "/investigations/whiteboard/[id]": {
+      "firstLoadJsGzip": 215296,
+      "firstLoadJsRaw": 721920,
+      "routeOnlyJsGzip": 3840,
+      "routeOnlyJsRaw": 8704
+    },
+    "/labs/[labId]": {
+      "firstLoadJsGzip": 221184,
+      "firstLoadJsRaw": 746496,
+      "routeOnlyJsGzip": 9728,
+      "routeOnlyJsRaw": 33536
+    },
+    "/labs": {
+      "firstLoadJsGzip": 218880,
+      "firstLoadJsRaw": 736768,
+      "routeOnlyJsGzip": 7168,
+      "routeOnlyJsRaw": 23808
+    },
+    "/ops/health": {
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/ops/incidents": {
+      "firstLoadJsGzip": 211968,
+      "firstLoadJsRaw": 713728,
+      "routeOnlyJsGzip": 512,
+      "routeOnlyJsRaw": 768
+    },
+    "/ops": {
+      "firstLoadJsGzip": 212480,
+      "firstLoadJsRaw": 715008,
+      "routeOnlyJsGzip": 1024,
+      "routeOnlyJsRaw": 2048
+    },
+    "/quality/accessibility": {
+      "firstLoadJsGzip": 227840,
+      "firstLoadJsRaw": 765952,
+      "routeOnlyJsGzip": 16384,
+      "routeOnlyJsRaw": 52992
+    },
+    "/quality/ci": {
+      "firstLoadJsGzip": 228352,
+      "firstLoadJsRaw": 770048,
+      "routeOnlyJsGzip": 16640,
+      "routeOnlyJsRaw": 57088
+    },
+    "/quality/visual-snapshots": {
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/releases/[id]": {
+      "firstLoadJsGzip": 215552,
+      "firstLoadJsRaw": 725248,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/releases": {
+      "firstLoadJsGzip": 215552,
+      "firstLoadJsRaw": 725248,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/reproducers": {
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/resilience/chaos": {
+      "firstLoadJsGzip": 226816,
+      "firstLoadJsRaw": 762368,
+      "routeOnlyJsGzip": 15360,
+      "routeOnlyJsRaw": 49152
+    },
+    "/runbooks/[id]": {
+      "firstLoadJsGzip": 218112,
+      "firstLoadJsRaw": 731648,
+      "routeOnlyJsGzip": 6400,
+      "routeOnlyJsRaw": 18432
+    },
+    "/runbooks": {
+      "firstLoadJsGzip": 217088,
+      "firstLoadJsRaw": 729088,
+      "routeOnlyJsGzip": 5376,
+      "routeOnlyJsRaw": 15872
+    },
+    "/runs/[id]/payloads": {
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714240,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/runs/[id]/profile": {
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/runs/[id]/state": {
+      "firstLoadJsGzip": 219136,
+      "firstLoadJsRaw": 737536,
+      "routeOnlyJsGzip": 7680,
+      "routeOnlyJsRaw": 24576
+    },
+    "/settings/api-keys": {
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/settings/notifications/rules": {
+      "firstLoadJsGzip": 250112,
+      "firstLoadJsRaw": 844800,
+      "routeOnlyJsGzip": 38400,
+      "routeOnlyJsRaw": 131840
+    },
+    "/settings/shortcuts": {
+      "firstLoadJsGzip": 222464,
+      "firstLoadJsRaw": 749568,
+      "routeOnlyJsGzip": 11008,
+      "routeOnlyJsRaw": 36352
+    },
+    "/share/[token]": {
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/share/embed/[token]": {
+      "firstLoadJsGzip": 211712,
+      "firstLoadJsRaw": 713216,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
+    },
+    "/strategies": {
+      "firstLoadJsGzip": 215808,
+      "firstLoadJsRaw": 725248,
+      "routeOnlyJsGzip": 4352,
+      "routeOnlyJsRaw": 12288
+    },
+    "/support/session-replay/[id]": {
+      "firstLoadJsGzip": 226816,
+      "firstLoadJsRaw": 754944,
+      "routeOnlyJsGzip": 15360,
+      "routeOnlyJsRaw": 41984
+    },
+    "/support/session-replay": {
+      "firstLoadJsGzip": 231168,
+      "firstLoadJsRaw": 766208,
+      "routeOnlyJsGzip": 19456,
+      "routeOnlyJsRaw": 52992
+    },
+    "/xdr-inspector": {
+      "firstLoadJsGzip": 212224,
+      "firstLoadJsRaw": 714240,
+      "routeOnlyJsGzip": 0,
+      "routeOnlyJsRaw": 0
     }
   }
 }
