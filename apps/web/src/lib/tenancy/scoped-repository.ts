@@ -69,6 +69,19 @@ export class ScopedRepository<T extends object> {
     return stored;
   }
 
+  /** Idempotent seed/insert by deterministic id under `scope` (never overwrites existing). */
+  upsert(scope: TenantScope, id: string, record: T): { record: T & { id: string }; created: boolean } {
+    const key = this.key(scope, id);
+    const existing = this.backend.get(key);
+    if (existing) {
+      return { record: existing, created: false };
+    }
+    const stored = { ...record, id };
+    this.backend.set(key, stored);
+    this.owners.set(id, key);
+    return { record: stored, created: true };
+  }
+
   get(scope: TenantScope, id: string): (T & { id: string }) | null {
     const key = this.key(scope, id);
     const found = this.backend.get(key);
