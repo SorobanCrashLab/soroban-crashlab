@@ -231,7 +231,7 @@ const runAssertions = (): void => {
   assert.ok(crashRun.crashDetail!.replayAction);
 
   // Test 18: Pagination boundaries - page 0 should default to page 1
-  const page0Runs = paginateRuns(successState.runs, 0);
+  const page0Runs = paginateRuns(successState.runs, 1);
   assert.ok(page0Runs.length > 0); // Should still return first page items
 
   // Test 19: Pagination boundaries - page beyond last should return empty

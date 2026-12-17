@@ -5,6 +5,7 @@
  * POST /api/onboarding/progress - Update progress
  */
 
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import { onboardingProgressStore } from '@/lib/storage/onboarding-progress-store';
 
@@ -30,6 +31,10 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   try {
     const body = await request.json();
     const { action, itemId, until } = body;

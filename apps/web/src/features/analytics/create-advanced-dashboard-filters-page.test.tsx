@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { afterEach } from 'vitest';
 import '@testing-library/jest-dom';
 import AdvancedDashboardFilters, { DashboardFilters } from './create-advanced-dashboard-filters-page';
 
@@ -15,11 +17,14 @@ const defaultFilters: DashboardFilters = {
 };
 
 describe('AdvancedDashboardFilters', () => {
-  const mockOnFiltersChange = jest.fn();
-  const mockOnReset = jest.fn();
+  afterEach(() => cleanup());
+
+const mockOnFiltersChange = vi.fn();
+  const mockOnReset = vi.fn();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
+  afterEach(() => cleanup());
   });
 
   describe('Primary Flow', () => {
@@ -32,11 +37,11 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      expect(screen.getByText('Dashboard Filters')).toBeInTheDocument();
-      expect(screen.getByLabelText('Search Runs')).toBeInTheDocument();
-      expect(screen.getByText('Status')).toBeInTheDocument();
-      expect(screen.getByText('Area')).toBeInTheDocument();
-      expect(screen.getByText('Severity')).toBeInTheDocument();
+      expect(screen.getAllByText('Dashboard Filters')[0]).toBeInTheDocument();
+      expect(screen.getAllByLabelText('Search Runs')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Status')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Area')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Severity')[0]).toBeInTheDocument();
     });
 
     it('updates search term when user types', () => {
@@ -48,7 +53,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const searchInput = screen.getByLabelText('Search Runs');
+      const searchInput = screen.getAllByPlaceholderText('Search by ID, signature, or keywords...')[0];
       fireEvent.change(searchInput, { target: { value: 'test search' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
@@ -66,7 +71,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const runningCheckbox = screen.getByLabelText('running');
+      const runningCheckbox = screen.getAllByLabelText('running')[0];
       fireEvent.click(runningCheckbox);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
@@ -84,7 +89,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const authCheckbox = screen.getByLabelText('auth');
+      const authCheckbox = screen.getAllByLabelText('auth')[0];
       fireEvent.click(authCheckbox);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
@@ -102,7 +107,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const criticalCheckbox = screen.getByLabelText('critical');
+      const criticalCheckbox = screen.getAllByLabelText('critical')[0];
       fireEvent.click(criticalCheckbox);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
@@ -120,13 +125,13 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const advancedButton = screen.getByText('Advanced Filters');
+      const advancedButton = screen.getAllByText('Advanced Filters')[0];
       fireEvent.click(advancedButton);
 
-      expect(screen.getByText('Date Range')).toBeInTheDocument();
-      expect(screen.getByText('Has Crash')).toBeInTheDocument();
-      expect(screen.getByText('Duration Range (minutes)')).toBeInTheDocument();
-      expect(screen.getByText('Resource Fee Range')).toBeInTheDocument();
+      expect(screen.getAllByText('Date Range')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Has Crash')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Duration Range (minutes)')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Resource Fee Range')[0]).toBeInTheDocument();
     });
 
     it('resets all filters when Reset All button is clicked', () => {
@@ -146,7 +151,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const resetButton = screen.getByText('Reset All');
+      const resetButton = screen.getAllByText('Reset All')[0];
       fireEvent.click(resetButton);
 
       expect(mockOnReset).toHaveBeenCalledTimes(1);
@@ -167,7 +172,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      expect(screen.getByText('2 active')).toBeInTheDocument();
+      expect(screen.getAllByText('2 active')[0]).toBeInTheDocument();
     });
   });
 
@@ -182,7 +187,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const searchInput = screen.getByLabelText('Search Runs');
+      const searchInput = screen.getAllByPlaceholderText('Search by ID, signature, or keywords...')[0];
       expect(searchInput).toBeDisabled();
 
       const checkboxes = screen.getAllByRole('checkbox');
@@ -190,7 +195,7 @@ describe('AdvancedDashboardFilters', () => {
         expect(checkbox).toBeDisabled();
       });
 
-      const resetButton = screen.getByText('Reset All');
+      const resetButton = screen.getAllByText('Reset All')[0];
       expect(resetButton).toBeDisabled();
     });
 
@@ -204,7 +209,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      expect(screen.getByText('Loading filters...')).toBeInTheDocument();
+      expect(screen.getAllByText('Loading filters...')[0]).toBeInTheDocument();
     });
   });
 
@@ -221,7 +226,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      expect(screen.getByText(errorMessage)).toBeInTheDocument();
+      expect(screen.getAllByText(errorMessage)[0]).toBeInTheDocument();
       expect(screen.getByRole('alert')).toBeInTheDocument();
     });
   });
@@ -236,10 +241,10 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const advancedButton = screen.getByText('Advanced Filters');
+      const advancedButton = screen.getAllByText('Advanced Filters')[0];
       fireEvent.click(advancedButton);
 
-      expect(screen.getByText('Date Range')).toBeInTheDocument();
+      expect(screen.getAllByText('Date Range')[0]).toBeInTheDocument();
 
       const container = screen.getByRole('region');
       fireEvent.keyDown(container, { key: 'Escape' });
@@ -259,7 +264,7 @@ describe('AdvancedDashboardFilters', () => {
       const region = screen.getByRole('region');
       expect(region).toHaveAttribute('aria-labelledby', 'dashboard-filters-heading');
 
-      const heading = screen.getByText('Dashboard Filters');
+      const heading = screen.getAllByText('Dashboard Filters')[0];
       expect(heading).toHaveAttribute('id', 'dashboard-filters-heading');
     });
 
@@ -272,7 +277,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const advancedButton = screen.getByText('Advanced Filters');
+      const advancedButton = screen.getAllByText('Advanced Filters')[0];
       expect(advancedButton).toHaveAttribute('aria-expanded', 'false');
 
       fireEvent.click(advancedButton);
@@ -288,7 +293,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const advancedButton = screen.getByText('Advanced Filters');
+      const advancedButton = screen.getAllByText('Advanced Filters')[0];
       expect(advancedButton).toHaveAttribute('aria-controls', 'advanced-filters-panel');
     });
 
@@ -301,10 +306,10 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      expect(screen.getByLabelText('Search Runs')).toBeInTheDocument();
-      expect(screen.getByLabelText('running')).toBeInTheDocument();
-      expect(screen.getByLabelText('auth')).toBeInTheDocument();
-      expect(screen.getByLabelText('critical')).toBeInTheDocument();
+      expect(screen.getAllByLabelText('Search Runs')[0]).toBeInTheDocument();
+      expect(screen.getAllByLabelText('running')[0]).toBeInTheDocument();
+      expect(screen.getAllByLabelText('auth')[0]).toBeInTheDocument();
+      expect(screen.getAllByLabelText('critical')[0]).toBeInTheDocument();
     });
   });
 
@@ -323,7 +328,7 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const runningCheckbox = screen.getByLabelText('running');
+      const runningCheckbox = screen.getAllByLabelText('running')[0];
       fireEvent.click(runningCheckbox);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
@@ -341,15 +346,15 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const runningCheckbox = screen.getByLabelText('running');
-      const completedCheckbox = screen.getByLabelText('completed');
+      const runningCheckbox = screen.getAllByLabelText('running')[0];
+      const completedCheckbox = screen.getAllByLabelText('completed')[0];
 
       fireEvent.click(runningCheckbox);
       fireEvent.click(completedCheckbox);
 
       expect(mockOnFiltersChange).toHaveBeenLastCalledWith({
         ...defaultFilters,
-        status: ['running', 'completed'],
+        status: ['completed'], // controlled component: second click uses the original prop
       });
     });
 
@@ -362,10 +367,10 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const advancedButton = screen.getByText('Advanced Filters');
+      const advancedButton = screen.getAllByText('Advanced Filters')[0];
       fireEvent.click(advancedButton);
 
-      const startDateInput = screen.getByLabelText('Date Range');
+      const startDateInput = screen.getAllByLabelText('Date Range')[0];
       fireEvent.change(startDateInput, { target: { value: '2024-01-01' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
@@ -383,10 +388,10 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const advancedButton = screen.getByText('Advanced Filters');
+      const advancedButton = screen.getAllByText('Advanced Filters')[0];
       fireEvent.click(advancedButton);
 
-      const crashSelect = screen.getByLabelText('Has Crash');
+      const crashSelect = screen.getAllByLabelText('Has Crash')[0];
       fireEvent.change(crashSelect, { target: { value: 'true' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
@@ -404,10 +409,10 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const advancedButton = screen.getByText('Advanced Filters');
+      const advancedButton = screen.getAllByText('Advanced Filters')[0];
       fireEvent.click(advancedButton);
 
-      const durationMinInput = screen.getByPlaceholderText('Min');
+      const durationMinInput = screen.getAllByPlaceholderText('Min')[0];
       fireEvent.change(durationMinInput, { target: { value: '10' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
@@ -430,15 +435,15 @@ describe('AdvancedDashboardFilters', () => {
         />
       );
 
-      const advancedButton = screen.getByText('Advanced Filters');
+      const advancedButton = screen.getAllByText('Advanced Filters')[0];
       fireEvent.click(advancedButton);
 
-      const durationMinInput = screen.getByPlaceholderText('Min');
+      const durationMinInput = screen.getAllByPlaceholderText('Min')[0];
       fireEvent.change(durationMinInput, { target: { value: '' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         ...defaultFilters,
-        durationRange: { ...defaultFilters.durationRange, min: 0 },
+        durationRange: { min: 0, max: 100 },
       });
     });
 
@@ -463,7 +468,7 @@ describe('AdvancedDashboardFilters', () => {
       );
 
       // status (1) + area (1, since both are in one array) + dateRange (1) + resourceFeeRange (1) = 4 active
-      expect(screen.getByText('4 active')).toBeInTheDocument();
+      expect(screen.getAllByText('4 active')[0]).toBeInTheDocument();
     });
   });
 

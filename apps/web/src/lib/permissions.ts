@@ -169,6 +169,20 @@ const CAPABILITY_REGISTRY: Record<CapabilityCode, CapabilityDefinition> = {
       'POST /api/settings/notifications',
       'POST /api/sentry/config',
       'POST /api/sentry/test-connection',
+      // Maintainer-gated operational mutations added with the expanded API
+      // surface. They share the settings capability until a finer-grained
+      // capability is introduced.
+      'POST /api/artifacts/metadata',
+      'POST /api/artifacts/retention',
+      'POST /api/artifacts/holds',
+      'POST /api/automation/rules',
+      'PATCH /api/automation/rules/[ruleId]',
+      'DELETE /api/automation/rules/[ruleId]',
+      'POST /api/automation/simulate',
+      'POST /api/query-builder/run',
+      'POST /api/chaos/experiments',
+      'POST /api/chaos/experiments/[id]/control',
+      'POST /api/session-replay',
     ],
   },
   'roles:manage': {

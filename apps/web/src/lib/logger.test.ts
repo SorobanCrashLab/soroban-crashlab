@@ -73,9 +73,9 @@ async function runTests() {
   {
     const cap = makeCapture();
     const log = new StructuredLogger(cap.write);
-    await log.info('auth', { token: 'secret-123', nested: { password: 'pass', other: 'ok' } });
+    await log.info('auth', { authToken: 'secret-123', nested: { password: 'pass', other: 'ok' } });
     const entry = JSON.parse(cap.lines[0]);
-    assert.strictEqual(entry.token, '[REDACTED]');
+    assert.strictEqual(entry.authToken, '[REDACTED]');
     assert.strictEqual(entry.nested.password, '[REDACTED]');
     assert.strictEqual(entry.nested.other, 'ok');
   }

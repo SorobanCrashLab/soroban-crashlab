@@ -9,6 +9,7 @@
  * - POST /api/admin/quotas/grace - Grant grace period
  */
 
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import { getQuotaManager } from '@/lib/security/api-gateway/QuotaManager';
 import { QuotaTierSchema as _QuotaTierSchema } from '@/lib/security/api-gateway/policies';
@@ -63,6 +64,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const quotaManager = getQuotaManager();
   const { searchParams } = new URL(request.url);
   const action = searchParams.get('action');

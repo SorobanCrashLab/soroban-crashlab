@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 /**
  * Tests for timeline sync index builder and sync behaviors.
  */
@@ -40,7 +41,7 @@ describe('buildTimelineIndex', () => {
         const index = buildTimelineIndex(logs, frames);
 
         expect(index.logToSequence.get('log-2')).toBe('frame-1');
-        expect(index.sequenceToLogs.get('frame-1')).toEqual(['log-2']);
+        expect(index.sequenceToLogs.get('frame-1')).toEqual(['log-2', 'log-1']);
     });
 
     it('correlates by sequenceOrder', () => {

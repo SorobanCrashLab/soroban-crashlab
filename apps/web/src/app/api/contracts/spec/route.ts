@@ -1,3 +1,4 @@
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import { ContractSpec, SAMPLE_CONTRACT, isContractSpec } from '@/lib/invocations/schema';
 
@@ -6,6 +7,10 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   try {
     const body: unknown = await request.json();
     const spec = body && typeof body === 'object' && 'spec' in body ? (body as { spec: unknown }).spec : body;

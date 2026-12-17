@@ -1,3 +1,4 @@
+import { assignRole } from '@/lib/storage/role-store';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GET, POST } from './route';
 import { PUT, DELETE } from './[id]/route';
@@ -7,7 +8,7 @@ import { resetSchedulerState } from './_store';
 function jsonRequest(url: string, method: string, body?: unknown): Request {
   return new Request(url, {
     method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json', Origin: 'http://localhost' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
@@ -31,7 +32,7 @@ describe('GET /api/schedules', () => {
 describe('POST /api/schedules', () => {
   it('creates a schedule', async () => {
     const res = await POST(
-      jsonRequest('http://t/api/schedules', 'POST', { name: 'Q sweep', cron: '*/15 * * * *' }) as never,
+      jsonRequest('http://localhost/api/schedules', 'POST', { name: 'Q sweep', cron: '*/15 * * * *' }) as never,
     );
     expect(res.status).toBe(201);
     const data = await readData<{ schedule: { id: string; name: string; enabled: boolean } }>(res);
@@ -41,7 +42,7 @@ describe('POST /api/schedules', () => {
 
   it('rejects an invalid cron expression with a precise message', async () => {
     const res = await POST(
-      jsonRequest('http://t/api/schedules', 'POST', { name: 'Bad', cron: '99 * * * *' }) as never,
+      jsonRequest('http://localhost/api/schedules', 'POST', { name: 'Bad', cron: '99 * * * *' }) as never,
     );
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: string }).error).toMatch(/out of range/);
@@ -49,7 +50,7 @@ describe('POST /api/schedules', () => {
 
   it('rejects a duplicate name', async () => {
     const res = await POST(
-      jsonRequest('http://t/api/schedules', 'POST', {
+      jsonRequest('http://localhost/api/schedules', 'POST', {
         name: 'Hourly smoke campaign',
         cron: '0 * * * *',
       }) as never,
@@ -62,7 +63,7 @@ describe('POST /api/schedules', () => {
 describe('PUT /api/schedules/[id]', () => {
   it('pauses a schedule', async () => {
     const res = await PUT(
-      jsonRequest('http://t/api/schedules/sched-hourly-smoke', 'PUT', { enabled: false }) as never,
+      jsonRequest('http://localhost/api/schedules/sched-hourly-smoke', 'PUT', { enabled: false }) as never,
       { params: Promise.resolve({ id: 'sched-hourly-smoke' }) },
     );
     expect(res.status).toBe(200);
@@ -71,7 +72,7 @@ describe('PUT /api/schedules/[id]', () => {
   });
 
   it('404s for an unknown id', async () => {
-    const res = await PUT(jsonRequest('http://t/api/schedules/nope', 'PUT', { enabled: false }) as never, {
+    const res = await PUT(jsonRequest('http://localhost/api/schedules/nope', 'PUT', { enabled: false }) as never, {
       params: Promise.resolve({ id: 'nope' }),
     });
     expect(res.status).toBe(404);
@@ -79,7 +80,7 @@ describe('PUT /api/schedules/[id]', () => {
 
   it('rejects an invalid patched expression', async () => {
     const res = await PUT(
-      jsonRequest('http://t/api/schedules/sched-hourly-smoke', 'PUT', { cron: 'not-cron' }) as never,
+      jsonRequest('http://localhost/api/schedules/sched-hourly-smoke', 'PUT', { cron: 'not-cron' }) as never,
       { params: Promise.resolve({ id: 'sched-hourly-smoke' }) },
     );
     expect(res.status).toBe(400);
@@ -88,7 +89,7 @@ describe('PUT /api/schedules/[id]', () => {
 
 describe('DELETE /api/schedules/[id]', () => {
   it('removes a schedule', async () => {
-    const res = await DELETE(new Request('http://t/api/schedules/sched-weekly-deep', { method: 'DELETE' }) as never, {
+    const res = await DELETE(new Request('http://localhost/api/schedules/sched-weekly-deep', { method: 'DELETE' }) as never, {
       params: Promise.resolve({ id: 'sched-weekly-deep' }),
     });
     expect(res.status).toBe(200);
@@ -104,7 +105,7 @@ describe('POST /api/schedules/tick', () => {
     // catch-up run; the weekly schedule is paused.
     const body = { now: '2026-03-01T05:30:00.000Z' };
 
-    const first = await TICK(jsonRequest('http://t/api/schedules/tick', 'POST', body) as never);
+    const first = await TICK(jsonRequest('http://localhost/api/schedules/tick', 'POST', body) as never);
     const firstData = await readData<{
       created: { tags: string[]; scheduleName: string; caughtUp: boolean; tickCount: number }[];
       history: unknown[];
@@ -116,7 +117,7 @@ describe('POST /api/schedules/tick', () => {
     expect(hourly?.caughtUp).toBe(true);
     expect(hourly?.tickCount).toBe(5);
 
-    const second = await TICK(jsonRequest('http://t/api/schedules/tick', 'POST', body) as never);
+    const second = await TICK(jsonRequest('http://localhost/api/schedules/tick', 'POST', body) as never);
     const secondData = await readData<{ created: unknown[]; history: unknown[] }>(second);
     expect(secondData.created).toEqual([]);
     expect(secondData.history.length).toBe(firstData.history.length);

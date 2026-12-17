@@ -2,6 +2,7 @@
  * Tests for Datadog metrics API route
  */
 
+import { assignRole } from '@/lib/storage/role-store';
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import { GET } from './route';
 
@@ -22,7 +23,8 @@ function clearEnvKeys(): void {
 describe('GET /api/integrations/datadog/metrics', () => {
   const originalEnv = process.env;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+  await assignRole({ identityType: 'anonymous' as never, identityValue: 'anonymous', role: 'maintainer' });
     clearEnvKeys();
   });
 
@@ -36,7 +38,7 @@ describe('GET /api/integrations/datadog/metrics', () => {
     process.env.DATADOG_AGENT_PORT = '8125';
     (process.env as Record<string, string>).NODE_ENV = 'production';
 
-    const response = await GET();
+    const response = await GET(new Request('http://localhost/api/integrations/datadog/metrics'));
     const data = await response.json();
 
     expect(response.status).toBe(200);
@@ -54,7 +56,7 @@ describe('GET /api/integrations/datadog/metrics', () => {
     process.env.DATADOG_ENABLED = 'false';
     (process.env as Record<string, string>).NODE_ENV = 'development';
 
-    const response = await GET();
+    const response = await GET(new Request('http://localhost/api/integrations/datadog/metrics'));
     const data = await response.json();
 
     expect(response.status).toBe(200);
@@ -64,7 +66,7 @@ describe('GET /api/integrations/datadog/metrics', () => {
   });
 
   it('uses default values when environment variables are not set', async () => {
-    const response = await GET();
+    const response = await GET(new Request('http://localhost/api/integrations/datadog/metrics'));
     const data = await response.json();
 
     expect(response.status).toBe(200);
@@ -75,7 +77,7 @@ describe('GET /api/integrations/datadog/metrics', () => {
   });
 
   it('returns valid JSON structure', async () => {
-    const response = await GET();
+    const response = await GET(new Request('http://localhost/api/integrations/datadog/metrics'));
     const data = await response.json();
 
     expect(data.data).toHaveProperty('enabled');

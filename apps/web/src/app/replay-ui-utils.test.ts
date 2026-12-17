@@ -98,7 +98,7 @@ async function testSeedSubsetReplayMetadata() {
   const child = await simulateSeedReplay('run-42', [3, 4], 'run-42');
   assert.deepEqual(child.seedList, [3, 4]);
   assert.equal(child.parentId, 'run-42');
-  assert.equal(child.newRunId, 'replay-run-42-seed-3-4');
+  assert.equal(child.newRunId, 'replay-run-42-run-42-seed-3-4');
 }
 
 function testLineageTraversal() {

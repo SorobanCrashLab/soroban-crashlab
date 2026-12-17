@@ -162,9 +162,11 @@ describe('streaming request body limits', () => {
       } as RequestInit & { duplex: 'half' });
       const guarded = limitRequestBody(request, { maxBodySize: 64 });
       const read = guarded.request.text();
+      // Attach the rejection handler before advancing timers so the idle
+      // timeout cannot surface as an unhandled rejection.
+      const rejection = expect(read).rejects.toThrow(/idle too long/);
       await vi.advanceTimersByTimeAsync(10_001);
-
-      await expect(read).rejects.toThrow(/idle too long/);
+      await rejection;
       expect(guarded.failure()).toBe('idle-timeout');
       expect(requestBodyFailureResponse(guarded.failure())?.status).toBe(408);
     } finally {

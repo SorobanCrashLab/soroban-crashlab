@@ -468,7 +468,7 @@ describe('dedupedFetchJson', () => {
 
       expect(__dedupeEntryCount()).toBe(0);
       expect(vi.getTimerCount()).toBe(0);
-    });
+    }, 20000);
 
     it('keeps retention flat when the same keys recur across windows', async () => {
       const { dedupedFetchJson, __dedupeEntryCount, SETTLED_GRACE_MS } = await loadModule();

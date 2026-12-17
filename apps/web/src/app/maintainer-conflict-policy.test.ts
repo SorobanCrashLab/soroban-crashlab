@@ -109,7 +109,7 @@ const runDocumentationAssertions = () => {
   assert.match(contributing, /conflict of interest/i);
   assert.match(contributing, /private vulnerability/i);
 
-  assert.match(readme, /\.github\/SECURITY\.md/);
+  assert.match(readme, /SECURITY\.md/);
   assert.doesNotMatch(
     `${readme}\n${contributing}\n${playbook}\n${security}`,
     /\bTODO\b|\bTBD\b/,

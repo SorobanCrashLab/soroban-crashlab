@@ -1,3 +1,4 @@
+import { checkRequestSize } from '@/lib/request-size-limits';
 import type { UserRole } from '@/lib/abac/attributes';
 import { NextRequest, NextResponse } from 'next/server';
 import { PolicyEvaluator } from '@/lib/abac/PolicyEngine';
@@ -6,6 +7,10 @@ import { logAuthorizationEvent } from '@/lib/abac/audit/AuditLogger';
 import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const startTime = Date.now();
 
   try {
