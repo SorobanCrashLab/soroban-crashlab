@@ -6,6 +6,8 @@ the other stack. Every path below is real and is checked by
 [`scripts/check-doc-links.mjs`](../../scripts/check-doc-links.mjs) in CI.
 
 Next: [where to start](where-to-start.md) (issue batch map, labels, workflow).
+Storage changes: [shared driver conformance](storage-driver-conformance.md).
+Concurrent writes: [notification store CAS contract](notification-concurrency.md).
 Background: [ARCHITECTURE.md](../ARCHITECTURE.md), the
 [ADR index](../adr/README.md).
 

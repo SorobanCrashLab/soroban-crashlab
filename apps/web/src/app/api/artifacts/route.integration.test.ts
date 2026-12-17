@@ -10,6 +10,7 @@ vi.mock('@/lib/storage/artifact-repository', () => ({
 
 function mockRepository(overrides: Partial<ArtifactRepository> = {}) {
   const repository: ArtifactRepository = {
+    name: 'test-repository',
     list: vi.fn().mockResolvedValue([]),
     get: vi.fn().mockResolvedValue(null),
     put: vi.fn().mockResolvedValue({}),
