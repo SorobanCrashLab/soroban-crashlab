@@ -19,6 +19,18 @@ export type StateDiffChangeType = 'added' | 'removed' | 'modified' | 'unchanged'
 /** Kind of ledger entry the event describes. */
 export type StateDiffEntryType = 'contractData' | 'contractCode' | 'ttl' | 'unknown';
 
+/** Actor/authorization context captured for a state change. */
+export interface StateDiffActor {
+  /** Principal (address/contract id) that performed the change. */
+  principal: string;
+  /** Whether the change was authorized for the observed principal. */
+  authorized: boolean;
+  /** Optional authorization source/reference (invoker, auth entry, rule). */
+  authorizationRef?: string;
+  /** Optional human-readable reason for authorization decision. */
+  reason?: string;
+}
+
 /** Raw storage event as present in an execution trace. */
 export interface TraceStorageEvent {
   /** Stellar event type, e.g. `contract_data_created`. */
@@ -35,6 +47,14 @@ export interface TraceStorageEvent {
   readonly ttlBase?: number;
   readonly ttlBefore?: number;
   readonly ttlAfter?: number;
+  /** Principal that performed the change, when known. */
+  readonly actor?: string;
+  /** Authorization result for the actor, when known. */
+  readonly authorized?: boolean;
+  /** Authorization source/reference (invoker/auth entry/policy), when known. */
+  readonly authorizationRef?: string;
+  /** Optional explanation for unauthorized/authorized decision. */
+  readonly authorizationReason?: string;
 }
 
 /** One renderable diff row. */
@@ -51,6 +71,10 @@ export interface StateDiffEntry {
   delta: bigint | null;
   /** True when any side could not be decoded. */
   undecodable: boolean;
+  /** Actor/authorization context for this change. */
+  actor: StateDiffActor;
+  /** True when the change is unauthorized. */
+  unauthorized: boolean;
 }
 
 /** Entries grouped by contract. */
@@ -68,6 +92,7 @@ export interface StateDiffSummary {
   modified: number;
   unchanged: number;
   undecodable: number;
+  unauthorized: number;
 }
 
 /** Net balance movement across all integer entries. */
@@ -85,6 +110,8 @@ export interface StateDiffModel {
   netBalance: StateDiffNetBalance;
   /** True when the trace had no storage events at all (pure view call). */
   isEmpty: boolean;
+  /** Full change history in original event order (never dropped). */
+  history: StateDiffEntry[];
 }
 
 const EMPTY_SUMMARY: StateDiffSummary = {
@@ -94,6 +121,7 @@ const EMPTY_SUMMARY: StateDiffSummary = {
   modified: 0,
   unchanged: 0,
   undecodable: 0,
+  unauthorized: 0,
 };
 
 function emptySummary(): StateDiffSummary {
@@ -107,6 +135,7 @@ function addToSummary(summary: StateDiffSummary, entry: StateDiffEntry): void {
   else if (entry.changeType === 'modified') summary.modified += 1;
   else summary.unchanged += 1;
   if (entry.undecodable) summary.undecodable += 1;
+  if (entry.unauthorized) summary.unauthorized += 1;
 }
 
 /** Maps a raw event type string to a normalized entry type. */
@@ -145,6 +174,37 @@ function computeDelta(
   return afterInt - beforeInt;
 }
 
+export function resolveActor(event: TraceStorageEvent): StateDiffActor {
+  const principal = typeof event.actor === 'string' && event.actor.trim() !== ''
+    ? event.actor
+    : 'unknown';
+  const authorizationRef = typeof event.authorizationRef === 'string' && event.authorizationRef.trim() !== ''
+    ? event.authorizationRef
+    : undefined;
+  const reason = typeof event.authorizationReason === 'string' && event.authorizationReason.trim() !== ''
+    ? event.authorizationReason
+    : undefined;
+
+  if (typeof event.authorized === 'boolean') {
+    return {
+      principal,
+      authorized: event.authorized,
+      ...(authorizationRef ? { authorizationRef } : {}),
+      ...(reason ? { reason } : {}),
+    };
+  }
+
+  // Conservative default: unknown actors on mutating changes are flagged.
+  const hasMutation = classifyChange(event.before, event.after) !== 'unchanged';
+  const authorized = !hasMutation || principal !== 'unknown';
+  return {
+    principal,
+    authorized,
+    ...(authorizationRef ? { authorizationRef } : {}),
+    ...(reason ? { reason } : { reason: hasMutation && principal === 'unknown' ? 'missing actor for mutating change' : 'no actor metadata' }),
+  };
+}
+
 /** Builds a single diff entry from a trace storage event. */
 export function buildStateDiffEntry(
   event: TraceStorageEvent,
@@ -158,6 +218,7 @@ export function buildStateDiffEntry(
   const undecodable =
     (before !== null && before.kind === 'undecodable') ||
     (after !== null && after.kind === 'undecodable');
+  const actor = resolveActor(event);
 
   return {
     id: `${contractId}:${index}:${key.raw}`,
@@ -169,6 +230,8 @@ export function buildStateDiffEntry(
     after,
     delta: computeDelta(before, after),
     undecodable,
+    actor,
+    unauthorized: !actor.authorized,
   };
 }
 
@@ -178,11 +241,13 @@ export function buildStateDiffModel(
 ): StateDiffModel {
   const byContract = new Map<string, StateDiffEntry[]>();
   const overall = emptySummary();
+  const history: StateDiffEntry[] = [];
   let totalDelta = BigInt(0);
   let contributing = 0;
 
   events.forEach((event, index) => {
     const entry = buildStateDiffEntry(event, index);
+    history.push(entry);
     const bucket = byContract.get(entry.contractId);
     if (bucket) {
       bucket.push(entry);
@@ -210,5 +275,6 @@ export function buildStateDiffModel(
     summary: overall,
     netBalance: { totalDelta, contributing },
     isEmpty: events.length === 0,
+    history,
   };
 }

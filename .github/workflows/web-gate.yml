@@ -60,6 +60,9 @@ jobs:
       - name: Typecheck test program
         run: pnpm --dir apps/web exec tsc -p tsconfig.test.json --noEmit
 
+      - name: Check utils server/browser boundary
+        run: node apps/web/scripts/check-utils-boundary.mjs
+
       # Flaky suites are quarantined in apps/web/vitest.config.ts (W5-D07).
       # There is deliberately no retry: a red run must be triaged, not retried away.
       - name: Prepare JUnit output directory

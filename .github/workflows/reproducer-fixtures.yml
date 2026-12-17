@@ -1,0 +1,61 @@
+name: Reproducer Fixtures
+
+on:
+  pull_request:
+    paths:
+      - 'apps/web/src/lib/reproducers/**'
+      - 'apps/web/src/app/generate-*reproducer*'
+      - 'apps/web/src/app/reproducer-model.ts'
+      - '.github/workflows/reproducer-fixtures.yml'
+  push:
+    branches: [main, rebuild/product-foundation]
+    paths:
+      - 'apps/web/src/lib/reproducers/**'
+      - 'apps/web/src/app/generate-*reproducer*'
+      - 'apps/web/src/app/reproducer-model.ts'
+      - '.github/workflows/reproducer-fixtures.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: reproducer-fixtures-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compile-fixtures:
+    name: compile generated fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v4.0.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 1.97.1
+        with:
+          toolchain: 1.97.1
+
+      - name: Setup Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Compile and run generated reproducer fixtures
+        env:
+          FIXTURE_VALIDATE_ALL: '1'
+        run: pnpm --dir apps/web exec vitest run src/lib/reproducers/fixtures.test.ts --reporter=verbose

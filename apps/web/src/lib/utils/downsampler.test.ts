@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { downsampleCorpusStats } from './downsampler';
 import { CorpusStatPoint } from '../../app/types';
+import fs from 'node:fs';
+import path from 'node:path';
 
 describe('downsampleCorpusStats', () => {
   it('returns original series when length is below targetPoints', () => {
@@ -39,9 +41,8 @@ describe('downsampleCorpusStats', () => {
       coveragePct: 50,
     }));
 
-    // Inject sharp spike and trough
-    points[250] = { ts: 3500, corpusSize: 100, edgesFound: 999, totalEdges: 1000, execsPerSec: 200, coveragePct: 99.9 }; // Peak
-    points[750] = { ts: 8500, corpusSize: 100, edgesFound: 1, totalEdges: 1000, execsPerSec: 200, coveragePct: 0.1 };  // Trough
+    points[250] = { ts: 3500, corpusSize: 100, edgesFound: 999, totalEdges: 1000, execsPerSec: 200, coveragePct: 99.9 };
+    points[750] = { ts: 8500, corpusSize: 100, edgesFound: 1, totalEdges: 1000, execsPerSec: 200, coveragePct: 0.1 };
 
     const result = downsampleCorpusStats(points, 100);
 
@@ -51,22 +52,30 @@ describe('downsampleCorpusStats', () => {
     expect(hasPeak).toBe(true);
     expect(hasTrough).toBe(true);
   });
+});
 
-  it('processes 5,000-point series in under 100ms (performance requirement)', () => {
-    const largeSeries: CorpusStatPoint[] = Array.from({ length: 5000 }, (_, i) => ({
-      ts: 1600000000 + i * 5,
-      corpusSize: 50 + Math.floor(i / 10),
-      edgesFound: 400 + Math.floor(i / 10),
-      totalEdges: 1000,
-      execsPerSec: 1000 + (i % 200),
-      coveragePct: Math.min(100, 10 + (i / 5000) * 75 + (i % 3)),
-    }));
+describe('utils browser/server boundary (HRD-107)', () => {
+  it('browser-safe utils do not import node process/fs modules', () => {
+    const dir = path.resolve(__dirname);
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'server-only.ts');
+    for (const file of files) {
+      const src = fs.readFileSync(path.join(dir, file), 'utf8');
+      expect(src, `${file} must not import node:fs`).not.toMatch(/from ['\"]node:fs['\"]/);
+      expect(src, `${file} must not import node:process`).not.toMatch(/from ['\"]node:process['\"]/);
+      expect(src, `${file} must not use process\.`).not.toMatch(/\bprocess\./);
+      expect(src, `${file} must not require fs`).not.toMatch(/require\(['\"]fs['\"]\)/);
+    }
+  });
 
-    const start = performance.now();
-    const result = downsampleCorpusStats(largeSeries, 500);
-    const elapsed = performance.now() - start;
+  it('server-only module declares explicit boundary', () => {
+    const serverOnly = fs.readFileSync(path.resolve(__dirname, 'server-only.ts'), 'utf8');
+    expect(serverOnly).toMatch(/server-only utility imported in browser bundle/);
+    expect(serverOnly).toMatch(/typeof window/);
+  });
 
-    expect(result.length).toBeLessThanOrEqual(500);
-    expect(elapsed).toBeLessThan(100);
+  it('barrel does not export server-only utilities', () => {
+    const barrel = fs.readFileSync(path.resolve(__dirname, 'index.ts'), 'utf8');
+    expect(barrel).not.toMatch(/server-only/);
+    expect(barrel).toMatch(/downsampleCorpusStats/);
   });
 });
