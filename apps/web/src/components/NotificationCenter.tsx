@@ -12,7 +12,16 @@ import { formatRelativeSafe } from '@/i18n/formatting';
 import { useTranslations } from '@/i18n/context';
 
 export function NotificationCenter() {
-  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+  const {
+    notifications,
+    unreadCount,
+    revision,
+    conflict,
+    clearConflict,
+    retryConflict,
+    markAsRead,
+    markAllAsRead,
+  } = useNotifications();
   const { locale, mounted } = useTranslations();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -21,7 +30,10 @@ export function NotificationCenter() {
   useFocusTrap(dropdownRef, buttonRef, dropdownOpen, () => setDropdownOpen(false));
 
   const handleMarkRead = (id: string) => {
-    markAsRead(id);
+    const notification = notifications.find((entry) => entry.id === id);
+    if (notification) {
+      markAsRead(id, notification.version);
+    }
   };
 
   return (
@@ -78,7 +90,7 @@ export function NotificationCenter() {
             </h3>
             {unreadCount > 0 && (
               <button
-                onClick={markAllAsRead}
+                onClick={() => markAllAsRead(revision)}
                 className="text-xs px-2 py-1 rounded"
                 style={{ color: 'var(--text-secondary)' }}
               >
@@ -86,6 +98,37 @@ export function NotificationCenter() {
               </button>
             )}
           </div>
+
+          {conflict && (
+            <div
+              role="alert"
+              className="p-3 border-b"
+              style={{
+                borderColor: 'var(--border-color)',
+                background: 'var(--hover-bg)',
+              }}
+            >
+              <p className="text-xs" style={{ color: 'var(--error-color, #ef4444)' }}>
+                {conflict.view.message}
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button
+                  onClick={() => retryConflict()}
+                  className="text-xs px-2 py-1 rounded"
+                  style={{ color: 'var(--primary-color, #3b82f6)' }}
+                >
+                  Retry
+                </button>
+                <button
+                  onClick={clearConflict}
+                  className="text-xs px-2 py-1 rounded"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
             {notifications.length === 0 ? (

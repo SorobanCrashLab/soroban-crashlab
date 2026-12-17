@@ -24,6 +24,7 @@
  */
 
 import { getRedis, isRedisConfigured } from '@/lib/redis';
+import { assertRegisteredStorageDriver } from './driver-registry';
 
 /** Append-only list semantics with a bounded number of retained entries. */
 export interface RecordDriver {
@@ -289,6 +290,7 @@ export function selectRecordDriver(): RecordDriver {
 
   const redisDriver = createRedisDriver();
   selected = redisDriver ?? new InMemoryRecordDriver();
+  assertRegisteredStorageDriver('record', selected.name);
   return selected;
 }
 

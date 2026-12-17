@@ -8,6 +8,7 @@ import { readS3Config, type EnvLike } from './env-config';
 import { S3StorageDriver } from './s3-driver';
 import { InMemoryRunDriver } from './in-memory-run-driver';
 import { KVRunDriver } from './kv-run-driver';
+import { assertRegisteredStorageDriver } from './driver-registry';
 import { isRedisConfigured } from '@/lib/redis';
 import type { StorageDriver } from './driver';
 import type { RunStorageDriver } from './run-driver';
@@ -39,11 +40,13 @@ export interface DriverSelection {
 
 export function selectStorageDriver(env: EnvLike = process.env): DriverSelection {
   const result = readS3Config(env);
-  if (result.enabled) {
-    return { driver: new S3StorageDriver({ config: result.config }) };
-  }
+  const driver = result.enabled
+    ? new S3StorageDriver({ config: result.config })
+    : new InMemoryStorageDriver();
+  assertRegisteredStorageDriver('artifact-blob', driver.name);
+  if (result.enabled) return { driver };
   return {
-    driver: new InMemoryStorageDriver(),
+    driver,
     fallbackReason: 'missing' in result ? `${result.reason}: ${result.missing.join(', ')}` : result.reason,
   };
 }
@@ -58,6 +61,7 @@ export function selectRunStorageDriver(): RunStorageDriver {
   } else {
     runDriver = new InMemoryRunDriver();
   }
+  assertRegisteredStorageDriver('run', runDriver.name);
 
   return runDriver;
 }
