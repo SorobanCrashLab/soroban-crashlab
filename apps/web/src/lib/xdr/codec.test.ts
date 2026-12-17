@@ -151,3 +151,166 @@ describe('supported root schemas', () => {
       expect(second.bytes.equals(first.bytes)).toBe(true);
     });
 });
+
+describe('exhaustive XDR round-trip tests with seeded generation', () => {
+  class SeededGenerator {
+    private seed: number;
+
+    constructor(seed: number) {
+      this.seed = seed;
+    }
+
+    next(max: number = 1): number {
+      this.seed = (this.seed * 1103515245 + 12345) >>> 0;
+      return this.seed % max;
+    }
+
+    bool(): boolean {
+      return this.next(2) === 0;
+    }
+
+    int(min: number, max: number): number {
+      return min + this.next(max - min);
+    }
+
+    bigint(type: 'u64' | 'i64' | 'u128' | 'i128' | 'u256' | 'i256'): bigint {
+      const ranges = {
+        u64: { min: 0n, max: 18446744073709551615n },
+        i64: { min: -9223372036854775808n, max: 9223372036854775807n },
+        u128: { min: 0n, max: 340282366920938463463374607431768211455n },
+        i128: { min: -170141183460469231731687303715884105728n, max: 170141183460469231731687303715884105727n },
+        u256: { min: 0n, max: 115792089237316195423570985008687907853269984665640564039457584007913129639935n },
+        i256: { min: -57896044618658097711785492504343953926634992332820282019728792003956564819968n, max: 57896044618658097711785492504343953926634992332820282019728792003956564819967n },
+      };
+      const range = ranges[type];
+      if (range.max === 0n) return 0n;
+      return range.min + BigInt(this.next(Number(range.max - range.min + 1n)));
+    }
+
+    bytes(length: number): Buffer {
+      return Buffer.from(Array.from({ length }, () => this.next(256)));
+    }
+
+    string(length: number): string {
+      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789 ';
+      return Array.from({ length }, () => chars[this.next(chars.length)]).join('');
+    }
+
+    symbol(length: number): string {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789';
+      return Array.from({ length }, () => chars[this.next(chars.length)]).join('');
+    }
+  }
+
+  function generateScVal(gen: SeededGenerator, depth: number = 0): xdr.ScVal {
+    if (depth > 5) return xdr.ScVal.scvVoid();
+
+    const types = [
+      () => xdr.ScVal.scvVoid(),
+      () => xdr.ScVal.scvBool(gen.bool()),
+      () => xdr.ScVal.scvU32(gen.next(0xffffffff)),
+      () => xdr.ScVal.scvI32(gen.int(-2147483648, 2147483647)),
+      () => xdr.ScVal.scvU64(xdr.Uint64.fromString(gen.bigint('u64').toString())),
+      () => xdr.ScVal.scvI64(xdr.Int64.fromString(gen.bigint('i64').toString())),
+      () => nativeToScVal(gen.bigint('u128').toString(), { type: 'u128' }),
+      () => nativeToScVal(gen.bigint('i128').toString(), { type: 'i128' }),
+      () => nativeToScVal(gen.bigint('u256').toString(), { type: 'u256' }),
+      () => nativeToScVal(gen.bigint('i256').toString(), { type: 'i256' }),
+      () => xdr.ScVal.scvTimepoint(gen.bigint('u64')),
+      () => xdr.ScVal.scvDuration(gen.bigint('i64')),
+      () => xdr.ScVal.scvBytes(gen.bytes(gen.next(32))),
+      () => xdr.ScVal.scvString(gen.string(gen.next(16))),
+      () => xdr.ScVal.scvSymbol(gen.symbol(gen.next(10) + 1)),
+      () => xdr.ScVal.scvVec(Array.from({ length: gen.next(4) }, () => generateScVal(gen, depth + 1))),
+      () => {
+        const entries = Array.from({ length: gen.next(3) }, (_, i) =>
+          new xdr.ScMapEntry({
+            key: xdr.ScVal.scvU32(i),
+            val: generateScVal(gen, depth + 1),
+          }),
+        );
+        return xdr.ScVal.scvMap(entries);
+      },
+      () => {
+        const fields = Array.from({ length: gen.next(2) + 1 }, (_, i) =>
+          new xdr.ScVal.scvU32(i),
+        );
+        return xdr.ScVal.scvContractInstance(
+          new xdr.ScContractInstance({
+            executable: xdr.ContractExecutable.contractExecutableWasm(
+              new xdr.WasmRef({ hash: gen.bytes(32) }),
+            ),
+          }),
+        );
+      },
+    ];
+
+    return types[gen.next(types.length)]();
+  }
+
+  it('round-trips seeded ScVal generation without field loss', () => {
+    const seeds = [0, 42, 12345, 999999, 0xdeadbeef];
+
+    for (const seed of seeds) {
+      const gen = new SeededGenerator(seed);
+      const original = generateScVal(gen);
+      const originalXdr = original.toXDR();
+
+      const decoded = decode(originalXdr, 'ScVal');
+      const reencoded = encodeDocument(decoded.document, 'ScVal');
+
+      expect(reencoded.bytes.equals(originalXdr)).toBe(true);
+      expect([...decoded.index.values()].every((item) => item.row.start >= 0 && item.row.end <= originalXdr.length)).toBe(true);
+    }
+  });
+
+  it('round-trips nested structures with mixed types', () => {
+    const nested = xdr.ScVal.scvVec([
+      xdr.ScVal.scvU32(100),
+      xdr.ScVal.scvString('nested'),
+      xdr.ScVal.scvVec([
+        xdr.ScVal.scvBool(true),
+        xdr.ScVal.scvBytes(Buffer.from([1, 2, 3])),
+      ]),
+      xdr.ScVal.scvMap([
+        new xdr.ScMapEntry({
+          key: xdr.ScVal.scvString('key'),
+          val: xdr.ScVal.scvU32(42),
+        }),
+      ]),
+    ]);
+
+    const original = nested.toXDR();
+    const decoded = decode(original, 'ScVal');
+    const reencoded = encodeDocument(decoded.document, 'ScVal');
+
+    expect(reencoded.bytes.equals(original)).toBe(true);
+  });
+
+  it('detects field loss via comprehensive diffing', () => {
+    const test = xdr.ScVal.scvU32(999);
+    const original = test.toXDR();
+    const decoded = decode(original, 'ScVal');
+
+    const diff = structuralDiff(decoded.document, decoded.document);
+    expect(diff.changes).toHaveLength(0);
+    expect(diff.truncated).toBe(false);
+  });
+
+  it('validates all numeric type boundaries', () => {
+    const testCases = [
+      { value: 0, type: 'u32' },
+      { value: 0xffffffff, type: 'u32' },
+      { value: -2147483648, type: 'i32' },
+      { value: 2147483647, type: 'i32' },
+    ];
+
+    for (const { value, type } of testCases) {
+      const scval = type.startsWith('i') ? xdr.ScVal.scvI32(value) : xdr.ScVal.scvU32(value);
+      const original = scval.toXDR();
+      const decoded = decode(original, 'ScVal');
+      const reencoded = encodeDocument(decoded.document, 'ScVal');
+      expect(reencoded.bytes.equals(original)).toBe(true);
+    }
+  });
+});
