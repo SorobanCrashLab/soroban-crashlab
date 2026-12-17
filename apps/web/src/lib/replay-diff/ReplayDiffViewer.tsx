@@ -279,6 +279,12 @@ export default function ReplayDiffViewer({
                 <span>Diff time: {result.metadata.diffTimeMs.toFixed(2)}ms</span>
                 <span>Left: {result.metadata.leftRunId}</span>
                 <span>Right: {result.metadata.rightRunId}</span>
+                <span
+                    title={\`Ignored volatile fields: \${result.metadata.excludedFields.join(', ')}\`}
+                >
+                    Rules v{result.metadata.rulesVersion} · {result.metadata.excludedFields.length} volatile field
+                    {result.metadata.excludedFields.length === 1 ? '' : 's'} ignored
+                </span>
             </div>
         </div>
     );
