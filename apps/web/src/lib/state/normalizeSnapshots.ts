@@ -248,6 +248,12 @@ export interface NormalizeSnapshotsOptions<T = unknown> {
   scope: TenantScope;
   /** Audit sink for logging */
   audit?: TenantAuditSink;
+  /**
+   * Backing map shared with other store instances (#2611). Production passes
+   * nothing and gets a private map; tests deliberately share one map so the
+   * isolation suite proves prefixing holds even over a global store.
+   */
+  backend?: Map<string, unknown>;
 }
 
 /**
@@ -292,7 +298,12 @@ export class NormalizeSnapshots<T = unknown> {
     this.scope = options.scope;
     this.tenantPrefix = tenantKeyPrefix(options.scope.orgId, options.scope.projectId);
     this.audit = options.audit ?? recordAuditEvent;
-    this.index = new KeyIndex<TenantSnapshotEntry<T>>(options.scope, { audit: this.audit });
+    this.index = new KeyIndex<TenantSnapshotEntry<T>>(
+      options.scope,
+      options.backend
+        ? { audit: this.audit, backend: options.backend as Map<string, TenantSnapshotEntry<T>> }
+        : { audit: this.audit },
+    );
   }
 
   /**

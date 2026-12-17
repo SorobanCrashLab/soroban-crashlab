@@ -101,6 +101,12 @@ export interface TenantDiffEngineOptions<T = unknown> {
   scope: TenantScope;
   /** Audit sink for logging */
   audit?: TenantAuditSink;
+  /**
+   * Backing map shared with other store instances (#2611). Tests share one
+   * map across engines so cross-tenant leakage is observable; production
+   * leaves it private per instance.
+   */
+  backend?: Map<string, unknown>;
 }
 
 /**
@@ -118,8 +124,19 @@ export class DiffEngine<T = unknown> {
     this.tenantPrefix = tenantKeyPrefix(options.scope.orgId, options.scope.projectId);
     this.audit = options.audit ?? recordAuditEvent;
 
-    this.diffs = new KeyIndex<TenantStoredDiff<T>>(options.scope, { audit: this.audit });
-    this.entries = new KeyIndex<TenantDiffEntry<T>>(options.scope, { audit: this.audit });
+    const sharedBackend = (options.backend ?? null) as Map<string, unknown> | null;
+    this.diffs = new KeyIndex<TenantStoredDiff<T>>(
+      options.scope,
+      sharedBackend
+        ? { audit: this.audit, backend: sharedBackend as Map<string, TenantStoredDiff<T>> }
+        : { audit: this.audit },
+    );
+    this.entries = new KeyIndex<TenantDiffEntry<T>>(
+      options.scope,
+      sharedBackend
+        ? { audit: this.audit, backend: sharedBackend as Map<string, TenantDiffEntry<T>> }
+        : { audit: this.audit },
+    );
   }
 
   /**
