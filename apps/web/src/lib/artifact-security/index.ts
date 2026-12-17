@@ -55,6 +55,8 @@ export type {
   QuarantineReason,
   QuarantineFilter,
   QuarantineStats,
+  QuarantineDecisionRecord,
+  QuarantineDecisionAction,
 } from './quarantine/QuarantineManager.js';
 
 export type {

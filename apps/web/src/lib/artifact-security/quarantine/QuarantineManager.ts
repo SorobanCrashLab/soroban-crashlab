@@ -8,6 +8,7 @@ import { writeFile, readFile, mkdir, readdir, rm, stat as _stat, copyFile } from
 import { join, dirname } from 'node:path';
 import { tmpdir as _tmpdir } from 'node:os';
 import { v4 as uuidv4 } from 'uuid';
+import { DecisionAuditLog, QuarantineDecisionRecord } from './DecisionAuditLog.js';
 
 export type QuarantineStatus = 'pending' | 'under-review' | 'approved' | 'rejected' | 'released' | 'deleted';
 
@@ -89,9 +90,12 @@ export class QuarantineManager {
   private quarantineDir: string;
   private entries: Map<string, QuarantineEntry> = new Map();
   private initialized = false;
+  /** Append-only decision trail (#2522): every lifecycle change lands here. */
+  readonly auditLog: DecisionAuditLog;
 
   constructor(quarantineDir: string = '/var/lib/crashlab/quarantine') {
     this.quarantineDir = quarantineDir;
+    this.auditLog = new DecisionAuditLog(quarantineDir);
   }
 
   /**
@@ -102,6 +106,7 @@ export class QuarantineManager {
     await mkdir(join(this.quarantineDir, 'artifacts'), { recursive: true });
     await mkdir(join(this.quarantineDir, 'metadata'), { recursive: true });
     await this.loadEntries();
+    await this.auditLog.initialize();
     this.initialized = true;
   }
 
@@ -150,7 +155,8 @@ export class QuarantineManager {
     reason: QuarantineReason,
     scanResults: ScanResultSummary[],
     requiredApprovals: number = 2,
-    retentionDays: number = 90
+    retentionDays: number = 90,
+    actor?: { actorId: string; actorName: string; decisionReason?: string }
   ): Promise<QuarantineEntry> {
     if (!this.initialized) await this.initialize();
 
@@ -192,6 +198,14 @@ export class QuarantineManager {
 
     this.entries.set(quarantineId, entry);
     await this.saveEntry(entry);
+
+    await this.auditLog.recordDecision({
+      entryId: quarantineId,
+      action: 'quarantine',
+      actorId: actor?.actorId ?? `scanner:${reason}`,
+      actorName: actor?.actorName ?? `Automated scanner (${reason})`,
+      reason: actor?.decisionReason ?? `Artifact quarantined automatically: ${reason}`,
+    });
 
     return entry;
   }
@@ -285,7 +299,12 @@ export class QuarantineManager {
   /**
    * Start review of an entry
    */
-  async startReview(entryId: string, reviewerId: string, _reviewerName: string): Promise<QuarantineEntry | null> {
+  async startReview(
+    entryId: string,
+    reviewerId: string,
+    reviewerName: string,
+    decisionReason?: string
+  ): Promise<QuarantineEntry | null> {
     const entry = this.entries.get(entryId);
     if (!entry) return null;
 
@@ -299,6 +318,14 @@ export class QuarantineManager {
 
     this.entries.set(entryId, entry);
     await this.saveEntry(entry);
+
+    await this.auditLog.recordDecision({
+      entryId,
+      action: 'review-start',
+      actorId: reviewerId,
+      actorName: reviewerName,
+      reason: decisionReason ?? 'Review started',
+    });
 
     return entry;
   }
@@ -338,6 +365,14 @@ export class QuarantineManager {
     entry.approvals.push(approval);
     entry.updatedAt = new Date().toISOString();
 
+    await this.auditLog.recordDecision({
+      entryId,
+      action,
+      actorId: userId,
+      actorName: userName,
+      reason: notes?.trim() ? notes.trim() : `Reviewer ${userName} recorded ${action}`,
+    });
+
     // Check if rejected
     if (action === 'reject') {
       entry.status = 'rejected';
@@ -359,14 +394,32 @@ export class QuarantineManager {
   }
 
   /**
-   * Release an approved entry back to original location
+   * Release an approved entry back to original location.
+   *
+   * Release requires a recorded authorising actor (#2522): the actor must be
+   * distinct from whoever approved the entry, and the audit trail must carry a
+   * non-empty reason. A release without an actor is refused outright so
+   * nothing can be restored anonymously.
    */
-  async releaseEntry(entryId: string, releasePath?: string): Promise<{ success: boolean; path?: string; error?: string }> {
+  async releaseEntry(
+    entryId: string,
+    releasePath?: string,
+    actor?: { actorId: string; actorName: string; reason: string }
+  ): Promise<{ success: boolean; path?: string; error?: string }> {
     const entry = this.entries.get(entryId);
     if (!entry) return { success: false, error: 'Entry not found' };
 
     if (entry.status !== 'approved') {
       return { success: false, error: `Entry must be approved to release, current status: ${entry.status}` };
+    }
+
+    if (!actor || !actor.actorId || !actor.actorName) {
+      return { success: false, error: 'Release requires an authorising actor' };
+    }
+
+    const authorization = this.auditLog.authorizeRelease(entryId, actor.actorId);
+    if (!authorization.authorized) {
+      return { success: false, error: `Release not authorised (${authorization.reason})` };
     }
 
     try {
@@ -382,6 +435,14 @@ export class QuarantineManager {
       this.entries.set(entryId, entry);
       await this.saveEntry(entry);
 
+      await this.auditLog.recordDecision({
+        entryId,
+        action: 'release',
+        actorId: actor.actorId,
+        actorName: actor.actorName,
+        reason: actor.reason,
+      });
+
       return { success: true, path: targetPath };
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : 'Release failed' };
@@ -391,7 +452,11 @@ export class QuarantineManager {
   /**
    * Delete a quarantined entry
    */
-  async deleteEntry(entryId: string, deleteArtifact: boolean = true): Promise<boolean> {
+  async deleteEntry(
+    entryId: string,
+    deleteArtifact: boolean = true,
+    actor?: { actorId: string; actorName: string; reason?: string }
+  ): Promise<boolean> {
     const entry = this.entries.get(entryId);
     if (!entry) return false;
 
@@ -406,12 +471,27 @@ export class QuarantineManager {
       entry.status = 'deleted';
       entry.updatedAt = new Date().toISOString();
       
+      await this.auditLog.recordDecision({
+        entryId,
+        action: 'delete',
+        actorId: actor?.actorId ?? 'system:retention',
+        actorName: actor?.actorName ?? 'Retention policy',
+        reason: actor?.reason ?? `Entry deleted (${deleteArtifact ? 'with artifact' : 'metadata only'})`,
+      });
+
       this.entries.delete(entryId);
       return true;
     } catch (error) {
       console.error('Failed to delete quarantine entry:', error);
       return false;
     }
+  }
+
+  /**
+   * Read the immutable decision history for an entry (#2522).
+   */
+  getDecisionHistory(entryId: string): QuarantineDecisionRecord[] {
+    return this.auditLog.getRecordsForEntry(entryId);
   }
 
   /**
@@ -461,7 +541,11 @@ export class QuarantineManager {
   /**
    * Re-scan a quarantined artifact
    */
-  async rescanEntry(entryId: string, scanResults: ScanResultSummary[]): Promise<QuarantineEntry | null> {
+  async rescanEntry(
+    entryId: string,
+    scanResults: ScanResultSummary[],
+    actor?: { actorId: string; actorName: string; reason?: string }
+  ): Promise<QuarantineEntry | null> {
     const entry = this.entries.get(entryId);
     if (!entry) return null;
 
@@ -469,6 +553,15 @@ export class QuarantineManager {
     entry.updatedAt = new Date().toISOString();
     entry.releaseConditions.find(c => c.type === 're-scan')!.met = true;
     entry.releaseConditions.find(c => c.type === 're-scan')!.metAt = new Date().toISOString();
+
+    await this.auditLog.recordDecision({
+      entryId,
+      action: 'rescan',
+      actorId: actor?.actorId ?? 'scanner:rescan',
+      actorName: actor?.actorName ?? 'Automated rescan',
+      reason: actor?.reason ?? 'Artifact re-scanned',
+    });
+
 
     // If scan is now clean, can consider for release
     const allClean = scanResults.every(r => r.verdict === 'clean');
