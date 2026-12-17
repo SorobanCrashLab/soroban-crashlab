@@ -5,3 +5,4 @@
  */
 
 export * from './QuarantineManager.js';
+export * from './DecisionAuditLog.js';
