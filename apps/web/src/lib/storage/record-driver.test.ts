@@ -24,6 +24,11 @@ function createFakeRedis() {
       values.set(key, value);
       return 'OK';
     },
+    async eval(_script, keys, args) {
+      if (values.get(keys[0]) !== args[0]) return 0;
+      values.set(keys[0], args[1]);
+      return 1;
+    },
     async del(key) {
       values.delete(key);
       sets.delete(key);
@@ -98,6 +103,14 @@ describe.each(drivers)('RecordDriver: $name', ({ create }) => {
     await driver.putRecord('present', 'old');
     expect(await driver.updateRecordIfPresent('present', 'new', 60)).toBe(true);
     expect(await driver.getRecord('present')).toBe('new');
+  });
+
+  it('compares and swaps only the expected record version', async () => {
+    await driver.putRecord('versioned', 'v1');
+    expect(await driver.compareAndSwapRecord('versioned', 'stale', 'v2')).toBe(false);
+    expect(await driver.getRecord('versioned')).toBe('v1');
+    expect(await driver.compareAndSwapRecord('versioned', 'v1', 'v2')).toBe(true);
+    expect(await driver.getRecord('versioned')).toBe('v2');
   });
 
   it('enumerates an index and drops members from it', async () => {

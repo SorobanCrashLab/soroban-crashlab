@@ -13,6 +13,7 @@ import {
   buildHeatmap,
   buildKeyspaceTree,
   diffSnapshots,
+  previewStorageValue,
   redactEntry,
   summarizeKeyspace,
   type AccessEvent,
@@ -20,6 +21,10 @@ import {
   type KeyspaceNode,
   type StorageSnapshot,
 } from './model';
+
+const VALUE_ROW_HEIGHT = 96;
+const VALUE_WINDOW_SIZE = 25;
+const VALUE_OVERSCAN = 5;
 
 interface StorageLayoutExplorerProps {
   snapshots: StorageSnapshot[];
@@ -57,6 +62,8 @@ export function StorageLayoutExplorer({
   const [compareId, setCompareId] = useState('');
   const [metric, setMetric] = useState<HeatMetric>('reads');
   const [revealSensitive, setRevealSensitive] = useState(false);
+  const [expandedValues, setExpandedValues] = useState<Map<string, number>>(() => new Map());
+  const [valueScrollTop, setValueScrollTop] = useState(0);
 
   const selected = snapshots.find((snapshot) => snapshot.id === selectedId) ?? snapshots[0];
   const compare = snapshots.find((snapshot) => snapshot.id === compareId);
@@ -75,6 +82,16 @@ export function StorageLayoutExplorer({
     () => (selected && compare ? diffSnapshots(compare, selected) : []),
     [selected, compare],
   );
+  const sortedEntries = useMemo(
+    () => [...entries].sort((a, b) => a.key.localeCompare(b.key)),
+    [entries],
+  );
+  const firstValueIndex = Math.max(0, Math.floor(valueScrollTop / VALUE_ROW_HEIGHT) - VALUE_OVERSCAN);
+  const lastValueIndex = Math.min(
+    sortedEntries.length,
+    firstValueIndex + VALUE_WINDOW_SIZE + VALUE_OVERSCAN * 2,
+  );
+  const visibleValueEntries = sortedEntries.slice(firstValueIndex, lastValueIndex);
 
   return (
     <section aria-labelledby="storage-explorer-heading" className="space-y-4">
@@ -83,7 +100,11 @@ export function StorageLayoutExplorer({
         <select
           id="storage-snapshot"
           value={selectedId}
-          onChange={(event) => setSelectedId(event.target.value)}
+          onChange={(event) => {
+            setSelectedId(event.target.value);
+            setValueScrollTop(0);
+            setExpandedValues(new Map());
+          }}
           className="rounded border border-slate-700 bg-slate-900 px-2 py-1"
         >
           {snapshots.map((snapshot) => (
@@ -152,6 +173,73 @@ export function StorageLayoutExplorer({
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <div>
+        <h2 className="heading-section">Storage values</h2>
+        <p className="text-meta mb-2">Values are truncated by default and large snapshots render in a virtualized list.</p>
+        <div
+          className="h-[30rem] overflow-y-auto rounded border border-slate-800"
+          role="region"
+          aria-label="Virtualized storage values"
+          onScroll={(event) => setValueScrollTop(event.currentTarget.scrollTop)}
+        >
+          <div aria-hidden="true" style={{ height: firstValueIndex * VALUE_ROW_HEIGHT }} />
+          {visibleValueEntries.map((entry) => {
+            const expanded = expandedValues.has(entry.key);
+            const offset = expandedValues.get(entry.key) ?? 0;
+            const preview = previewStorageValue(entry.decodedValue, expanded, offset);
+            return (
+              <article
+                key={entry.key}
+                className="overflow-hidden border-b border-slate-800 px-3 py-2"
+                style={{ height: VALUE_ROW_HEIGHT }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <code className="min-w-0 truncate text-xs">{entry.key}</code>
+                  <span className="shrink-0 text-xs text-slate-400">{entry.valueBytes} bytes</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <pre className="h-10 min-w-0 flex-1 overflow-auto whitespace-pre-wrap break-all text-xs">
+                    {preview.text}
+                  </pre>
+                  {preview.truncated || expanded ? (
+                    <div className="flex shrink-0 flex-col gap-1">
+                      {preview.truncated ? (
+                        <button
+                          type="button"
+                          className="text-xs underline"
+                          aria-expanded={expanded}
+                          onClick={() => setExpandedValues((current) => {
+                            const next = new Map(current);
+                            next.set(entry.key, expanded ? preview.nextOffset : 0);
+                            return next;
+                          })}
+                        >
+                          {expanded ? 'Load next chunk' : 'Expand'}
+                        </button>
+                      ) : null}
+                      {expanded ? (
+                        <button
+                          type="button"
+                          className="text-xs underline"
+                          onClick={() => setExpandedValues((current) => {
+                            const next = new Map(current);
+                            next.delete(entry.key);
+                            return next;
+                          })}
+                        >
+                          Collapse
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+          <div aria-hidden="true" style={{ height: (sortedEntries.length - lastValueIndex) * VALUE_ROW_HEIGHT }} />
         </div>
       </div>
 

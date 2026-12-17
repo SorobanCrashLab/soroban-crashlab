@@ -9,6 +9,7 @@
 import { useMemo, useState } from 'react';
 import {
   compareExperiments,
+  campaignConfigurationFingerprint,
   diffStrategies,
   evaluateRolloutGuard,
   normalizeWeights,
@@ -42,6 +43,9 @@ export function MutationStrategyLab({
   const active = draft && draft.id === strategy?.id ? draft : strategy;
 
   const delta = useMemo(() => (experiment ? compareExperiments(experiment) : null), [experiment]);
+  const baselineFingerprint = experiment
+    ? campaignConfigurationFingerprint(experiment.baselineConfiguration)
+    : null;
   const suggestions = useMemo(
     () => (experiment && active ? recommend(experiment, active) : []),
     [experiment, active],
@@ -144,6 +148,16 @@ export function MutationStrategyLab({
           >
             {experiments.map((item) => <option key={item.id} value={item.id}>{item.id}</option>)}
           </select>
+          {experiment && !delta && (
+            <p className="mt-2 rounded border border-amber-700 bg-amber-950/30 p-3 text-sm text-amber-200" role="alert">
+              Comparison blocked: baseline and candidate campaigns do not have matching configuration fingerprints.
+            </p>
+          )}
+          {delta && baselineFingerprint && (
+            <p className="mt-2 break-all text-xs text-slate-400" role="status">
+              Matched campaign configuration · fingerprint {baselineFingerprint}
+            </p>
+          )}
           {delta && (
             <table className="mt-2 w-full text-left text-sm">
               <caption className="sr-only">Baseline versus candidate deltas</caption>

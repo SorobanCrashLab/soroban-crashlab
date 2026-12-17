@@ -342,6 +342,7 @@ export const ROUTE_CATALOG: RouteCatalogEntry[] = [
   r('POST', '/api/triage/collaborative/yjs-websocket', 'session', null, 'default'),
   r('POST', '/api/triage/queue', 'session', null, 'default'),
   r('POST', '/api/triage/transitions', 'session', null, 'default'),
+  r('PATCH', '/api/triage/queue', 'session', null, 'default'),
   r('POST', '/api/visual-snapshots/reviews', 'session', null, 'default'),
   r('PUT', '/api/abac/policies/[id]', 'session', null, 'default'),
   r('PUT', '/api/accessibility/preferences', 'session', null, 'default'),

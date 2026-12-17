@@ -30,6 +30,7 @@ export interface BulkTriageRequest {
   priority?: TriagePriority;
   actor: string;
   orgId?: string;
+  expectedVersions?: Record<string, number>;
   now?: string;
   /**
    * Optimistic-concurrency guard (#2616): the item versions the caller read
@@ -53,6 +54,7 @@ export interface BulkTriageFailure {
   id: string;
   code: BulkTriageFailureCode;
   message: string;
+  current?: TriageItemState;
 }
 
 export interface TriageAuditRecord {
@@ -156,6 +158,20 @@ export function parseBulkTriageRequest(body: unknown): BulkTriageParse {
     request.orgId = body.orgId.trim();
   }
 
+  if (body.expectedVersions !== undefined) {
+    if (!isRecord(body.expectedVersions)) {
+      return { ok: false, message: 'expectedVersions must map item ids to versions.' };
+    }
+    const expectedVersions: Record<string, number> = {};
+    for (const [id, version] of Object.entries(body.expectedVersions)) {
+      if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 0) {
+        return { ok: false, message: `expectedVersions.${id} must be a non-negative integer.` };
+      }
+      expectedVersions[id] = version;
+    }
+    request.expectedVersions = expectedVersions;
+  }
+
   if (body.now !== undefined) {
     if (typeof body.now !== 'string' || Number.isNaN(Date.parse(body.now))) {
       return { ok: false, message: 'now must be an ISO timestamp when supplied.' };
@@ -211,6 +227,16 @@ export function applyBulkTriage(
     }
     if (request.orgId !== undefined && item.orgId !== request.orgId) {
       failed.push({ id, code: 'forbidden', message: 'That item belongs to another organisation.' });
+      continue;
+    }
+    const expectedVersion = request.expectedVersions?.[id];
+    if (expectedVersion !== undefined && item.version !== expectedVersion) {
+      failed.push({
+        id,
+        code: 'version-conflict',
+        message: `This item is now at version ${item.version}; refresh before editing it again.`,
+        current: item,
+      });
       continue;
     }
 
