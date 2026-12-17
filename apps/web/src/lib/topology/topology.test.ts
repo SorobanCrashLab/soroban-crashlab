@@ -1,7 +1,7 @@
 import * as assert from 'node:assert/strict';
-import { applyFilters, failurePropagation, normalizeFrame, redactFrame, toGeoJson, toTopologyJson } from './normalize';
+import { applyFilters, failurePropagation, findCycle, normalizeFrame, redactFrame, toGeoJson, toTopologyJson } from './normalize';
 import { cellSizeForZoom, clusterNodes, project, unlocatedNodes } from './clustering';
-import { assignLayers, layoutTopology } from './layout';
+import { assignLayers, layoutTopology, layoutTopologyChecked } from './layout';
 
 const frame = normalizeFrame({
   t: 1000,
@@ -75,6 +75,21 @@ assert.deepEqual(a, b);
 // Cycles terminate.
 const cyc = normalizeFrame({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'a' }] });
 assert.equal(layoutTopology(cyc.nodes, cyc.edges, { width: 100, height: 100 }).length, 2);
+
+// Cycle detection: named cycle, self-loop, acyclic graph.
+const n3 = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+const c3 = findCycle(n3, [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }, { from: 'c', to: 'a' }]);
+assert.equal(c3?.code, 'TOPOLOGY_CYCLE');
+assert.deepEqual(c3?.cycle, ['a', 'b', 'c', 'a']);
+assert.match(c3?.message ?? '', /a -> b -> c -> a/);
+assert.deepEqual(findCycle([{ id: 'a' }], [{ from: 'a', to: 'a' }])?.cycle, ['a', 'a']);
+assert.equal(findCycle(frame.nodes, frame.edges), null);
+
+const bad2 = layoutTopologyChecked(cyc.nodes, cyc.edges, { width: 100, height: 100 });
+assert.equal(bad2.ok, false);
+if (!bad2.ok) assert.deepEqual(bad2.error.cycle, ['a', 'b', 'a']);
+const good2 = layoutTopologyChecked(frame.nodes, frame.edges, { width: 800, height: 400 });
+assert.equal(good2.ok, true);
 
 // Privacy + export.
 const red = redactFrame(frame, { coordinateDecimals: 0, maskLabels: true });
