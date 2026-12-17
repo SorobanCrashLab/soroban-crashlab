@@ -3,6 +3,7 @@ import { jsonError, withRouteErrorHandling } from '@/lib/route-handler';
 import { createdResponse, successResponse } from '@/lib/api-response-utils';
 import { codedErrorResponse } from '@/lib/error-codes';
 import { isRedisConfigured, getRedis } from '@/lib/redis';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import { logger } from '@/lib/logger';
 import {
   CursorMismatchError,
@@ -57,7 +58,7 @@ export const GET = withRouteErrorHandling(
     } catch (error) {
       if (error instanceof CursorMismatchError) {
         logger.warn('GET /api/artifacts: cursor rejected (sort/filter mismatch)', {
-          error: error.message,
+          error: safeErrorMessage(error),
         });
         return codedErrorResponse('CURSOR_MISMATCH');
       }

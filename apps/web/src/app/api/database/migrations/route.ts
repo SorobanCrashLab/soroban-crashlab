@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createMigrationRunner } from '@/lib/database/migrations';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 
 export const runtime = 'nodejs';
 
@@ -20,7 +21,7 @@ export async function GET() {
         applied: [],
         pending: [],
         kvRevisions: {},
-        error: error instanceof Error ? error.message : String(error),
+        error: safeErrorMessage(error),
       },
       { status: 500 },
     );
@@ -41,7 +42,7 @@ export async function POST() {
   } catch (error) {
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : String(error),
+        error: safeErrorMessage(error),
       },
       { status: 500 },
     );

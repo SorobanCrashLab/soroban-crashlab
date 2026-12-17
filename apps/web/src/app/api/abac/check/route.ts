@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PolicyEvaluator } from '@/lib/abac/PolicyEngine';
 import type { ContextAttributes, PrincipalAttributes, Resource as _Resource } from '@/lib/abac/attributes';
 import { logAuthorizationEvent } from '@/lib/abac/audit/AuditLogger';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
@@ -101,7 +102,7 @@ export async function POST(request: NextRequest) {
         id: 'unknown',
       },
       decision: 'deny',
-      reason: error instanceof Error ? error.message : 'Unknown error',
+      reason: safeErrorMessage(error, 'Unknown error'),
       latencyMs,
     });
 
