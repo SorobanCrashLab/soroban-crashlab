@@ -15,6 +15,7 @@ and verify it. Do not claim these checks are enforced until that is done.
 | `rust-quality.yml` | `quality` | `cargo fmt --check`, locked workspace check, unit + integration tests, doc tests, host-runner feature compilation |
 | `wasm.yml` | `wasm` | Real `stellar contract build`, artifact validation, host execution of a freshly compiled WASM contract |
 | `web-gate.yml` | `web-gate` | pnpm lockfile, typecheck (app + tests), unit tests. Lint is intentionally not a PR gate. TypeScript is now clean (0 errors). |
+| `web-gate.yml` | `perf-budget` | Production `next build` measured by `perf-harness.mjs --check` against the committed `apps/web/perf-budgets.json` baseline. Regressions, missing budgets and unbudgeted routes fail. Re-baseline with reviewed `budget:update` changes (#2545). |
 | `regression-suite.yml` | existing fixture replay | Known reproducer corpus stays replayable |
 | `docs-links.yml` | existing link/ADR check | Documentation refers to real paths |
 | `action-pins.yml` | `scripts/check-action-pins.sh` | All remote actions pinned to immutable commit SHAs |
@@ -30,6 +31,9 @@ resolved:
 - `coverage.yml`, `mutation.yml`, `flake-watch.yml`, `perf-harness.yml`,
   `lighthouse.yml`, `size-limit.yml`, `dependency-audit.yml`, `codeql.yml`,
   `nightly-health.yml`, `backlog-freshness.yml`.
+- `perf-harness.yml` remains the scheduled server + browser pass; its offline
+  production-build budget comparison now runs as the required `perf-budget`
+  job in `web-gate.yml` (#2545).
 - `e2e.yml` visual snapshot gate: enabled only when `VISUAL_ENFORCE=true`.
 
 ## Release-only checks
