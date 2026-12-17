@@ -41,6 +41,7 @@ export type AuditAction =
   | 'triage.assign'
   | 'triage.priority'
   | 'triage.bulk'
+  | 'triage.conflict'
   // Artifact storage & provenance manager (#2342)
   | 'artifact.tag'
   | 'artifact.retention.update'

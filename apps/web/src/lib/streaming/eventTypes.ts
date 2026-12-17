@@ -4,6 +4,10 @@
  * Extends the existing per-run stream types to cover global (dashboard-level)
  * events: run.created, run.status_changed, run.metrics_updated, run.crashed,
  * run.completed, artifact.uploaded.
+ *
+ * HRD-096 additions:
+ * - connection.shed: Server-initiated connection termination with recovery guidance
+ * - connection.recovery: Connection metadata for resume support
  */
 
 import { z } from 'zod';
@@ -51,6 +55,23 @@ export type HeartbeatEvent = {
   at: string;
 };
 
+/** Connection shed event for graceful termination (#HRD-096). */
+export type ConnectionShedEvent = {
+  type: 'connection.shed';
+  reason: 'limit_exceeded' | 'reconnect_suggested' | 'server_recycling' | 'stale';
+  message: string;
+  reconnectAfterMs?: number;
+};
+
+/** Connection recovery event with metadata (#HRD-096). */
+export type ConnectionRecoveryEvent = {
+  type: 'connection.recovery';
+  /** Server-assigned connection identifier. */
+  connectionId: string;
+  /** Last event sequence number before this connection. */
+  lastSeq: number;
+};
+
 export type AllEventTypes =
   | RunCreatedEvent
   | RunStatusChangedEvent
@@ -58,7 +79,9 @@ export type AllEventTypes =
   | RunCrashedEvent
   | RunCompletedEvent
   | ArtifactUploadedEvent
-  | HeartbeatEvent;
+  | HeartbeatEvent
+  | ConnectionShedEvent
+  | ConnectionRecoveryEvent;
 
 export type StreamEventType = AllEventTypes['type'];
 
@@ -75,6 +98,9 @@ export const EVENT_TYPES: StreamEventType[] = [
   'run.completed',
   'artifact.uploaded',
   'heartbeat',
+  // HRD-096 additions
+  'connection.shed',
+  'connection.recovery',
 ];
 
 // Zod schemas for validation
