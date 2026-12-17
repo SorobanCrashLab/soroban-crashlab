@@ -5,7 +5,8 @@
  * snapshot comparison and shared links reliable.
  */
 
-import type { TopoEdge, TopoNode } from './normalize';
+import { findCycle } from './normalize';
+import type { TopoEdge, TopoNode, TopologyCycleError } from './normalize';
 
 export interface PositionedNode {
   id: string;
@@ -70,4 +71,19 @@ export function layoutTopology(nodes: TopoNode[], edges: TopoEdge[], opts: Layou
     });
   }
   return result.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+export type LayoutResult =
+  | { ok: true; positions: PositionedNode[] }
+  | { ok: false; error: TopologyCycleError };
+
+export function layoutTopologyChecked(
+  nodes: TopoNode[],
+  edges: TopoEdge[],
+  opts: LayoutOptions,
+): LayoutResult {
+  const error = findCycle(nodes, edges);
+  return error
+    ? { ok: false, error }
+    : { ok: true, positions: layoutTopology(nodes, edges, opts) };
 }
