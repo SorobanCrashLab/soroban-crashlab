@@ -95,10 +95,10 @@ describe('RunSearchIndex', () => {
   });
 
   it('returns no results for an unmatched query', () => {
-    expect(index.search('zzzzzzzz', { now: NOW })).toEqual({
-      hits: [],
-      total: 0,
-      truncated: false,
-    });
+    const result = index.search('zzzzzzzz', { now: NOW });
+    expect(result.hits).toEqual([]);
+    expect(result.total).toBe(0);
+    expect(result.truncated).toBe(false);
+    expect(result.budget.exhausted).toBe(false);
   });
 });

@@ -4,10 +4,16 @@ import {
   queryTerms,
   rankDocuments,
   tokenize,
+  MAX_CANDIDATE_SCANS,
+  MAX_TOKEN_SCANS,
   type RankOptions,
   type RankOutcome,
+  type SearchBudget,
   type SearchDocument,
 } from './ranker';
+
+export { MAX_TOKEN_SCANS, MAX_CANDIDATE_SCANS };
+export type { SearchBudget };
 
 interface IndexedDocument {
   document: SearchDocument;
@@ -59,45 +65,61 @@ export class RunSearchIndex {
   }
 
   search(query: string, options: RankOptions = {}): RankOutcome {
+    const budget: SearchBudget = {
+      scannedTokens: 0,
+      scannedCandidates: 0,
+      tokenScanLimit: Math.max(0, options.maxTokenScans ?? MAX_TOKEN_SCANS),
+      candidateScanLimit: Math.max(0, options.maxCandidateScans ?? MAX_CANDIDATE_SCANS),
+      exhausted: false,
+    };
     const terms = queryTerms(query);
     if (terms.length === 0) {
-      return { hits: [], total: 0, truncated: false };
+      return { hits: [], total: 0, truncated: false, budget };
     }
 
     const termCandidates: Array<Set<string>> = [];
     for (const term of terms) {
       const ids = new Set<string>();
-      for (const token of this.matchingTokens(term, options.maxEditDistance)) {
+      for (const token of this.matchingTokens(term, options.maxEditDistance, budget)) {
         const posting = this.postings.get(token);
         if (!posting) continue;
-        for (const id of posting) ids.add(id);
+        for (const id of posting) {
+          if (budget.scannedCandidates >= budget.candidateScanLimit) { budget.exhausted = true; break; }
+          budget.scannedCandidates += 1;
+          ids.add(id);
+        }
+        if (budget.exhausted) break;
       }
       if (ids.size === 0) {
-        return { hits: [], total: 0, truncated: false };
+        return { hits: [], total: 0, truncated: false, budget };
       }
       termCandidates.push(ids);
     }
 
     termCandidates.sort((a, b) => a.size - b.size);
-    const candidateIds = new Set<string>(termCandidates[0]);
+    const candidateIds = termCandidates[0];
     for (let index = 1; index < termCandidates.length && candidateIds.size > 0; index += 1) {
       const other = termCandidates[index];
-      for (const id of candidateIds) {
+      for (const id of [...candidateIds]) {
+        if (budget.scannedCandidates >= budget.candidateScanLimit) { budget.exhausted = true; break; }
+        budget.scannedCandidates += 1;
         if (!other.has(id)) candidateIds.delete(id);
       }
+      if (budget.exhausted) break;
     }
 
     if (candidateIds.size === 0) {
-      return { hits: [], total: 0, truncated: false };
+      return { hits: [], total: 0, truncated: false, budget };
     }
 
+    const orderedIds = [...candidateIds].sort((a,b)=> a<b?-1:a>b?1:0);
     const candidates: SearchDocument[] = [];
-    for (const id of candidateIds) {
+    for (const id of orderedIds) {
       const indexed = this.documents.get(id);
       if (indexed) candidates.push(indexed.document);
     }
 
-    return rankDocuments(candidates, query, options);
+    return rankDocuments(candidates, query, { ...options, budget });
   }
 
   private addPosting(token: string, id: string): void {
@@ -157,20 +179,27 @@ export class RunSearchIndex {
     if (index >= 0) this.allTokens.splice(index, 1);
   }
 
-  private matchingTokens(term: string, maxEditDistance?: number): Set<string> {
+  private matchingTokens(term: string, maxEditDistance: number | undefined, budget: SearchBudget): Set<string> {
     const matches = new Set<string>();
+    const canScan = (): boolean => {
+      if (budget.scannedTokens >= budget.tokenScanLimit) { budget.exhausted = true; return false; }
+      budget.scannedTokens += 1;
+      return true;
+    };
 
     if (this.postings.has(term)) matches.add(term);
 
     const bucket = this.prefixBuckets.get(prefixKey(term));
     if (bucket) {
       for (const token of bucket) {
+        if (!canScan()) break;
         if (token !== term && token.startsWith(term)) matches.add(token);
       }
     }
 
     if (term.length >= 2) {
       for (const token of this.allTokens) {
+        if (!canScan()) break;
         if (token.length < term.length || token === term || token.startsWith(term)) continue;
         if (token.includes(term)) matches.add(token);
       }
@@ -187,11 +216,13 @@ export class RunSearchIndex {
       const tokens = this.tokensByLength.get(length);
       if (!tokens) continue;
       for (const token of tokens) {
+        if (!canScan()) break;
         if (matches.has(token)) continue;
         if (boundedEditDistance(term, token, distance) <= distance) {
           matches.add(token);
         }
       }
+      if (budget.exhausted) break;
     }
 
     return matches;
