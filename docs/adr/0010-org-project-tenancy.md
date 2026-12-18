@@ -80,6 +80,15 @@ place.
 reverse. The legacy key is recoverable from the target (`decodeURIComponent`),
 so a lost report can be rebuilt from the `legacy/` prefix.
 
+Tenant provisioning uses `provisionTenant` as a saga: scope, membership,
+repository seeds, backfill and ledger commit each have reverse compensation.
+A failure rolls back every completed step and records `tenant.provision.failed`
+plus one `tenant.provision.compensated` event per step. Audit sink failures are
+isolated so they cannot abort compensation, idempotency keys are bound to the
+org/project/principal/role that first used them, membership revocation matches
+the exact project list, and deterministic record ids retain every owning tenant
+key for cross-tenant denial detection.
+
 ### Stack
 
 1. Model + enforcement + isolation suite + backfill (this change). The

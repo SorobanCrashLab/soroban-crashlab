@@ -63,6 +63,16 @@ flowchart TB
 | `src/proxy.ts`, `src/rate-limit.ts`, `src/lib/rbac.ts` | Rarely — every API request passes through them | Security review; see [SECURITY.md](../../SECURITY.md) |
 | A workflow under `.github/workflows` | Yes, with actions pinned to SHAs (`action-pins.yml`) | Required checks: talk to a maintainer first |
 
+Timeline correlation is built by `apps/web/src/lib/timeline-sync`: logs and
+sequence frames are ordered by logical sequence rather than skewed wall clocks,
+and diagnostics are scoped per run so identical sequence numbers in concurrent
+runs do not cross-correlate. Exposed state includes `orderedLogIdsByRun`,
+`orderedSequenceIdsByRun`, clock-skew warnings and sequence gaps.
+
+Tenant mutations follow the saga in `apps/web/src/lib/tenancy/provisioning.ts`;
+see [ADR-0010](../adr/0010-org-project-tenancy.md) for rollback and idempotency
+guarantees.
+
 ## (a) Campaign execution and failure capture
 
 How one seed becomes a recorded failure. Entry point:

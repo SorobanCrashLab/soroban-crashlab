@@ -35,7 +35,7 @@ export function loadMembershipDirectory(
 
 export interface MutableMembershipDirectory extends MembershipDirectory {
   provisionMembership(membership: Membership): { created: boolean; membership: Membership };
-  revokeMembership(membership: Pick<Membership, 'principal' | 'orgId' | 'role'>): boolean;
+  revokeMembership(membership: Pick<Membership, 'principal' | 'orgId' | 'projects' | 'role'>): boolean;
   listMemberships(): readonly Membership[];
 }
 
@@ -77,7 +77,8 @@ export function createMutableMembershipDirectory(initial: readonly Membership[] 
         (m) =>
           m.principal === membership.principal &&
           m.orgId === membership.orgId &&
-          m.role === membership.role,
+          m.role === membership.role &&
+          matchesProjects(m.projects, membership.projects),
       );
       if (idx === -1) return false;
       entries.splice(idx, 1);

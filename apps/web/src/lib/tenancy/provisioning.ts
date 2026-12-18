@@ -35,10 +35,12 @@ export interface CompensationLogEntry {
   error?: string;
 }
 
-export interface ProvisioningResult<T extends object> {
+export interface ProvisioningResult {
   status: 'completed';
   replayed: boolean;
   idempotencyKey: string;
+  principal: string;
+  role: UserRole;
   scope: TenantScope;
   executedSteps: ProvisioningStepName[];
   createdRecordIds: string[];
@@ -65,7 +67,7 @@ export interface ProvisioningSagaOptions<T extends object> {
   repository: ScopedRepository<T>;
   seedRecords: Array<{ id: string; data: T }>;
   scopeRegistry?: Set<string>;
-  idempotencyLedger?: Map<string, ProvisioningResult<T>>;
+  idempotencyLedger?: Map<string, ProvisioningResult>;
   backfill?: {
     store: BackfillStore;
     tenantOwnedPrefixes: readonly string[];
@@ -96,20 +98,36 @@ export class ProvisioningSagaError extends Error {
 
 export function provisionTenant<T extends object>(
   options: ProvisioningSagaOptions<T>,
-): ProvisioningResult<T> {
+): ProvisioningResult {
   const audit = options.audit ?? recordAuditEvent;
+  const emitAudit: TenantAuditSink = (entry) => {
+    try {
+      audit(entry);
+    } catch {}
+  };
   const orchestrator = options.orchestrator ?? defaultProvisioningOrchestrator;
   const target = `org/${options.orgId}/project/${options.projectId}`;
+  const requestedScope = systemTenantScope(options.orgId, options.projectId);
 
   const existingResult = options.idempotencyLedger?.get(options.idempotencyKey);
   if (existingResult) {
+    if (
+      existingResult.scope.orgId !== requestedScope.orgId ||
+      existingResult.scope.projectId !== requestedScope.projectId ||
+      existingResult.principal !== options.principal ||
+      existingResult.role !== options.role
+    ) {
+      throw new Error(
+        `Idempotency key "${options.idempotencyKey}" was already used for a different provisioning target`,
+      );
+    }
     return {
       ...existingResult,
       replayed: true,
     };
   }
 
-  audit({
+  emitAudit({
     action: 'tenant.provision.started',
     actor: options.principal,
     target,
@@ -122,7 +140,7 @@ export function provisionTenant<T extends object>(
 
   let scope: TenantScope | null = null;
   const createdRecordIds: string[] = [];
-  let backfillReport: BackfillReport | null = null;
+  const state: { backfillReport: BackfillReport | null } = { backfillReport: null };
 
   const runStep = <R>(step: ProvisioningStepName, execute: () => R): R => {
     try {
@@ -131,7 +149,7 @@ export function provisionTenant<T extends object>(
       return value;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      audit({
+      emitAudit({
         action: 'tenant.provision.failed',
         actor: options.principal,
         target,
@@ -150,7 +168,7 @@ export function provisionTenant<T extends object>(
             detail: entry.detail,
           };
           compensations.push(logEntry);
-          audit({
+          emitAudit({
             action: 'tenant.provision.compensated',
             actor: options.principal,
             target,
@@ -171,7 +189,7 @@ export function provisionTenant<T extends object>(
             error: compMsg,
           };
           compensations.push(logEntry);
-          audit({
+          emitAudit({
             action: 'tenant.provision.compensated',
             actor: options.principal,
             target,
@@ -200,7 +218,6 @@ export function provisionTenant<T extends object>(
 
   // Step 1: Validate and allocate tenant scope
   scope = runStep('allocate_scope', () => {
-    const resolved = systemTenantScope(options.orgId, options.projectId);
     if (options.scopeRegistry) {
       const key = `${options.orgId}/${options.projectId}`;
       const existed = options.scopeRegistry.has(key);
@@ -215,7 +232,7 @@ export function provisionTenant<T extends object>(
         });
       }
     }
-    return resolved;
+    return requestedScope;
   });
 
   // Step 2: Provision principal membership
@@ -234,6 +251,7 @@ export function provisionTenant<T extends object>(
           options.directory.revokeMembership({
             principal: options.principal,
             orgId: options.orgId,
+            projects: [options.projectId],
             role: options.role,
           });
         },
@@ -272,7 +290,7 @@ export function provisionTenant<T extends object>(
       orgId: options.orgId,
       projectId: options.projectId,
     });
-    backfillReport = report;
+    state.backfillReport = report;
     if (report.moves.length > 0) {
       compensationStack.push({
         step: 'run_backfill',
@@ -288,14 +306,16 @@ export function provisionTenant<T extends object>(
   });
 
   // Step 5: Finalize provisioning and commit idempotency ledger
-  const result: ProvisioningResult<T> = {
+  const result: ProvisioningResult = {
     status: 'completed',
     replayed: false,
     idempotencyKey: options.idempotencyKey,
+    principal: options.principal,
+    role: options.role,
     scope,
     executedSteps: [...executedSteps, 'finalize_provisioning'],
     createdRecordIds,
-    backfillReport,
+    backfillReport: state.backfillReport,
   };
 
   runStep('finalize_provisioning', () => {
@@ -309,17 +329,18 @@ export function provisionTenant<T extends object>(
       });
       options.idempotencyLedger.set(options.idempotencyKey, result);
     }
-    audit({
-      action: 'tenant.provision.completed',
-      actor: options.principal,
-      target,
-      orgId: options.orgId,
-      metadata: {
-        idempotencyKey: options.idempotencyKey,
-        createdRecords: createdRecordIds.length,
-        backfillMoves: backfillReport?.moves.length ?? 0,
-      },
-    });
+  });
+
+  emitAudit({
+    action: 'tenant.provision.completed',
+    actor: options.principal,
+    target,
+    orgId: options.orgId,
+    metadata: {
+      idempotencyKey: options.idempotencyKey,
+      createdRecords: createdRecordIds.length,
+      backfillMoves: state.backfillReport?.moves.length ?? 0,
+    },
   });
 
   return result;
