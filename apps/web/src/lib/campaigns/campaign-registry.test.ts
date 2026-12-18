@@ -11,6 +11,19 @@ import {
 } from './campaign-registry';
 
 const START = '2026-10-19T00:00:00.000Z';
+const CAMPAIGN_STATUSES = ['queued', 'running', 'paused', 'completed', 'cancelled', 'failed'] as const;
+const ALLOWED_TRANSITIONS = new Set([
+  'queued->running',
+  'queued->cancelled',
+  'queued->failed',
+  'running->paused',
+  'running->completed',
+  'running->cancelled',
+  'running->failed',
+  'paused->running',
+  'paused->cancelled',
+  'paused->failed',
+]);
 
 beforeEach(() => resetCampaignRegistry());
 
@@ -115,6 +128,49 @@ describe('campaign registry', () => {
     ]);
     expect(record?.status).toBe('paused');
     expect(record?.startedAt).toBe('2026-10-19T00:01:00.000Z');
+  });
+
+  it('audits every status pair and rejects transitions outside the state machine', () => {
+    for (const from of CAMPAIGN_STATUSES) {
+      for (const to of CAMPAIGN_STATUSES) {
+        const id = `transition-${from}-${to}`;
+        const at = '2026-10-19T00:30:00.000Z';
+        registerCampaign({ id, status: from, createdAt: START });
+        const record = markCampaignStatus(id, to, at);
+        const transition = record?.statusTransitions.at(-1);
+        const isSameStatus = from === to;
+        const isAllowed = isSameStatus || ALLOWED_TRANSITIONS.has(`${from}->${to}`);
+
+        expect(transition).toEqual({
+          from,
+          to,
+          at,
+          allowed: isAllowed,
+          reasonCode: isSameStatus
+            ? 'already_in_status'
+            : isAllowed
+              ? 'transition_applied'
+              : ['completed', 'cancelled', 'failed'].includes(from)
+                ? 'terminal_state'
+                : 'transition_not_allowed',
+        });
+        expect(record?.status).toBe(isAllowed ? to : from);
+      }
+    }
+  });
+
+  it('does not let metadata refresh bypass transition validation', () => {
+    registerCampaign({ id: 'terminal-refresh', status: 'completed', createdAt: START });
+
+    const updated = registerCampaign({ id: 'terminal-refresh', status: 'running' });
+
+    expect(updated?.status).toBe('completed');
+    expect(updated?.statusTransitions.at(-1)).toMatchObject({
+      from: 'completed',
+      to: 'running',
+      allowed: false,
+      reasonCode: 'terminal_state',
+    });
   });
 
   it('serves a downsampled series with campaign metadata', () => {
