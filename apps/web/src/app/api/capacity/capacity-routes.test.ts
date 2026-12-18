@@ -25,6 +25,39 @@ const QUOTA_ENV = [
 
 const OPERATOR_KEY = 'operator-key-for-tests';
 
+class RequestBarrier {
+  private arrived = 0;
+  private release!: () => void;
+  private readonly released = new Promise<void>((resolve) => {
+    this.release = resolve;
+  });
+
+  constructor(private readonly parties: number) {}
+
+  async wait(): Promise<void> {
+    this.arrived += 1;
+
+    if (this.arrived === this.parties) {
+      this.release();
+    }
+
+    await this.released;
+  }
+}
+
+class BarrierIdempotencyStore extends InMemoryIdempotencyStore {
+  constructor(private readonly barrier: RequestBarrier) {
+    super();
+  }
+
+  override async get<T>(scope: string, key: string) {
+    const existing = await super.get<T>(scope, key);
+    await this.barrier.wait();
+    return existing;
+  }
+}
+
+
 function campaignRequest(body: unknown, headers: Record<string, string> = {}): NextRequest {
   return new NextRequest('http://localhost/api/campaigns', {
     method: 'POST',
@@ -118,6 +151,55 @@ describe('POST /api/campaigns — quota enforcement at creation (#1904)', () => 
     const res = await createCampaign(campaignRequest({ workers: 'many' }));
     expect(res.status).toBe(400);
     expect((await res.json()).code).toBe('VALIDATION_ERROR');
+  });
+
+
+it('does not overshoot concurrent worker quotas', async () => {
+  const consumers = 8;
+
+  process.env.CRASHLAB_QUOTA_CONCURRENT_WORKERS = '4';
+
+  resetIdempotencyStore(
+    new BarrierIdempotencyStore(new RequestBarrier(consumers)),
+  );
+
+  const responses = await Promise.all(
+    Array.from({ length: consumers }, (_, index) =>
+      createCampaign(
+        campaignRequest(
+          { workers: 1 },
+          { 'Idempotency-Key': `concurrent-${index}` },
+        ),
+      ),
+    ),
+  );
+
+  const admitted = responses.filter((response) => response.status === 201);
+  const rejected = responses.filter((response) => response.status === 429);
+
+  expect(admitted).toHaveLength(4);
+  expect(rejected).toHaveLength(4);
+
+  for (const response of rejected) {
+    const body = await response.json();
+
+    expect(body.code).toBe('QUOTA_EXCEEDED');
+    expect(body.quota.resource).toBe('concurrent_workers');
+    expect(body.quota.limit).toBe(4);
+    expect(body.quota.requested).toBe(1);
+  }
+
+  const report = await capacityReport(
+    new NextRequest('http://localhost/api/capacity'),
+  );
+
+  const { data } = await report.json();
+
+  expect(data.usage.activeWorkers).toBe(4);
+  expect(data.usage.activeWorkers).toBeGreaterThanOrEqual(0);
+  expect(data.usage.seedsToday).toBeGreaterThanOrEqual(0);
+  expect(data.usage.rpcCallsToday).toBeGreaterThanOrEqual(0);
+  expect(data.usage.storageBytes).toBeGreaterThanOrEqual(0);
   });
 });
 
