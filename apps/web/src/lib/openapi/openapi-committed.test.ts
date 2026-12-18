@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildOpenApiSpec, serializeOpenApiSpec } from './spec';
+import { diffOpenApiSpecs } from './spec-diff'
 
 const COMMITTED = path.join(process.cwd(), 'src', 'lib', 'openapi', 'openapi.json');
 
@@ -30,5 +31,25 @@ describe('committed openapi.json', () => {
     const parsed = JSON.parse(first) as { paths: Record<string, unknown> };
     const keys = Object.keys(parsed.paths);
     expect(keys).toEqual([...keys].sort());
+  });
+
+  it('detects drift between the route catalog and committed spec', () => {
+    const committed = JSON.parse(
+      fs.readFileSync(COMMITTED, 'utf8'),
+    );
+
+    const generated = buildOpenApiSpec();
+
+    const diff = diffOpenApiSpecs(committed, generated);
+
+    expect(
+      diff.breaking,
+      'committed spec contains routes or fields removed from the generated contract',
+    ).toEqual([]);
+
+    expect(
+      diff.additive,
+      'generated spec contains undocumented routes or fields',
+    ).toEqual([]);
   });
 });
