@@ -68,7 +68,7 @@ function createHarness() {
   const projectId = newTenantId('prj');
   const principal = 'github:tenant-owner';
   const scopeRegistry = new Set<string>();
-  const idempotencyLedger = new Map<string, ProvisioningResult<ConfigRecord>>();
+  const idempotencyLedger = new Map<string, ProvisioningResult>();
   const directory = createMutableMembershipDirectory();
   const backingMap = new Map<string, ConfigRecord & { id: string }>();
   const repository = new ScopedRepository<ConfigRecord>({
@@ -418,5 +418,162 @@ describe('tenant provisioning saga and compensation (HRD-154)', () => {
     expect(h.directory.listMemberships()).toHaveLength(1);
     expect(h.repository.list(firstSuccess.scope)).toHaveLength(2);
     expect(h.legacyData.get('rbac:role:github:tenant-owner')).toEqual({ role: 'maintainer' });
+  });
+
+  it('rejects an idempotency replay when the tenant target or principal differs', () => {
+    const h = createHarness();
+    const idempotencyKey = 'prov-target-mismatch';
+
+    provisionTenant({
+      orgId: h.orgId,
+      projectId: h.projectId,
+      principal: h.principal,
+      role: 'maintainer',
+      idempotencyKey,
+      directory: h.directory,
+      repository: h.repository,
+      seedRecords: h.seedRecords,
+      scopeRegistry: h.scopeRegistry,
+      idempotencyLedger: h.idempotencyLedger,
+      audit: h.audit,
+    });
+
+    expect(() =>
+      provisionTenant({
+        orgId: h.orgId,
+        projectId: newTenantId('prj'),
+        principal: h.principal,
+        role: 'maintainer',
+        idempotencyKey,
+        directory: h.directory,
+        repository: h.repository,
+        seedRecords: h.seedRecords,
+        scopeRegistry: h.scopeRegistry,
+        idempotencyLedger: h.idempotencyLedger,
+        audit: h.audit,
+      }),
+    ).toThrow(/different provisioning target/);
+
+    expect(() =>
+      provisionTenant({
+        orgId: h.orgId,
+        projectId: h.projectId,
+        principal: 'github:someone-else',
+        role: 'maintainer',
+        idempotencyKey,
+        directory: h.directory,
+        repository: h.repository,
+        seedRecords: h.seedRecords,
+        scopeRegistry: h.scopeRegistry,
+        idempotencyLedger: h.idempotencyLedger,
+        audit: h.audit,
+      }),
+    ).toThrow(/different provisioning target/);
+
+    expect(h.scopeRegistry.size).toBe(1);
+    expect(h.directory.listMemberships()).toHaveLength(1);
+    expect(h.backingMap.size).toBe(2);
+  });
+
+  it('preserves an existing membership for another project when compensating', () => {
+    const h = createHarness();
+    const otherProject = newTenantId('prj');
+    h.directory.provisionMembership({
+      principal: h.principal,
+      orgId: h.orgId,
+      projects: [otherProject],
+      role: 'maintainer',
+    });
+
+    const orchestrator = new FakeProvisioningOrchestrator({
+      failAtStep: 'finalize_provisioning',
+      failPhase: 'before',
+    });
+
+    expect(() =>
+      provisionTenant({
+        orgId: h.orgId,
+        projectId: h.projectId,
+        principal: h.principal,
+        role: 'maintainer',
+        idempotencyKey: 'prov-other-project-membership',
+        directory: h.directory,
+        repository: h.repository,
+        seedRecords: h.seedRecords,
+        scopeRegistry: h.scopeRegistry,
+        idempotencyLedger: h.idempotencyLedger,
+        audit: h.audit,
+        orchestrator,
+      }),
+    ).toThrow(ProvisioningSagaError);
+
+    expect(h.directory.listMemberships()).toEqual([
+      {
+        principal: h.principal,
+        orgId: h.orgId,
+        projects: [otherProject],
+        role: 'maintainer',
+      },
+    ]);
+  });
+
+  it('completes compensation and omits completion audit when the audit sink throws', () => {
+    const h = createHarness();
+    const orchestrator = new FakeProvisioningOrchestrator({
+      failAtStep: 'finalize_provisioning',
+      failPhase: 'after',
+    });
+    const throwingAudit = () => {
+      throw new Error('audit sink unavailable');
+    };
+
+    expect(() =>
+      provisionTenant({
+        orgId: h.orgId,
+        projectId: h.projectId,
+        principal: h.principal,
+        role: 'maintainer',
+        idempotencyKey: 'prov-audit-sink-throws',
+        directory: h.directory,
+        repository: h.repository,
+        seedRecords: h.seedRecords,
+        scopeRegistry: h.scopeRegistry,
+        idempotencyLedger: h.idempotencyLedger,
+        backfill: { store: h.legacyStore, tenantOwnedPrefixes: ['run:', 'artifact:'] },
+        audit: throwingAudit,
+        orchestrator,
+      }),
+    ).toThrow(ProvisioningSagaError);
+
+    expect(h.scopeRegistry.size).toBe(0);
+    expect(h.directory.listMemberships()).toEqual([]);
+    expect(h.backingMap.size).toBe(0);
+    expect(h.idempotencyLedger.size).toBe(0);
+    expect(h.audits).toEqual([]);
+  });
+
+  it('keeps cross-tenant id ownership after deleting one of multiple scoped records', () => {
+    const orgA = newTenantId('org');
+    const orgB = newTenantId('org');
+    const projectA = newTenantId('prj');
+    const projectB = newTenantId('prj');
+    const foreignProject = newTenantId('prj');
+    const recordId = 'cfg-shared-id';
+    const audits: AuditEntryInput[] = [];
+    const repository = new ScopedRepository<ConfigRecord>({
+      collection: 'cfg',
+      audit: (entry) => audits.push(entry),
+    });
+    const scopeA = systemTenantScope(orgA, projectA);
+    const scopeB = systemTenantScope(orgB, projectB);
+    const scopeForeign = systemTenantScope(orgA, foreignProject);
+
+    repository.upsert(scopeA, recordId, { name: 'a', tier: 'pro' });
+    repository.upsert(scopeB, recordId, { name: 'b', tier: 'pro' });
+    expect(repository.delete(scopeA, recordId)).toBe(true);
+
+    expect(repository.get(scopeB, recordId)).toMatchObject({ id: recordId, name: 'b' });
+    expect(repository.get(scopeForeign, recordId)).toBeNull();
+    expect(audits.some((entry) => entry.action === 'tenant.access.denied')).toBe(true);
   });
 });

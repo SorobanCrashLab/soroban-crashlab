@@ -24,6 +24,7 @@ export interface SequenceFrame {
     durationMs: number;
     timestamp?: number; // estimated timestamp
     logEntryIds?: string[]; // correlated log entries
+    runId?: string;
 }
 
 export type TimelineWarningType =
@@ -35,6 +36,7 @@ export type TimelineWarningType =
 export interface TimelineWarning {
     type: TimelineWarningType;
     severity: 'warn' | 'error';
+    runId?: string;
     message: string;
     skewMs?: number;
     logIds?: string[];
@@ -45,6 +47,7 @@ export interface TimelineWarning {
 
 export interface TimelineGap {
     kind: 'sequence_gap' | 'unmatched_frame' | 'missing_step_reference';
+    runId?: string;
     fromOrder?: number;
     toOrder?: number;
     missingOrders?: number[];
@@ -62,6 +65,8 @@ export interface TimelineIndex {
     // Timeline ordering
     orderedLogIds: string[];
     orderedSequenceIds: string[];
+    orderedLogIdsByRun: Map<string, string[]>;
+    orderedSequenceIdsByRun: Map<string, string[]>;
     // Clock skew & gap diagnostics
     warnings: TimelineWarning[];
     gaps: TimelineGap[];
@@ -71,7 +76,16 @@ export interface TimelineIndex {
 export interface CorrelationConfig {
     epsilonMs: number; // tolerance for timestamp matching
     useSequenceOrder: boolean; // prefer sequence order over timestamps
+    runId?: string;
     onWarning?: (warning: TimelineWarning) => void;
+}
+
+function effectiveRunId(value: string | undefined, config: CorrelationConfig): string {
+    return value || config.runId || '';
+}
+
+function runIdsMatch(logRunId: string, frameRunId: string): boolean {
+    return !logRunId || !frameRunId || logRunId === frameRunId;
 }
 
 /**
@@ -187,21 +201,45 @@ export function buildTimelineIndex(
         sequenceMap.set(frame.id, frame);
     }
 
-    const sortedFrames = [...sequenceFrames].sort((a, b) => a.order - b.order);
-    const frameByOrder = new Map<number, SequenceFrame>();
-    for (const frame of sortedFrames) {
-        if (!frameByOrder.has(frame.order)) {
-            frameByOrder.set(frame.order, frame);
-        }
+    const runIdForLog = (entry: LogEntry) => effectiveRunId(entry.runId, config);
+    const runIdForFrame = (frame: SequenceFrame) => effectiveRunId(frame.runId, config);
+
+    const framesByRun = new Map<string, SequenceFrame[]>();
+    for (const frame of sequenceFrames) {
+        const runId = runIdForFrame(frame);
+        const group = framesByRun.get(runId) ?? [];
+        group.push(frame);
+        framesByRun.set(runId, group);
     }
 
-    const orderedSequenceIds = sortedFrames.map(f => f.id);
+    const sortedFramesByRun = new Map<string, SequenceFrame[]>();
+    const frameByRunOrder = new Map<string, Map<number, SequenceFrame>>();
+    for (const [runId, frames] of framesByRun) {
+        const sorted = [...frames].sort((a, b) => a.order - b.order);
+        sortedFramesByRun.set(runId, sorted);
+        const byOrder = new Map<number, SequenceFrame>();
+        for (const frame of sorted) {
+            if (!byOrder.has(frame.order)) byOrder.set(frame.order, frame);
+        }
+        frameByRunOrder.set(runId, byOrder);
+    }
+
+    const sortedFrames = [...sequenceFrames].sort((a, b) => a.order - b.order);
+    const orderedSequenceIdsByRun = new Map(
+        [...sortedFramesByRun].map(([runId, frames]) => [runId, frames.map(f => f.id)]),
+    );
+    const orderedSequenceIds = [...orderedSequenceIdsByRun.values()].flat();
+
+    const hasFrameForOrder = (runId: string, order: number): boolean =>
+        (frameByRunOrder.get(runId)?.has(order) ?? false) ||
+        (runId !== '' && (frameByRunOrder.get('')?.has(order) ?? false));
 
     // First pass: explicit correlations (stepId / sequenceOrder)
     for (const entry of logEntries) {
+        const entryRunId = runIdForLog(entry);
         if (entry.stepId) {
             const targetFrame = sequenceMap.get(entry.stepId);
-            if (targetFrame) {
+            if (targetFrame && runIdsMatch(entryRunId, runIdForFrame(targetFrame))) {
                 logToSequence.set(entry.id, entry.stepId);
                 const existing = sequenceToLogs.get(entry.stepId) || [];
                 existing.push(entry.id);
@@ -211,6 +249,7 @@ export function buildTimelineIndex(
                 const gapMsg = `Log "${entry.id}" references missing sequence step "${entry.stepId}"`;
                 gaps.push({
                     kind: 'missing_step_reference',
+                    runId: entryRunId || undefined,
                     logId: entry.id,
                     frameId: entry.stepId,
                     message: gapMsg,
@@ -218,6 +257,7 @@ export function buildTimelineIndex(
                 warnings.push({
                     type: 'missing_step',
                     severity: 'warn',
+                    runId: entryRunId || undefined,
                     message: gapMsg,
                     logIds: [entry.id],
                     frameIds: [entry.stepId],
@@ -228,7 +268,10 @@ export function buildTimelineIndex(
             }
         } else if (entry.sequenceOrder !== undefined) {
             explicitOrderByLogId.set(entry.id, entry.sequenceOrder);
-            const frame = frameByOrder.get(entry.sequenceOrder);
+            const candidates = sortedFrames.filter(
+                (frame) => frame.order === entry.sequenceOrder && runIdsMatch(entryRunId, runIdForFrame(frame)),
+            );
+            const frame = candidates.find((candidate) => runIdForFrame(candidate) === entryRunId) ?? candidates[0];
             if (frame) {
                 logToSequence.set(entry.id, frame.id);
                 const existing = sequenceToLogs.get(frame.id) || [];
@@ -238,6 +281,7 @@ export function buildTimelineIndex(
                 const gapMsg = `Log "${entry.id}" references missing sequence order ${entry.sequenceOrder}`;
                 gaps.push({
                     kind: 'missing_step_reference',
+                    runId: entryRunId || undefined,
                     logId: entry.id,
                     fromOrder: entry.sequenceOrder,
                     message: gapMsg,
@@ -245,6 +289,7 @@ export function buildTimelineIndex(
                 warnings.push({
                     type: 'missing_step',
                     severity: 'warn',
+                    runId: entryRunId || undefined,
                     message: gapMsg,
                     logIds: [entry.id],
                     expectedOrder: entry.sequenceOrder,
@@ -262,6 +307,7 @@ export function buildTimelineIndex(
 
         for (const frame of sortedFrames) {
             if (frame.timestamp === undefined) continue;
+            if (!runIdsMatch(runIdForLog(entry), runIdForFrame(frame))) continue;
             const diff = Math.abs(entry.timestamp - frame.timestamp);
             if (diff < bestDiff && diff <= config.epsilonMs) {
                 bestDiff = diff;
@@ -284,12 +330,17 @@ export function buildTimelineIndex(
 
     if (config.useSequenceOrder && stillUnmatched.length > 0 && sortedFrames.length > 0) {
         for (let i = 0; i < stillUnmatched.length; i++) {
-            const frameIdx = Math.min(
-                Math.floor((i / stillUnmatched.length) * sortedFrames.length),
-                sortedFrames.length - 1
-            );
-            const frame = sortedFrames[frameIdx];
             const entry = stillUnmatched[i];
+            const entryRunId = runIdForLog(entry);
+            const candidateFrames = sortedFrames.filter(
+                (frame) => runIdsMatch(entryRunId, runIdForFrame(frame)),
+            );
+            if (candidateFrames.length === 0) continue;
+            const frameIdx = Math.min(
+                Math.floor((i / stillUnmatched.length) * candidateFrames.length),
+                candidateFrames.length - 1
+            );
+            const frame = candidateFrames[frameIdx];
             logToSequence.set(entry.id, frame.id);
             const existing = sequenceToLogs.get(frame.id) || [];
             existing.push(entry.id);
@@ -297,12 +348,25 @@ export function buildTimelineIndex(
         }
     }
 
-    const orderedLogIds = computeLogicalOrderedLogIds(
-        logEntries,
-        explicitOrderByLogId,
-        inputIndexByLogId,
-        config.useSequenceOrder,
+    const logsByRun = new Map<string, LogEntry[]>();
+    for (const entry of logEntries) {
+        const runId = runIdForLog(entry);
+        const group = logsByRun.get(runId) ?? [];
+        group.push(entry);
+        logsByRun.set(runId, group);
+    }
+    const orderedLogIdsByRun = new Map(
+        [...logsByRun].map(([runId, entries]) => [
+            runId,
+            computeLogicalOrderedLogIds(
+                entries,
+                explicitOrderByLogId,
+                inputIndexByLogId,
+                config.useSequenceOrder,
+            ),
+        ]),
     );
+    const orderedLogIds = [...orderedLogIdsByRun.values()].flat();
 
     // Detect cross-entity clock skew between correlated logs and frames
     for (const [logId, frameId] of logToSequence.entries()) {
@@ -317,6 +381,7 @@ export function buildTimelineIndex(
             warnings.push({
                 type: 'clock_skew',
                 severity: 'warn',
+                runId: runIdForLog(entry) || runIdForFrame(frame) || undefined,
                 skewMs,
                 logIds: [entry.id],
                 frameIds: [frame.id],
@@ -326,116 +391,148 @@ export function buildTimelineIndex(
     }
 
     // Detect causal timestamp inversions across logically ordered logs
-    const orderedRankedLogs = logEntries
-        .filter((e) => explicitOrderByLogId.has(e.id))
-        .sort((a, b) => {
+    const rankedLogsByRun = new Map<string, LogEntry[]>();
+    for (const entry of logEntries) {
+        if (!explicitOrderByLogId.has(entry.id)) continue;
+        const runId = runIdForLog(entry);
+        const group = rankedLogsByRun.get(runId) ?? [];
+        group.push(entry);
+        rankedLogsByRun.set(runId, group);
+    }
+
+    for (const [runId, rankedLogs] of rankedLogsByRun) {
+        const orderedRankedLogs = [...rankedLogs].sort((a, b) => {
             const orderDiff = explicitOrderByLogId.get(a.id)! - explicitOrderByLogId.get(b.id)!;
             if (orderDiff !== 0) return orderDiff;
             return a.timestamp - b.timestamp || (inputIndexByLogId.get(a.id) ?? 0) - (inputIndexByLogId.get(b.id) ?? 0);
         });
 
-    let maxSeenLog: { entry: LogEntry; order: number } | null = null;
-    for (const entry of orderedRankedLogs) {
-        const order = explicitOrderByLogId.get(entry.id)!;
-        if (maxSeenLog && order > maxSeenLog.order && entry.timestamp < maxSeenLog.entry.timestamp) {
-            const skewMs = maxSeenLog.entry.timestamp - entry.timestamp;
-            if (skewMs > maxObservedSkewMs) maxObservedSkewMs = skewMs;
-            warnings.push({
-                type: 'timestamp_inversion',
-                severity: 'warn',
-                skewMs,
-                logIds: [maxSeenLog.entry.id, entry.id],
-                expectedOrder: maxSeenLog.order,
-                actualOrder: order,
-                message: `Timestamp inversion of ${skewMs}ms: log "${entry.id}" (order ${order}, ts ${entry.timestamp}) precedes "${maxSeenLog.entry.id}" (order ${maxSeenLog.order}, ts ${maxSeenLog.entry.timestamp})`,
-            });
-        }
-        if (!maxSeenLog || entry.timestamp >= maxSeenLog.entry.timestamp) {
-            maxSeenLog = { entry, order };
+        let maxSeenLog: { entry: LogEntry; order: number } | null = null;
+        for (const entry of orderedRankedLogs) {
+            const order = explicitOrderByLogId.get(entry.id)!;
+            if (maxSeenLog && order > maxSeenLog.order && entry.timestamp < maxSeenLog.entry.timestamp) {
+                const skewMs = maxSeenLog.entry.timestamp - entry.timestamp;
+                if (skewMs > maxObservedSkewMs) maxObservedSkewMs = skewMs;
+                warnings.push({
+                    type: 'timestamp_inversion',
+                    severity: 'warn',
+                    runId: runId || undefined,
+                    skewMs,
+                    logIds: [maxSeenLog.entry.id, entry.id],
+                    expectedOrder: maxSeenLog.order,
+                    actualOrder: order,
+                    message: `Timestamp inversion of ${skewMs}ms: log "${entry.id}" (order ${order}, ts ${entry.timestamp}) precedes "${maxSeenLog.entry.id}" (order ${maxSeenLog.order}, ts ${maxSeenLog.entry.timestamp})`,
+                });
+            }
+            if (!maxSeenLog || entry.timestamp >= maxSeenLog.entry.timestamp) {
+                maxSeenLog = { entry, order };
+            }
         }
     }
 
     // Detect causal timestamp inversions across ordered sequence frames
-    let maxSeenFrame: SequenceFrame | null = null;
-    for (const frame of sortedFrames) {
-        if (frame.timestamp === undefined) continue;
-        if (maxSeenFrame && maxSeenFrame.timestamp !== undefined && frame.order > maxSeenFrame.order && frame.timestamp < maxSeenFrame.timestamp) {
-            const skewMs = maxSeenFrame.timestamp - frame.timestamp;
-            if (skewMs > maxObservedSkewMs) maxObservedSkewMs = skewMs;
-            warnings.push({
-                type: 'timestamp_inversion',
-                severity: 'warn',
-                skewMs,
-                frameIds: [maxSeenFrame.id, frame.id],
-                expectedOrder: maxSeenFrame.order,
-                actualOrder: frame.order,
-                message: `Frame timestamp inversion of ${skewMs}ms: frame "${frame.id}" (order ${frame.order}) precedes "${maxSeenFrame.id}" (order ${maxSeenFrame.order})`,
-            });
-        }
-        if (!maxSeenFrame || maxSeenFrame.timestamp === undefined || frame.timestamp >= maxSeenFrame.timestamp) {
-            maxSeenFrame = frame;
+    for (const [runId, frames] of sortedFramesByRun) {
+        let maxSeenFrame: SequenceFrame | null = null;
+        for (const frame of frames) {
+            if (frame.timestamp === undefined) continue;
+            if (maxSeenFrame && maxSeenFrame.timestamp !== undefined && frame.order > maxSeenFrame.order && frame.timestamp < maxSeenFrame.timestamp) {
+                const skewMs = maxSeenFrame.timestamp - frame.timestamp;
+                if (skewMs > maxObservedSkewMs) maxObservedSkewMs = skewMs;
+                warnings.push({
+                    type: 'timestamp_inversion',
+                    severity: 'warn',
+                    runId: runId || undefined,
+                    skewMs,
+                    frameIds: [maxSeenFrame.id, frame.id],
+                    expectedOrder: maxSeenFrame.order,
+                    actualOrder: frame.order,
+                    message: `Frame timestamp inversion of ${skewMs}ms: frame "${frame.id}" (order ${frame.order}) precedes "${maxSeenFrame.id}" (order ${maxSeenFrame.order})`,
+                });
+            }
+            if (!maxSeenFrame || maxSeenFrame.timestamp === undefined || frame.timestamp >= maxSeenFrame.timestamp) {
+                maxSeenFrame = frame;
+            }
         }
     }
 
     // Detect sequence order gaps in frames
-    const reportedMissingOrders = new Set<number>();
-    for (let i = 1; i < sortedFrames.length; i++) {
-        const prev = sortedFrames[i - 1];
-        const curr = sortedFrames[i];
-        if (curr.order - prev.order > 1) {
-            const missingOrders: number[] = [];
-            for (let o = prev.order + 1; o < curr.order; o++) {
-                missingOrders.push(o);
-                reportedMissingOrders.add(o);
-            }
-            const msg = `Sequence gap detected between order ${prev.order} and ${curr.order} (missing: ${missingOrders.join(', ')})`;
-            gaps.push({
-                kind: 'sequence_gap',
-                fromOrder: prev.order,
-                toOrder: curr.order,
-                missingOrders,
-                message: msg,
-            });
-            warnings.push({
-                type: 'sequence_gap',
-                severity: 'warn',
-                expectedOrder: prev.order + 1,
-                actualOrder: curr.order,
-                frameIds: [prev.id, curr.id],
-                message: msg,
-            });
-        }
-    }
-
-    // Detect sequence order gaps in logs not already captured by frame sequence gaps
-    const distinctLogOrders = [...new Set(logEntries.map((e) => e.sequenceOrder).filter((o): o is number => o !== undefined))].sort((a, b) => a - b);
-    for (let i = 1; i < distinctLogOrders.length; i++) {
-        const prevOrder = distinctLogOrders[i - 1];
-        const currOrder = distinctLogOrders[i];
-        if (currOrder - prevOrder > 1) {
-            const missingOrders: number[] = [];
-            for (let o = prevOrder + 1; o < currOrder; o++) {
-                if (!frameByOrder.has(o) && !reportedMissingOrders.has(o)) {
+    const reportedMissingOrders = new Map<string, Set<number>>();
+    for (const [runId, frames] of sortedFramesByRun) {
+        const reported = new Set<number>();
+        reportedMissingOrders.set(runId, reported);
+        for (let i = 1; i < frames.length; i++) {
+            const prev = frames[i - 1];
+            const curr = frames[i];
+            if (curr.order - prev.order > 1) {
+                const missingOrders: number[] = [];
+                for (let o = prev.order + 1; o < curr.order; o++) {
                     missingOrders.push(o);
-                    reportedMissingOrders.add(o);
+                    reported.add(o);
                 }
-            }
-            if (missingOrders.length > 0) {
-                const msg = `Log sequence gap detected between order ${prevOrder} and ${currOrder} (missing: ${missingOrders.join(', ')})`;
+                const msg = `Sequence gap detected between order ${prev.order} and ${curr.order} (missing: ${missingOrders.join(', ')})`;
                 gaps.push({
                     kind: 'sequence_gap',
-                    fromOrder: prevOrder,
-                    toOrder: currOrder,
+                    runId: runId || undefined,
+                    fromOrder: prev.order,
+                    toOrder: curr.order,
                     missingOrders,
                     message: msg,
                 });
                 warnings.push({
                     type: 'sequence_gap',
                     severity: 'warn',
-                    expectedOrder: prevOrder + 1,
-                    actualOrder: currOrder,
+                    runId: runId || undefined,
+                    expectedOrder: prev.order + 1,
+                    actualOrder: curr.order,
+                    frameIds: [prev.id, curr.id],
                     message: msg,
                 });
+            }
+        }
+    }
+
+    // Detect sequence order gaps in logs not already captured by frame sequence gaps
+    const logOrdersByRun = new Map<string, Set<number>>();
+    for (const entry of logEntries) {
+        if (entry.sequenceOrder === undefined) continue;
+        const runId = runIdForLog(entry);
+        const orders = logOrdersByRun.get(runId) ?? new Set<number>();
+        orders.add(entry.sequenceOrder);
+        logOrdersByRun.set(runId, orders);
+    }
+    for (const [runId, orderSet] of logOrdersByRun) {
+        const distinctLogOrders = [...orderSet].sort((a, b) => a - b);
+        const reported = reportedMissingOrders.get(runId) ?? new Set<number>();
+        for (let i = 1; i < distinctLogOrders.length; i++) {
+            const prevOrder = distinctLogOrders[i - 1];
+            const currOrder = distinctLogOrders[i];
+            if (currOrder - prevOrder > 1) {
+                const missingOrders: number[] = [];
+                for (let o = prevOrder + 1; o < currOrder; o++) {
+                    if (!hasFrameForOrder(runId, o) && !reported.has(o)) {
+                        missingOrders.push(o);
+                        reported.add(o);
+                    }
+                }
+                if (missingOrders.length > 0) {
+                    const msg = `Log sequence gap detected between order ${prevOrder} and ${currOrder} (missing: ${missingOrders.join(', ')})`;
+                    gaps.push({
+                        kind: 'sequence_gap',
+                        runId: runId || undefined,
+                        fromOrder: prevOrder,
+                        toOrder: currOrder,
+                        missingOrders,
+                        message: msg,
+                    });
+                    warnings.push({
+                        type: 'sequence_gap',
+                        severity: 'warn',
+                        runId: runId || undefined,
+                        expectedOrder: prevOrder + 1,
+                        actualOrder: currOrder,
+                        message: msg,
+                    });
+                }
             }
         }
     }
@@ -447,6 +544,7 @@ export function buildTimelineIndex(
             if (!correlated || correlated.length === 0) {
                 gaps.push({
                     kind: 'unmatched_frame',
+                    runId: runIdForFrame(frame) || undefined,
                     frameId: frame.id,
                     fromOrder: frame.order,
                     message: `Sequence frame "${frame.id}" (order ${frame.order}) has no correlated log entries`,
@@ -468,6 +566,8 @@ export function buildTimelineIndex(
         sequenceToLogs,
         orderedLogIds,
         orderedSequenceIds,
+        orderedLogIdsByRun,
+        orderedSequenceIdsByRun,
         warnings,
         gaps,
         maxObservedSkewMs,
@@ -518,9 +618,15 @@ export function findLogByTimestamp(index: TimelineIndex, timestamp: number): Log
 /**
  * Finds the sequence frame for a given order.
  */
-export function findFrameByOrder(index: TimelineIndex, order: number): SequenceFrame | null {
+export function findFrameByOrder(index: TimelineIndex, order: number, runId?: string): SequenceFrame | null {
+    if (runId !== undefined) {
+        for (const frameId of index.orderedSequenceIdsByRun.get(runId) ?? []) {
+            const frame = index.sequenceFrames.get(frameId);
+            if (frame?.order === order) return frame;
+        }
+    }
     for (const frame of index.sequenceFrames.values()) {
-        if (frame.order === order) return frame;
+        if (frame.order === order && (runId === undefined || !frame.runId || frame.runId === runId)) return frame;
     }
     return null;
 }
@@ -597,11 +703,11 @@ export function buildMockTimelineIndex(runId: string): TimelineIndex {
 
     // Mock sequence frames
     const frames: SequenceFrame[] = [
-        { id: `${runId}-step-1`, order: 1, caller: 'Invoker', callee: 'token', method: 'transfer', status: 'ok', durationMs: 12, timestamp: baseTime + 100 },
-        { id: `${runId}-step-2`, order: 2, caller: 'token', callee: 'auth', method: 'require_auth', status: 'ok', durationMs: 8, timestamp: baseTime + 150 },
-        { id: `${runId}-step-3`, order: 3, caller: 'token', callee: 'ledger', method: 'get_balance', status: 'ok', durationMs: 15, timestamp: baseTime + 200 },
-        { id: `${runId}-step-4`, order: 4, caller: 'token', callee: 'ledger', method: 'set_balance', status: 'ok', durationMs: 20, timestamp: baseTime + 250 },
-        { id: `${runId}-step-5`, order: 5, caller: 'token', callee: 'events', method: 'publish', status: 'ok', durationMs: 10, timestamp: baseTime + 300 },
+        { id: `${runId}-step-1`, order: 1, caller: 'Invoker', callee: 'token', method: 'transfer', status: 'ok', durationMs: 12, timestamp: baseTime + 100, runId },
+        { id: `${runId}-step-2`, order: 2, caller: 'token', callee: 'auth', method: 'require_auth', status: 'ok', durationMs: 8, timestamp: baseTime + 150, runId },
+        { id: `${runId}-step-3`, order: 3, caller: 'token', callee: 'ledger', method: 'get_balance', status: 'ok', durationMs: 15, timestamp: baseTime + 200, runId },
+        { id: `${runId}-step-4`, order: 4, caller: 'token', callee: 'ledger', method: 'set_balance', status: 'ok', durationMs: 20, timestamp: baseTime + 250, runId },
+        { id: `${runId}-step-5`, order: 5, caller: 'token', callee: 'events', method: 'publish', status: 'ok', durationMs: 10, timestamp: baseTime + 300, runId },
     ];
 
     return buildTimelineIndex(logs, frames);

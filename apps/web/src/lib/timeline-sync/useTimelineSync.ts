@@ -21,6 +21,7 @@ export interface UseTimelineSyncOptions {
     epsilonMs?: number;
     useSequenceOrder?: boolean;
     smoothScroll?: boolean;
+    runId?: string;
     onWarning?: (warning: TimelineWarning) => void;
 }
 
@@ -39,6 +40,9 @@ export interface TimelineSyncState {
     // Clock skew and gap diagnostics
     warnings: TimelineWarning[];
     gaps: TimelineGap[];
+    runId: string | null;
+    orderedLogIdsByRun: Map<string, string[]>;
+    orderedSequenceIdsByRun: Map<string, string[]>;
     hasClockSkew: boolean;
     hasGaps: boolean;
     maxObservedSkewMs: number;
@@ -63,14 +67,15 @@ export interface TimelineSyncActions {
 }
 
 export function useTimelineSync(
-    logs: Array<{ id: string; timestamp: number; message: string; level: string; stepId?: string; sequenceOrder?: number }>,
-    frames: Array<{ id: string; order: number; caller: string; callee: string; method: string; status: string; durationMs: number; timestamp?: number }>,
+    logs: Array<{ id: string; timestamp: number; message: string; level: string; runId?: string; stepId?: string; sequenceOrder?: number }>,
+    frames: Array<{ id: string; order: number; caller: string; callee: string; method: string; status: string; durationMs: number; timestamp?: number; runId?: string }>,
     options: UseTimelineSyncOptions = {}
 ): [TimelineSyncState, TimelineSyncActions, TimelineIndex] {
     const {
         epsilonMs = 100,
         useSequenceOrder = true,
         smoothScroll = true,
+        runId,
         onWarning,
     } = options;
 
@@ -81,7 +86,7 @@ export function useTimelineSync(
             timestamp: l.timestamp,
             level: (l.level as 'debug' | 'info' | 'warn' | 'error') || 'info',
             message: l.message,
-            runId: '',
+            runId: l.runId ?? runId ?? '',
             stepId: l.stepId,
             sequenceOrder: l.sequenceOrder,
         }));
@@ -94,13 +99,15 @@ export function useTimelineSync(
             status: (f.status as 'ok' | 'error' | 'pending') || 'ok',
             durationMs: f.durationMs,
             timestamp: f.timestamp,
+            runId: f.runId ?? runId ?? '',
         }));
         return buildTimelineIndex(logEntries, sequenceFrames, {
             epsilonMs,
             useSequenceOrder,
+            runId,
             onWarning,
         });
-    }, [logs, frames, epsilonMs, useSequenceOrder, onWarning]);
+    }, [logs, frames, epsilonMs, useSequenceOrder, runId, onWarning]);
 
     // Sync state
     const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
@@ -281,6 +288,9 @@ export function useTimelineSync(
         syncMode,
         warnings: index.warnings,
         gaps: index.gaps,
+        runId: runId ?? null,
+        orderedLogIdsByRun: index.orderedLogIdsByRun,
+        orderedSequenceIdsByRun: index.orderedSequenceIdsByRun,
         hasClockSkew,
         hasGaps,
         maxObservedSkewMs: index.maxObservedSkewMs,

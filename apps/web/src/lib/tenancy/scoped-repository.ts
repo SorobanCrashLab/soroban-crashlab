@@ -46,8 +46,8 @@ export class ScopedRepository<T extends object> {
   private readonly collection: string;
   private readonly backend: KeyValueBackend<T & { id: string }>;
   private readonly audit: TenantAuditSink;
-  /** id → owning key, to recognise (and audit) cross-tenant lookups. */
-  private readonly owners = new Map<string, string>();
+  /** id → owning keys, to recognise (and audit) cross-tenant lookups. */
+  private readonly owners = new Map<string, Set<string>>();
 
   constructor(options: ScopedRepositoryOptions<T>) {
     if (!/^[a-z]{2,8}$/.test(options.collection)) throw new Error('collection must be 2–8 lowercase letters');
@@ -56,7 +56,7 @@ export class ScopedRepository<T extends object> {
     this.audit = options.audit ?? recordAuditEvent;
     for (const key of this.backend.keys()) {
       const id = key.split('/').at(-1);
-      if (id) this.owners.set(id, key);
+      if (id) this.addOwner(id, key);
     }
   }
 
@@ -65,7 +65,7 @@ export class ScopedRepository<T extends object> {
     const stored = { ...record, id };
     const key = this.key(scope, id);
     this.backend.set(key, stored);
-    this.owners.set(id, key);
+    this.addOwner(id, key);
     return stored;
   }
 
@@ -78,7 +78,7 @@ export class ScopedRepository<T extends object> {
     }
     const stored = { ...record, id };
     this.backend.set(key, stored);
-    this.owners.set(id, key);
+    this.addOwner(id, key);
     return { record: stored, created: true };
   }
 
@@ -116,7 +116,7 @@ export class ScopedRepository<T extends object> {
   delete(scope: TenantScope, id: string): boolean {
     const key = this.key(scope, id);
     if (this.backend.delete(key)) {
-      this.owners.delete(id);
+      this.removeOwner(id, key);
       return true;
     }
     this.auditIfForeign(scope, id, key, 'delete');
@@ -128,9 +128,22 @@ export class ScopedRepository<T extends object> {
     return scopedStorageKey(scope, `${this.collection}/${id}`);
   }
 
+  private addOwner(id: string, key: string): void {
+    const keys = this.owners.get(id) ?? new Set<string>();
+    keys.add(key);
+    this.owners.set(id, keys);
+  }
+
+  private removeOwner(id: string, key: string): void {
+    const keys = this.owners.get(id);
+    if (!keys) return;
+    keys.delete(key);
+    if (keys.size === 0) this.owners.delete(id);
+  }
+
   private auditIfForeign(scope: TenantScope, id: string, attemptedKey: string, operation: string): void {
-    const owner = this.owners.get(id);
-    if (owner && owner !== attemptedKey) {
+    const owners = this.owners.get(id);
+    if (owners && !owners.has(attemptedKey)) {
       auditTenantDenial(this.audit, scope.principal, `${this.collection}/${id}`, 'cross_tenant', {
         operation,
         scope: scopePrefix(scope),

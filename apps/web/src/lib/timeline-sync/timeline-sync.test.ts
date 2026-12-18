@@ -491,4 +491,70 @@ describe('clock-skew ordering and gap suite (HRD-155)', () => {
         expect(capturedState.gaps.some((g) => g.kind === 'sequence_gap' && g.missingOrders?.includes(2))).toBe(true);
         expect(warned.length).toBe(capturedState.warnings.length);
     });
+
+    it('keeps sequence ordering and diagnostics scoped per run under skew', () => {
+        const base = 1_700_000_000_000;
+        const frames: SequenceFrame[] = [
+            { id: 'r1-f1', runId: 'r1', order: 1, caller: 'A', callee: 'B', method: 'm1', status: 'ok', durationMs: 10, timestamp: base + 100 },
+            { id: 'r1-f3', runId: 'r1', order: 3, caller: 'B', callee: 'C', method: 'm3', status: 'ok', durationMs: 10, timestamp: base + 300 },
+            { id: 'r2-f1', runId: 'r2', order: 1, caller: 'A', callee: 'B', method: 'm1', status: 'ok', durationMs: 10, timestamp: base + 5_000 },
+            { id: 'r2-f3', runId: 'r2', order: 3, caller: 'B', callee: 'C', method: 'm3', status: 'ok', durationMs: 10, timestamp: base + 5_300 },
+        ];
+        const logs: LogEntry[] = [
+            { id: 'r1-log-3', timestamp: base, level: 'info', message: 'r1 step 3', runId: 'r1', sequenceOrder: 3 },
+            { id: 'r2-log-3', timestamp: base + 4_900, level: 'info', message: 'r2 step 3', runId: 'r2', sequenceOrder: 3 },
+            { id: 'r1-log-1', timestamp: base + 100, level: 'info', message: 'r1 step 1', runId: 'r1', sequenceOrder: 1 },
+            { id: 'r2-log-1', timestamp: base + 5_000, level: 'info', message: 'r2 step 1', runId: 'r2', sequenceOrder: 1 },
+        ];
+
+        const index = buildTimelineIndex(logs, frames, { epsilonMs: 100, useSequenceOrder: true });
+
+        expect(index.orderedLogIdsByRun.get('r1')).toEqual(['r1-log-1', 'r1-log-3']);
+        expect(index.orderedLogIdsByRun.get('r2')).toEqual(['r2-log-1', 'r2-log-3']);
+        expect(index.logToSequence.get('r1-log-1')).toBe('r1-f1');
+        expect(index.logToSequence.get('r2-log-1')).toBe('r2-f1');
+        expect(index.logToSequence.get('r1-log-3')).toBe('r1-f3');
+        expect(index.logToSequence.get('r2-log-3')).toBe('r2-f3');
+
+        expect(index.maxObservedSkewMs).toBe(400);
+        expect(index.warnings.filter((w) => w.type === 'clock_skew').map((w) => w.runId)).toEqual(
+            expect.arrayContaining(['r1', 'r2']),
+        );
+        expect(index.warnings.filter((w) => w.type === 'timestamp_inversion').map((w) => w.runId)).toEqual(
+            expect.arrayContaining(['r1', 'r2']),
+        );
+
+        const sequenceGaps = index.gaps.filter((g) => g.kind === 'sequence_gap');
+        expect(sequenceGaps.map((g) => g.runId).sort()).toEqual(['r1', 'r2']);
+        expect(sequenceGaps.every((g) => g.missingOrders?.includes(2))).toBe(true);
+        expect(index.warnings.some((w) => w.type === 'sequence_gap' && w.runId === 'r1')).toBe(true);
+        expect(index.warnings.some((w) => w.type === 'sequence_gap' && w.runId === 'r2')).toBe(true);
+    });
+
+    it('exposes per-run ordering and diagnostics through useTimelineSync runId option', () => {
+        const holder: { state: TimelineSyncState | null } = { state: null };
+
+        function Harness() {
+            const [state] = useTimelineSync(
+                [
+                    { id: 'l2', timestamp: 4_000, message: 'second', level: 'info', sequenceOrder: 2 },
+                    { id: 'l1', timestamp: 5_000, message: 'first', level: 'info', sequenceOrder: 1 },
+                ],
+                [
+                    { id: 'f1', order: 1, caller: 'A', callee: 'B', method: 'm1', status: 'ok', durationMs: 10, timestamp: 5_000 },
+                    { id: 'f2', order: 2, caller: 'B', callee: 'C', method: 'm2', status: 'ok', durationMs: 10, timestamp: 4_000 },
+                ],
+                { runId: 'option-run' },
+            );
+            holder.state = state;
+            return null;
+        }
+
+        renderToStaticMarkup(React.createElement(Harness));
+
+        expect(holder.state).not.toBeNull();
+        expect(holder.state!.runId).toBe('option-run');
+        expect(holder.state!.orderedLogIdsByRun.get('option-run')).toEqual(['l1', 'l2']);
+        expect(holder.state!.hasClockSkew).toBe(true);
+    });
 });
