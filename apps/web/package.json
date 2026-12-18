@@ -44,6 +44,7 @@
     "@upstash/redis": "^1.38.4",
     "@vercel/kv": "^3.0.0",
     "buffer": "6.0.3",
+    "graphql": "^16.11.0",
     "next": "16.4.5",
     "nodemailer": "^10.1.4",
     "react": "19.2.3",
