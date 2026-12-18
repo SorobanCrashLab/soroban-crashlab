@@ -63,4 +63,17 @@ describe('openapi route registry drift', () => {
     expect(spec.components.schemas.FuzzingRun).toBeDefined();
     expect(spec.components.schemas.SuccessEnvelope).toBeDefined();
   });
+
+  it('includes every registered route in the generated spec', () => {
+    const spec = buildOpenApiSpec();
+
+    for (const route of ROUTE_REGISTRY) {
+      const operation = spec.paths[route.path]?.[route.method.toLowerCase()];
+
+      expect(
+        operation,
+        `missing ${route.method} ${route.path} from OpenAPI spec`,
+      ).toBeDefined();
+    }
+  });
 });
