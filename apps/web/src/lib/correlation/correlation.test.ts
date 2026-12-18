@@ -78,4 +78,17 @@ assert.equal(buildEvidenceBundle(set, artifacts, [manualLink('run-1', 'secret', 
 assert.ok(searchLinks(sug, artifacts, { types: ['reproducer'] }).every((l) => l.from === 'repro-2' || l.to === 'repro-2'));
 assert.ok(searchLinks(sug, artifacts, { minConfidence: 0.9 }).every((l) => l.confidence >= 0.9));
 
+// Tenant isolation: cross-workspace reads expose nothing and cross-workspace
+// evidence bundles contain no foreign artifact or link data.
+const tenantB = A({ id: 'tenant-b-secret', type: 'state_diff', workspace: 'tenant-b', restricted: true });
+const tenantArtifacts = [...artifacts, tenantB];
+const tenantViewer = { workspaces: ['ws'], canSeeRestricted: false };
+assert.equal(redactForAccess(tenantArtifacts, tenantViewer).some((a) => a.id === 'tenant-b-secret'), false);
+assert.equal(suggestLinks(tenantArtifacts, { focusId: 'tenant-b-secret' }).some((l) => l.from === 'tenant-b-secret' || l.to === 'tenant-b-secret'), false);
+const foreignSet: InvestigationSet = { id: 'tenant-b-set', workspace: 'tenant-b', name: 'Tenant B', artifactIds: ['tenant-b-secret'], linkIds: [], tags: [], createdBy: 'tenant-b-user', createdAt: '' };
+const foreignBundle = buildEvidenceBundle(foreignSet, tenantArtifacts, [], tenantViewer);
+assert.equal(foreignBundle.artifacts.length, 0);
+assert.equal(foreignBundle.omitted, 1);
+assert.equal(buildEvidenceBundle({ ...foreignSet, workspace: 'ws' }, tenantArtifacts, [], tenantViewer).omitted, 1);
+
 console.log('correlation lib: all tests passed');
