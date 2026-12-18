@@ -6,6 +6,7 @@ import { getWebhookStore } from '@/lib/webhook-store';
 import { validateWebhookApiKey } from '@/lib/api-key-auth';
 import { WEBHOOK_DELIVERY_TIMEOUT_MS } from '@/lib/timeouts';
 import { sanitizeSearchParams } from '@/lib/sanitize';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import { logger } from '@/lib/logger';
 import { withCsrfGuard } from '@/lib/csrf';
 
@@ -44,7 +45,7 @@ export const POST = withCsrfGuard(
     if (!validation.success) {
       logger.warn('Webhook payload validation failed', { 
         provider: 'webhooks', 
-        reason: validation.error.message 
+        reason: safeErrorMessage(validation.error) 
       });
       return jsonError('Invalid webhook configuration', 422);
     }
@@ -127,7 +128,7 @@ export const PATCH = withCsrfGuard(
     if (!validation.success) {
       logger.warn('Webhook payload validation failed', { 
         provider: 'webhooks', 
-        reason: validation.error.message 
+        reason: safeErrorMessage(validation.error) 
       });
       return jsonError('Invalid webhook patch payload', 422);
     }

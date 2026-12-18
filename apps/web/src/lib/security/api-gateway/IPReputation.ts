@@ -16,6 +16,7 @@ import {
   DEFAULT_IP_REPUTATION_CONFIG,
 } from './policies';
 import { getRedis, isRedisConfigured, resetRedisClient } from '@/lib/redis';
+import { logGatewayError } from '@/lib/error-sanitizer';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -138,7 +139,7 @@ export class IPReputation {
     try {
       this.redis = getRedis();
     } catch (error) {
-      console.warn('[IPReputation] Redis initialization failed, falling back to in-memory:', error);
+      logGatewayError('[IPReputation] Redis initialization failed, falling back to in-memory:', error, 'warn');
       this.useRedis = false;
       this.redis = null;
     }
@@ -350,13 +351,13 @@ export class IPReputation {
     try {
       await this.fetchFeed(feed);
     } catch (error) {
-      console.error(`[IPReputation] Failed to fetch feed ${name}:`, error);
+      logGatewayError(`[IPReputation] Failed to fetch feed ${name}:`, error);
     }
 
     // Start periodic fetch
     const interval = setInterval(() => {
       this.fetchFeed(feed).catch(error => {
-        console.error(`[IPReputation] Feed fetch failed (${name}):`, error);
+        logGatewayError(`[IPReputation] Feed fetch failed (${name}):`, error);
       });
     }, intervalMs);
 

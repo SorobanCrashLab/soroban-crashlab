@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { errorResponse } from '@/lib/api-response-utils';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import { logger } from '@/lib/logger';
 import { OIDC_STATE_COOKIE, PENDING_LOGIN_TTL_MS } from '@/lib/auth/oidc';
 import { getOidcClient } from '@/lib/auth/oidc-runtime';
@@ -25,7 +26,7 @@ export async function GET() {
     return response;
   } catch (error) {
     logger.warn('GET /api/auth/oidc/start: OIDC unavailable', {
-      error: error instanceof Error ? error.message : String(error),
+      error: safeErrorMessage(error),
     });
     return errorResponse('External sign-in is not available.', 503);
   }

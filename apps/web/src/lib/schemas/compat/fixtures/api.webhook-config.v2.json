@@ -1,0 +1,12 @@
+{
+  "id": "wh_5f3a9c12e8b74d1a9c2f6e0b",
+  "url": "https://hooks.example.com/crashlab",
+  "events": ["run.started", "run.completed", "run.failed", "crash.detected"],
+  "active": true,
+  "secret": "***",
+  "maxRetries": 5,
+  "timeoutMs": 10000,
+  "headers": {
+    "X-Crashlab-Source": "soroban-crashlab"
+  }
+}

@@ -1,4 +1,5 @@
 import { successResponse } from '@/lib/api-response-utils';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import { logger } from '@/lib/logger';
 import {
   checkDependencyHealth,
@@ -31,8 +32,7 @@ export async function GET() {
         uptimeSec: 0,
         version: HEALTH_CHECK_VERSION,
         dependencies: {},
-        error:
-          error instanceof Error ? error.message : 'An unexpected error occurred',
+        error: safeErrorMessage(error, 'An unexpected error occurred'),
       },
       { status: 503 },
     );

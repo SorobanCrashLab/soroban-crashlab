@@ -1,0 +1,172 @@
+{
+  "campaignId": "campaign-fixture",
+  "runCount": 25,
+  "runsWithFeeData": 23,
+  "runsWithoutFeeData": 2,
+  "coverage": {
+    "envelope": 21,
+    "legacy": 2,
+    "absent": 2
+  },
+  "hasFeeData": true,
+  "thresholds": {
+    "cpuWarning": 900000,
+    "cpuCritical": 5000000,
+    "memoryWarning": 7000000,
+    "memoryCritical": 10000000,
+    "feeWarning": 3000,
+    "feeCritical": 5000
+  },
+  "histograms": {
+    "cpu": {
+      "metric": "cpu",
+      "buckets": [
+        { "index": 0, "start": 0, "end": 1500000, "count": 8 },
+        { "index": 1, "start": 1500000, "end": 3000000, "count": 7 },
+        { "index": 2, "start": 3000000, "end": 4500000, "count": 5 },
+        { "index": 3, "start": 4500000, "end": 6000000, "count": 3 }
+      ],
+      "min": 0,
+      "max": 6000000,
+      "total": 23,
+      "warning": 4,
+      "critical": 1,
+      "warningMarker": { "level": "warning", "value": 900000, "position": 15, "inRange": true },
+      "criticalMarker": { "level": "critical", "value": 5000000, "position": 83.33333333333333, "inRange": true }
+    },
+    "memory": {
+      "metric": "memory",
+      "buckets": [
+        { "index": 0, "start": 0, "end": 3000000, "count": 5 },
+        { "index": 1, "start": 3000000, "end": 6000000, "count": 9 },
+        { "index": 2, "start": 6000000, "end": 9000000, "count": 6 },
+        { "index": 3, "start": 9000000, "end": 12000000, "count": 3 }
+      ],
+      "min": 0,
+      "max": 12000000,
+      "total": 23,
+      "warning": 3,
+      "critical": 1,
+      "warningMarker": { "level": "warning", "value": 7000000, "position": 58.333333333333336, "inRange": true },
+      "criticalMarker": { "level": "critical", "value": 10000000, "position": 83.33333333333333, "inRange": true }
+    },
+    "fee": {
+      "metric": "fee",
+      "buckets": [
+        { "index": 0, "start": 0, "end": 1250, "count": 6 },
+        { "index": 1, "start": 1250, "end": 2500, "count": 5 },
+        { "index": 2, "start": 2500, "end": 3750, "count": 5 },
+        { "index": 3, "start": 3750, "end": 5000, "count": 7 }
+      ],
+      "min": 0,
+      "max": 5000,
+      "total": 23,
+      "warning": 5,
+      "critical": 2,
+      "warningMarker": { "level": "warning", "value": 3000, "position": 60, "inRange": true },
+      "criticalMarker": { "level": "critical", "value": 5000, "position": 100, "inRange": true }
+    }
+  },
+  "thresholdCrossings": {
+    "cpu": {
+      "metric": "cpu",
+      "warningThreshold": 900000,
+      "criticalThreshold": 5000000,
+      "warningCount": 4,
+      "criticalCount": 1,
+      "crossingCount": 5,
+      "total": 23,
+      "crossingRatio": 0.21739130434782608
+    },
+    "memory": {
+      "metric": "memory",
+      "warningThreshold": 7000000,
+      "criticalThreshold": 10000000,
+      "warningCount": 3,
+      "criticalCount": 1,
+      "crossingCount": 4,
+      "total": 23,
+      "crossingRatio": 0.17391304347826086
+    },
+    "fee": {
+      "metric": "fee",
+      "warningThreshold": 3000,
+      "criticalThreshold": 5000,
+      "warningCount": 5,
+      "criticalCount": 2,
+      "crossingCount": 7,
+      "total": 23,
+      "crossingRatio": 0.30434782608695654
+    },
+    "total": 16
+  },
+  "expensiveFixtures": [
+    {
+      "fixture": "token::transfer",
+      "runCount": 6,
+      "totalFee": 21000,
+      "avgFee": 3500,
+      "maxFee": 4800,
+      "maxCpu": 4200000,
+      "maxMemory": 9100000,
+      "expensiveCount": 5,
+      "representativeRunId": "run-1042",
+      "href": "/runs/run-1042",
+      "statuses": { "failed": 4, "completed": 2 }
+    },
+    {
+      "fixture": "vault::rebalance",
+      "runCount": 4,
+      "totalFee": 14000,
+      "avgFee": 3500,
+      "maxFee": 4600,
+      "maxCpu": 3800000,
+      "maxMemory": 8700000,
+      "expensiveCount": 3,
+      "representativeRunId": "run-1038",
+      "href": "/runs/run-1038",
+      "statuses": { "completed": 3, "failed": 1 }
+    }
+  ],
+  "trend": [
+    {
+      "ts": 1774963200000,
+      "bucketStart": "2026-03-01T08:00:00.000Z",
+      "runCount": 12,
+      "totalFee": 42000,
+      "avgFee": 3500,
+      "maxFee": 4800,
+      "avgCpu": 3000000,
+      "avgMemory": 8000000,
+      "warningCount": 3,
+      "criticalCount": 1
+    },
+    {
+      "ts": 1774966800000,
+      "bucketStart": "2026-03-01T09:00:00.000Z",
+      "runCount": 11,
+      "totalFee": 38500,
+      "avgFee": 3500,
+      "maxFee": 4700,
+      "avgCpu": 2900000,
+      "avgMemory": 7800000,
+      "warningCount": 2,
+      "criticalCount": 1
+    }
+  ],
+  "trendDownsampled": false,
+  "trendBucketMs": 3600000,
+  "totals": {
+    "totalCpu": 69000000,
+    "avgCpu": 3000000,
+    "maxCpu": 5600000,
+    "totalMemory": 184000000,
+    "avgMemory": 8000000,
+    "maxMemory": 9800000,
+    "totalFee": 80500,
+    "avgFee": 3500,
+    "maxFee": 4800
+  },
+  "expensiveSuccessCount": 7,
+  "expensiveFailureCount": 5
+}

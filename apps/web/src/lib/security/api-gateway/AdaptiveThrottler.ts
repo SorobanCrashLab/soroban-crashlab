@@ -11,6 +11,7 @@
  */
 
 import { AdaptiveThrottleConfig, DEFAULT_ADAPTIVE_THROTTLE_CONFIG } from './policies';
+import { logGatewayError } from '@/lib/error-sanitizer';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -422,7 +423,7 @@ export function createMetricsMiddleware(throttler: AdaptiveThrottler) {
           const metrics = await collector.collect();
           throttler.updateMetrics(metrics);
         } catch (error) {
-          console.error('[AdaptiveThrottler] Metrics collection failed:', error);
+          logGatewayError('[AdaptiveThrottler] Metrics collection failed:', error);
         }
       }, intervalMs);
     },

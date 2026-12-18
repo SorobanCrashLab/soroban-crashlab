@@ -1,0 +1,29 @@
+{
+  "notifications": [
+    {
+      "id": "ntf_01JD8ZR4K8M2N6P9Q1S3T5V7W9",
+      "title": "Run failed",
+      "message": "Run run-1042 failed with a budget-exhaustion crash in token::transfer.",
+      "severity": "error",
+      "createdAt": "2026-09-24T11:03:12.000Z",
+      "read": false
+    },
+    {
+      "id": "ntf_01JD8ZR5B3C4D5E6F7G8H9J0K1",
+      "title": "Campaign completed",
+      "message": "Campaign campaign-fixture finished: 25 runs, 4 crashes.",
+      "severity": "success",
+      "createdAt": "2026-09-24T08:47:55.000Z",
+      "read": true
+    },
+    {
+      "id": "ntf_01JD8ZR6L2M3N4P5Q6R7S8T9V0",
+      "title": "Flaky test detected",
+      "message": "Fixture vault::rebalance diverged on 2 of 10 replays.",
+      "severity": "info",
+      "createdAt": "2026-09-23T16:20:04.000Z",
+      "read": true
+    }
+  ],
+  "total": 3
+}

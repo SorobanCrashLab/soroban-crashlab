@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { successResponse } from '@/lib/api-response-utils';
 import { jsonError, readJsonBody, withRouteErrorHandling } from '@/lib/route-handler';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import {
   CronParseError,
   addSchedule,
@@ -72,7 +73,7 @@ export const POST = withRouteErrorHandling('POST /api/schedules', withCsrfGuard(
       `sched-${Date.now()}`,
     );
   } catch (error) {
-    if (error instanceof CronParseError) return jsonError(error.message, 400);
+    if (error instanceof CronParseError) return jsonError(safeErrorMessage(error), 400);
     throw error;
   }
 

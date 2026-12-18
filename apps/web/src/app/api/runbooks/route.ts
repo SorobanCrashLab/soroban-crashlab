@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { RunbookError, approveTemplate, freshnessLabel, hasRole, isStale, reviseTemplate, suggestTemplates, validateTemplate } from '@/features/runbooks/engine';
 import { identityFromHeaders, runbookStore } from '@/features/runbooks/store';
 import type { RunbookTemplate } from '@/features/runbooks/model';
+import { errorResponseFromError } from '@/lib/api-response-utils';
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
     if (problems.length) return NextResponse.json({ error: 'Invalid runbook', problems }, { status: 400 });
     return NextResponse.json({ runbook: runbookStore.saveTemplate(draft) }, { status: 201 });
   } catch (error) {
-    if (error instanceof RunbookError) return NextResponse.json({ error: error.message, code: error.code }, { status: 400 });
+    if (error instanceof RunbookError) return errorResponseFromError(error, 400, error.code);
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
 }

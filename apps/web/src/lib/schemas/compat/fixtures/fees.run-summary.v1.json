@@ -1,0 +1,54 @@
+{
+  "runId": "run-1042",
+  "campaignId": "campaign-fixture",
+  "fixture": "token::transfer",
+  "status": "failed",
+  "source": "envelope",
+  "hasFeeData": true,
+  "cpuInstructions": 4200000,
+  "memoryBytes": 9100000,
+  "minResourceFee": 4800,
+  "feeWarnThreshold": 3000,
+  "levels": {
+    "cpu": "warning",
+    "memory": "warning",
+    "fee": "warning",
+    "overall": "warning"
+  },
+  "thresholdCrossings": [
+    {
+      "metric": "cpu",
+      "warningThreshold": 900000,
+      "criticalThreshold": 5000000,
+      "warningCount": 1,
+      "criticalCount": 0,
+      "crossingCount": 1,
+      "total": 1,
+      "crossingRatio": 1
+    },
+    {
+      "metric": "memory",
+      "warningThreshold": 7000000,
+      "criticalThreshold": 10000000,
+      "warningCount": 1,
+      "criticalCount": 0,
+      "crossingCount": 1,
+      "total": 1,
+      "crossingRatio": 1
+    },
+    {
+      "metric": "fee",
+      "warningThreshold": 3000,
+      "criticalThreshold": 5000,
+      "warningCount": 1,
+      "criticalCount": 0,
+      "crossingCount": 1,
+      "total": 1,
+      "crossingRatio": 1
+    }
+  ],
+  "expensiveSuccess": false,
+  "expensiveFailure": true,
+  "href": "/runs/run-1042",
+  "campaignHref": "/campaigns/campaign-fixture"
+}
