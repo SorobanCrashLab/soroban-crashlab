@@ -30,7 +30,6 @@ export interface BulkTriageRequest {
   priority?: TriagePriority;
   actor: string;
   orgId?: string;
-  expectedVersions?: Record<string, number>;
   now?: string;
   /**
    * Optimistic-concurrency guard (#2616): the item versions the caller read
@@ -229,17 +228,6 @@ export function applyBulkTriage(
       failed.push({ id, code: 'forbidden', message: 'That item belongs to another organisation.' });
       continue;
     }
-    const expectedVersion = request.expectedVersions?.[id];
-    if (expectedVersion !== undefined && item.version !== expectedVersion) {
-      failed.push({
-        id,
-        code: 'version-conflict',
-        message: `This item is now at version ${item.version}; refresh before editing it again.`,
-        current: item,
-      });
-      continue;
-    }
-
     // Optimistic concurrency (#2616): a caller that read a stale version is
     // told the row moved on instead of its write silently clobbering the
     // newer one. The conflict is surfaced in the result *and* recorded as an

@@ -8,7 +8,9 @@ import { writeFile, readFile, mkdir, readdir, rm, stat as _stat, copyFile } from
 import { join, dirname } from 'node:path';
 import { tmpdir as _tmpdir } from 'node:os';
 import { v4 as uuidv4 } from 'uuid';
-import { DecisionAuditLog, QuarantineDecisionRecord } from './DecisionAuditLog.js';
+import { DecisionAuditLog, type QuarantineDecisionRecord } from './DecisionAuditLog.js';
+
+export type { QuarantineDecisionAction, QuarantineDecisionRecord } from './DecisionAuditLog.js';
 
 export type QuarantineStatus = 'pending' | 'under-review' | 'approved' | 'rejected' | 'released' | 'deleted';
 

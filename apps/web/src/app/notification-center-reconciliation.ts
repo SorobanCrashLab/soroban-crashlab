@@ -23,7 +23,7 @@
  */
 
 import { safeStorage } from '../lib/local-storage';
-import type { ReadState } from '../notification-read-state-utils';
+import type { ReadState } from './notification-read-state-utils';
 
 // ---------------------------------------------------------------------------
 // Types
