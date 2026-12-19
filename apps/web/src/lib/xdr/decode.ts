@@ -210,7 +210,10 @@ export function decode(input: Uint8Array, rootType: RootType): Decoded {
     if (type.fields) {
       const attrs = (item as { _attributes: Record<string, unknown> })._attributes;
       const fields: Record<string, XdrNode> = Object.create(null);
-      for (const [key, fieldType] of type.fields)
+      for (const [key, fieldType] of type.fields) {
+        if (!attrs || !Object.prototype.hasOwnProperty.call(attrs, key)) {
+          throw new Error(`Missing XDR field "${key}" at ${path || '/'}`);
+        }
         fields[key] = visit(
           fieldType,
           attrs[key],
@@ -218,6 +221,7 @@ export function decode(input: Uint8Array, rootType: RootType): Decoded {
           depth + 1,
           key,
         );
+      }
       node = { kind: 'struct', fields };
     } else if (type.switchOn) {
       const union = item as {
