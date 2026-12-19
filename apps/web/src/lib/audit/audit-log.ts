@@ -42,6 +42,11 @@ export type AuditAction =
   | 'triage.priority'
   | 'triage.bulk'
   | 'triage.conflict'
+  | 'diff.record'
+  | 'diff.clear'
+  | 'snapshot.normalize'
+  | 'snapshot.merge'
+  | 'snapshot.clear'
   // Artifact storage & provenance manager (#2342)
   | 'artifact.tag'
   | 'artifact.retention.update'

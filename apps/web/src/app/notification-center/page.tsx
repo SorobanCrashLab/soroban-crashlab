@@ -6,7 +6,7 @@ import {
   loadChannelPreferences,
   saveChannelPreferences,
   type NotificationPreference,
-} from '../../notification-preferences-utils';
+} from '../notification-preferences-utils';
 import { ListState } from '../../components/ListState';
 import { GenericPageSkeleton } from '../../components/LoadingSkeleton';
 import {

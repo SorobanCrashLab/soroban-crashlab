@@ -229,7 +229,7 @@ function offsetValue(value: unknown): number {
     : 0;
 }
 
-function requireUser(context: GatewayContext): GatewayContext['user'] {
+function requireUser(context: GatewayContext): NonNullable<GatewayContext['user']> {
   if (!context.user) {
     throw new GraphQLError('Authentication required.', {
       extensions: { code: 'UNAUTHENTICATED' },

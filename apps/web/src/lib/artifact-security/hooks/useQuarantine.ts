@@ -176,7 +176,8 @@ export function useQuarantine(
   const release = useCallback(async (entryId: string, releasePath?: string, actor?: QuarantineActor) => {
     setError(null);
     try {
-      const result = await quarantineManager.releaseEntry(entryId, releasePath, actor);
+      const releaseActor = actor ? { ...actor, reason: actor.reason ?? 'Authorized quarantine release' } : undefined;
+      const result = await quarantineManager.releaseEntry(entryId, releasePath, releaseActor);
       if (!result.success) {
         throw new Error(result.error || 'Release failed');
       }
@@ -267,7 +268,8 @@ export function useQuarantine(
   const bulkRelease = useCallback(async (entryIds: string[], actor?: QuarantineActor) => {
     setError(null);
     try {
-      await Promise.all(entryIds.map(id => quarantineManager.releaseEntry(id, undefined, actor)));
+      const releaseActor = actor ? { ...actor, reason: actor.reason ?? 'Authorized bulk quarantine release' } : undefined;
+      await Promise.all(entryIds.map(id => quarantineManager.releaseEntry(id, undefined, releaseActor)));
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Bulk release failed'));

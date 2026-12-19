@@ -99,10 +99,12 @@ export class KeyIndex<T = unknown> {
    */
   keys(): Iterable<string> {
     const tenantPrefixLen = this.tenantPrefix.length;
+    const tenantPrefix = this.tenantPrefix;
+    const map = this.map;
     return {
       *[Symbol.iterator]() {
-        for (const key of this.map.keys()) {
-          if (key.startsWith(this.tenantPrefix)) {
+        for (const key of map.keys()) {
+          if (key.startsWith(tenantPrefix)) {
             yield key.slice(tenantPrefixLen);
           }
         }
@@ -115,10 +117,12 @@ export class KeyIndex<T = unknown> {
    */
   entries(): Iterable<[string, T]> {
     const tenantPrefixLen = this.tenantPrefix.length;
+    const tenantPrefix = this.tenantPrefix;
+    const map = this.map;
     return {
       *[Symbol.iterator]() {
-        for (const [key, value] of this.map.entries()) {
-          if (key.startsWith(this.tenantPrefix)) {
+        for (const [key, value] of map.entries()) {
+          if (key.startsWith(tenantPrefix)) {
             yield [key.slice(tenantPrefixLen), value];
           }
         }
@@ -131,10 +135,12 @@ export class KeyIndex<T = unknown> {
    */
   values(): Iterable<T> {
     const tenantPrefixLen = this.tenantPrefix.length;
+    const tenantPrefix = this.tenantPrefix;
+    const map = this.map;
     return {
       *[Symbol.iterator]() {
-        for (const [key, value] of this.map.entries()) {
-          if (key.startsWith(this.tenantPrefix)) {
+        for (const [key, value] of map.entries()) {
+          if (key.startsWith(tenantPrefix)) {
             yield value;
           }
         }
