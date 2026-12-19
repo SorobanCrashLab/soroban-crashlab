@@ -332,3 +332,54 @@ describe('Fuzz target proposer', () => {
         expect(types).toEqual(['i32', 'i64', 'f32', 'f64', 'v128', 'funcref', 'externref']);
     });
 });
+describe('WASM parser - adversarial size/count limits', () => {
+    it('rejects oversized module with structured error', () => {
+        const buf = new Uint8Array(MAX_MODULE_SIZE + 1);
+        buf[0] = 0x00; buf[1] = 0x61; buf[2] = 0x73; buf[3] = 0x6d;
+        buf[4] = 0x01; buf[5] = 0x00; buf[6] = 0x00; buf[7] = 0x00;
+        try {
+            parseContractWasm(buf);
+            throw new Error('expected parse to fail');
+        } catch (e: any) {
+            expect(e.name).toBe('WasmParseError');
+            expect(e.code).toBe('WASM_SIZE_LIMIT');
+            expect(e.message).toMatch(/exceeds/);
+        }
+    });
+
+    it('rejects section count above limit', () => {
+        // header + 300 empty custom sections
+        let buf: number[] = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
+        for (let i = 0; i < 300; i++) {
+            buf.push(0x00, 0x01, 0x00); // custom, size 1, empty name
+        }
+        expect(() => parseContractWasm(new Uint8Array(buf))).toThrow(/Section count exceeds limit/);
+    });
+
+    it('rejects export count that would allocate unbounded memory', () => {
+        // export section declares huge count but no data
+        const buf = new Uint8Array([
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+            0x07, 0x05, 0xff, 0xff, 0xff, 0xff, 0x0f, // section id 7, size 5, count = u32 max-ish LEB
+        ]);
+        expect(() => parseContractWasm(buf)).toThrow(/exceeds limit|overflow|underflow|buffer/);
+    });
+
+    it('rejects absurd type param count before allocation', () => {
+        // type section: count 1, form func, param count huge
+        const buf = new Uint8Array([
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+            0x01, 0x06, 0x01, 0x60, 0xff, 0xff, 0xff, 0xff, 0x0f, 0x00,
+        ]);
+        expect(() => parseContractWasm(buf)).toThrow(/exceeds limit|overflow|underflow|buffer/);
+    });
+
+    it('rejects oversized export name length claim', () => {
+        // export section: count 1, name length huge
+        const buf = new Uint8Array([
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+            0x07, 0x06, 0x01, 0xff, 0xff, 0xff, 0xff, 0x0f,
+        ]);
+        expect(() => parseContractWasm(buf)).toThrow(/exceeds limit|overflow|underflow|buffer/);
+    });
+});

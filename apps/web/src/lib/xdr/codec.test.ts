@@ -314,3 +314,92 @@ describe('exhaustive XDR round-trip tests with seeded generation', () => {
     }
   });
 });
+
+describe('all ScVal variants round-trip (no silent field loss)', () => {
+  function roundTrip(value: xdr.ScVal, label: string) {
+    const original = value.toXDR();
+    const decoded = decode(original, 'ScVal');
+    const encoded = encodeDocument(decoded.document, 'ScVal');
+    expect(encoded.bytes.equals(original), `${label}: bytes must round-trip`).toBe(true);
+    const diff = structuralDiff(decoded.document, decode(encoded.bytes, 'ScVal').document);
+    expect(diff.changes, `${label}: no structural field loss`).toEqual([]);
+  }
+
+  it('round-trips every supported ScVal variant', () => {
+    const all: [string, xdr.ScVal][] = [
+      ['void', xdr.ScVal.scvVoid()],
+      ['bool-true', xdr.ScVal.scvBool(true)],
+      ['bool-false', xdr.ScVal.scvBool(false)],
+      ['u32', xdr.ScVal.scvU32(4294967295)],
+      ['i32', xdr.ScVal.scvI32(-1)],
+      ['u64', xdr.ScVal.scvU64(xdr.Uint64.fromString('18446744073709551615'))],
+      ['i64', xdr.ScVal.scvI64(xdr.Int64.fromString('-9223372036854775808'))],
+      ['timepoint', xdr.ScVal.scvTimepoint(xdr.Uint64.fromString('123456789'))],
+      ['duration', xdr.ScVal.scvDuration(xdr.Uint64.fromString('3600'))],
+      ['u128', nativeToScVal('340282366920938463463374607431768211455', { type: 'u128' })],
+      ['i128', nativeToScVal('-170141183460469231731687303715884105728', { type: 'i128' })],
+      ['u256', nativeToScVal('115792089237316195423570985008687907853269984665640564039457584007913129639935', { type: 'u256' })],
+      ['i256', nativeToScVal('-57896044618658097711785492504343953926634992332820282019728792003956564819968', { type: 'i256' })],
+      ['bytes', xdr.ScVal.scvBytes(Buffer.from([0, 1, 2, 255]))],
+      ['string', xdr.ScVal.scvString('hello')],
+      ['symbol', xdr.ScVal.scvSymbol('transfer')],
+      ['vec-empty', xdr.ScVal.scvVec([])],
+      ['vec', xdr.ScVal.scvVec([xdr.ScVal.scvBool(true), xdr.ScVal.scvU32(7)])],
+      ['map', xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('k'), val: xdr.ScVal.scvU32(1) })])],
+      ['address-contract', Address.contract(Buffer.alloc(32, 7)).toScVal()],
+      ['address-contract-2', Address.contract(Buffer.alloc(32, 9)).toScVal()],
+      ['error-contract', xdr.ScVal.scvError(xdr.ScError.sceContract(42))],
+      ['error-system', xdr.ScVal.scvError(xdr.ScError.sceWasmVm())],
+      ['ledger-key-contract-instance', xdr.ScVal.scvLedgerKeyContractInstance()],
+      ['ledger-key-nonce', xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce: xdr.Int64.fromString('99') }))],
+      ['contract-instance', xdr.ScVal.scvContractInstance(new xdr.ScContractInstance({
+        executable: xdr.ContractExecutable.contractExecutableStellarAsset(),
+      }))],
+    ];
+
+    for (const [label, value] of all) {
+      roundTrip(value, label);
+    }
+  });
+
+  it('property-style seeded round-trip covers generated ScVal variants', () => {
+    // deterministic pseudo-random generator (no external deps)
+    let seed = 0xC0FFEE;
+    const next = (max: number) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed % max; };
+    const bytes = (n: number) => Buffer.from(Array.from({ length: n }, () => next(256)));
+    const ascii = (n: number) => Array.from({ length: n }, () => 'abcdefghijklmnopqrstuvwxyz'[next(26)]).join('') || 'a';
+
+    const generators: Array<() => xdr.ScVal> = [
+      () => xdr.ScVal.scvVoid(),
+      () => xdr.ScVal.scvBool(next(2) === 0),
+      () => xdr.ScVal.scvU32(next(0x100000000)),
+      () => xdr.ScVal.scvI32(next(0x100000000) - 0x80000000),
+      () => xdr.ScVal.scvU64(xdr.Uint64.fromString(String((BigInt(next(0xffffffff)) << 32n) | BigInt(next(0xffffffff))))),
+      () => xdr.ScVal.scvI64(xdr.Int64.fromString(String((BigInt(next(0xffffffff)) << 16n) - 0x80000000n))),
+      () => nativeToScVal(String(BigInt(next(0xffffffff)) * 1000000n), { type: 'u128' }),
+      () => nativeToScVal(String(BigInt(next(0xffffffff)) * -1000n), { type: 'i128' }),
+      () => nativeToScVal(String(BigInt(next(0xffffffff)) * 1000000000n), { type: 'u256' }),
+      () => nativeToScVal(String(BigInt(next(0xffffffff)) * -1000000000n), { type: 'i256' }),
+      () => xdr.ScVal.scvTimepoint(xdr.Uint64.fromString(String(next(2000000000)))),
+      () => xdr.ScVal.scvDuration(xdr.Uint64.fromString(String(next(2000000000)))),
+      () => xdr.ScVal.scvBytes(bytes(next(24))),
+      () => xdr.ScVal.scvString(ascii(next(20) + 1)),
+      () => xdr.ScVal.scvSymbol(ascii(next(9) + 1)),
+      () => xdr.ScVal.scvVec([xdr.ScVal.scvU32(next(100)), xdr.ScVal.scvBool(true)]),
+      () => xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: xdr.ScVal.scvU32(1), val: xdr.ScVal.scvString('v') })]),
+      () => Address.contract(bytes(32)).toScVal(),
+      () => xdr.ScVal.scvError(xdr.ScError.sceContract(next(1000))),
+      () => xdr.ScVal.scvLedgerKeyContractInstance(),
+      () => xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce: xdr.Int64.fromString(String(next(100000))) })),
+    ];
+
+    for (let i = 0; i < 200; i++) {
+      const value = generators[next(generators.length)]();
+      const original = value.toXDR();
+      const decoded = decode(original, 'ScVal');
+      const encoded = encodeDocument(decoded.document, 'ScVal');
+      expect(encoded.bytes.equals(original)).toBe(true);
+      expect(structuralDiff(decoded.document, decode(encoded.bytes, 'ScVal').document).changes).toEqual([]);
+    }
+  });
+});
