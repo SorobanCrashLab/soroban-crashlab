@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { MOCK_DATA_SOURCE, REAL_DATA_SOURCE } from '@/lib/mocks/scenario-runtime';
 import { useMockScenarios } from './hooks/useMockScenarios';
 import { EndpointRuleEditor } from './editors/EndpointRuleEditor';
 import { StreamScenarioEditor } from './editors/StreamScenarioEditor';
@@ -38,7 +39,10 @@ export function ScenarioWorkbench() {
         >
           <span>
             <strong>MOCK MODE ACTIVE:</strong> Requests are intercepted by{' '}
-            <code>{activeScenario.name}</code> (v{activeScenario.version}).
+            <code>{activeScenario.name}</code> (v{activeScenario.version}).{' '}
+            <span className="ml-2 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono" data-testid="data-source-marker">
+              dataSource={MOCK_DATA_SOURCE}
+            </span>
           </span>
           <button
             type="button"
@@ -55,6 +59,9 @@ export function ScenarioWorkbench() {
           <h1 className="text-xl font-bold">API & Scenario Mocking Workbench</h1>
           <p className="text-sm text-zinc-400">
             Deterministic REST, SSE, and Soroban RPC simulation for dev, e2e, demos, and bug reproduction.
+          </p>
+          <p className="mt-1 text-xs text-zinc-500" data-testid="data-source-status">
+            Active response source: <span className="font-mono">{mockModeEnabled ? MOCK_DATA_SOURCE : REAL_DATA_SOURCE}</span>
           </p>
         </div>
 
