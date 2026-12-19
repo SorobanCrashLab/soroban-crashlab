@@ -52,7 +52,7 @@ export interface GraphQLRequestInput {
 
 export interface GraphQLHttpResult {
   status: number;
-  body: ExecutionResult;
+  body: ExecutionResult | { errors: FormattedGraphQLError[] };
   cached?: boolean;
 }
 
@@ -79,7 +79,7 @@ function errorResult(
   status: number,
   errors: readonly unknown[],
 ): GraphQLHttpResult {
-  return { status, body: { errors: errors.map(formatGraphQLError) } as ExecutionResult };
+  return { status, body: { errors: errors.map(formatGraphQLError) } };
 }
 
 export interface ParsedAndValidated {
@@ -111,7 +111,7 @@ export function createGraphQLGateway(options: GraphQLGatewayOptions) {
               ),
             ),
           ],
-        } as ExecutionResult,
+        },
       };
     }
 

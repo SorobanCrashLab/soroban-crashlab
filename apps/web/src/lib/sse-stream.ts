@@ -137,7 +137,7 @@ export function createRegistry(options: {
 
 export const globalRunStreamRegistry: RunStreamRegistry = createRegistry();
 
-export function encodeFrame(envelope: RunStreamEnvelope): string {
+export function encodeFrame<T extends { seq: number; event: unknown }>(envelope: T): string {
   return `id: ${envelope.seq}\ndata: ${JSON.stringify(envelope)}\n\n`;
 }
 

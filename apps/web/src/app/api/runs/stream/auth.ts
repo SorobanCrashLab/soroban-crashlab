@@ -6,7 +6,6 @@
  * token. This module validates the request and returns the principal.
  */
 
-import type { NextRequest } from 'next/server';
 import { cookies as _cookies } from 'next/headers';
 import {
   ANONYMOUS_PRINCIPAL,
@@ -21,7 +20,7 @@ import {
  * session cookies or API tokens.
  */
 export async function validateStreamAuth(
-  request: NextRequest,
+  request: Request,
 ): Promise<{ authenticated: boolean; principal: RbacPrincipal }> {
   // Try cookie-based auth (EventSource supports withCredentials).
   // In production, this would call resolvePrincipal(request).
