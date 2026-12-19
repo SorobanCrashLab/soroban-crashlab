@@ -108,6 +108,7 @@ export class NetworkError extends Error {
 // ---------------------------------------------------------------------------
 
 import { API_FETCH_TIMEOUT_MS } from './timeouts';
+import { EnvelopeValidationError, parseApiEnvelope } from './api-envelope';
 
 export interface FetchPolicy {
   /** Milliseconds before each attempt is aborted. */
@@ -213,27 +214,25 @@ async function fetchAttempt<T>(
     if (!res.ok) throw new HttpError(res.status);
 
     const json = (await res.json()) as unknown;
-    // Envelope unwrapping: if the server wrapped the payload in { data, total }
-    // the client receives the unwrapped shape transparently.
-    if (json && typeof json === 'object' && 'data' in json) {
-      const envelope = json as { data: unknown; total?: number };
+    // Boundary validation (#2573): enveloped bodies are validated, not trusted.
+    if (json && typeof json === 'object' && ('data' in json || 'version' in json)) {
+      const parsed = parseApiEnvelope(json);
+      if (!parsed.ok) throw new EnvelopeValidationError(parsed.error);
+      const data = parsed.data;
       if (
-        envelope.data &&
-        typeof envelope.data === 'object' &&
-        !Array.isArray(envelope.data) &&
-        envelope.total !== undefined &&
-        !('total' in (envelope.data as object))
+        data && typeof data === 'object' && !Array.isArray(data) &&
+        parsed.total !== undefined && !('total' in (data as object))
       ) {
-        return { ...(envelope.data as object), total: envelope.total } as T;
+        return { ...(data as object), total: parsed.total } as T;
       }
-      return envelope.data as T;
+      return data as T;
     }
     return json as T;
   } catch (err) {
     clearTimeout(timeoutId);
 
     // Re-throw HttpError as-is (already typed).
-    if (err instanceof HttpError) throw err;
+    if (err instanceof HttpError || err instanceof EnvelopeValidationError) throw err;
 
     // Syntax errors from malformed JSON propagate directly (not network errors).
     if (err instanceof SyntaxError) throw err;

@@ -163,9 +163,9 @@ describe('API Error Envelope Contract', () => {
       expect(coded).toHaveProperty('error');
       expect(coded).toHaveProperty('code');
 
-      // legacy envelope only has error
+      // legacy envelope carries a default code derived from the status (#2573)
       expect(legacy).toHaveProperty('error');
-      expect(legacy).not.toHaveProperty('code');
+      expect(legacy).toHaveProperty('code', 'NOT_FOUND');
 
       // same error message
       expect(coded.error).toBe(legacy.error);

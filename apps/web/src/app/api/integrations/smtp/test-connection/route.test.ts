@@ -37,7 +37,7 @@ describe('/api/integrations/smtp/test-connection', () => {
 
     const response = await POST(makeRequest(validConfig));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ data: { success: true } });
+    expect(await response.json()).toEqual({ version: 1, data: { success: true } });
   });
 
   it('returns 422 with an error message when the transporter fails to verify', async () => {

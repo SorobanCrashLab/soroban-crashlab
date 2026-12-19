@@ -151,7 +151,7 @@ describe('RateLimitEngine', () => {
       expect(headers['RateLimit-Limit']).toBeDefined();
       expect(headers['RateLimit-Remaining']).toBeDefined();
       expect(headers['RateLimit-Reset']).toBeDefined();
-      expect(headers['Retry-After']).toBeDefined();
+      expect(headers['Retry-After']).toBeUndefined(); // only present on denials (#2576)
       expect(headers['X-RateLimit-Policy']).toBeDefined();
       expect(headers['X-RateLimit-Tier']).toBeDefined();
     });

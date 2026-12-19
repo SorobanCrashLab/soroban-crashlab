@@ -27,6 +27,8 @@ export interface IdentityContext {
   tenantId?: string;
 }
 
+import { buildRateLimitHeaders } from './rate-limit-headers';
+
 export interface RateLimitCheckResult {
   allowed: boolean;
   tier: IdentityTier;
@@ -453,16 +455,7 @@ export class RateLimitEngine {
    * Build standardized rate limit response headers
    */
   buildHeaders(result: RateLimitCheckResult): Record<string, string> {
-    const resetSeconds = Math.max(Math.ceil((result.resetAt - Date.now()) / 1000), 0);
-    
-    return {
-      'RateLimit-Limit': String(result.limit),
-      'RateLimit-Remaining': String(Math.max(result.remaining, 0)),
-      'RateLimit-Reset': String(resetSeconds),
-      'Retry-After': String(result.retryAfter),
-      'X-RateLimit-Policy': result.policyName,
-      'X-RateLimit-Tier': result.tier,
-    };
+    return buildRateLimitHeaders(result);
   }
 
   /**
