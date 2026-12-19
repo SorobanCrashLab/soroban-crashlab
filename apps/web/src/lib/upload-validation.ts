@@ -215,7 +215,10 @@ export function validateUploadContent(artifactClass: ArtifactClass, bytes: Uint8
   if (text === null) {
     return reject('bad-magic', `A ${artifactClass} artifact must be UTF-8 text without NUL bytes.`);
   }
-  if (content === 'text' && /^\uFEFF?\s*(?:<!doctype\s+html\b|<html\b|<svg\b|<script\b)/i.test(text)) {
+  // Skip BOM, whitespace, XML prologs/processing instructions and comments
+  // first: `<?xml ...?><svg onload=...>` and `<!-- x --><script>` are still active content.
+  const activeProbe = text.replace(/^(?:\uFEFF|\s|<\?[\s\S]*?\?>|<!--[\s\S]*?-->)+/, '');
+  if (content === 'text' && /^(?:<!doctype\s+html\b|<html\b|<svg\b|<script\b)/i.test(activeProbe)) {
     return reject('polyglot', `A ${artifactClass} artifact cannot contain active HTML or SVG content.`);
   }
 

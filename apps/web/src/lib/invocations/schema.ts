@@ -122,3 +122,34 @@ export function isContractSpec(value: unknown): value is ContractSpec {
   return typeof spec.contractId === 'string' && typeof spec.name === 'string' && typeof spec.network === 'string'
     && Array.isArray(spec.functions) && spec.functions.every((fn) => typeof fn.name === 'string' && Array.isArray(fn.args));
 }
+
+export class LegacyScenarioError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'LegacyScenarioError';
+  }
+}
+
+/**
+ * Parses a persisted scenario bundle. Bundles without the current `version`
+ * (legacy exports) fail with an explicit error instead of being half-read, so
+ * a replay never runs with silently dropped ledger/auth context.
+ */
+export function parseScenarioBundle(text: string): InvocationScenario {
+  let value: unknown;
+  try { value = JSON.parse(text); } catch { throw new LegacyScenarioError('Scenario bundle is not valid JSON.'); }
+  if (!value || typeof value !== 'object') throw new LegacyScenarioError('Scenario bundle must be a JSON object.');
+  const s = value as Partial<InvocationScenario>;
+  if (s.version !== 1) {
+    throw new LegacyScenarioError(
+      s.version === undefined
+        ? 'Legacy scenario bundle: missing "version". Re-export it with the current composer.'
+        : `Unsupported scenario bundle version ${String(s.version)} (expected 1).`,
+    );
+  }
+  if (typeof s.name !== 'string' || typeof s.network !== 'string' || typeof s.invoker !== 'string'
+    || typeof s.budget !== 'number' || !Array.isArray(s.steps)) {
+    throw new LegacyScenarioError('Scenario bundle is missing required context (name, network, invoker, budget, steps).');
+  }
+  return s as InvocationScenario;
+}
