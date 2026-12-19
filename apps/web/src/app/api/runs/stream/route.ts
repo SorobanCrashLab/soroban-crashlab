@@ -141,7 +141,7 @@ export async function GET(request: Request): Promise<Response> {
   // Set up shed event handler for graceful notification
   const unsubscribeShed = tracker.onShed((event: ShedEvent) => {
     // If this is our connection being shed, notify the client
-    if (event.connectionId === connectionId && event.reason !== 'closed') {
+    if (event.connectionId === connectionId) {
       // Emit the shed notification on next heartbeat cycle
       // We'll handle this in the heartbeat logic
     }

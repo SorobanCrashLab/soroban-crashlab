@@ -214,8 +214,7 @@ export class DiffEngine<T = unknown> {
   }): TenantStoredDiff<T>[] {
     const allDiffs: TenantStoredDiff<T>[] = [];
 
-    for (const entry of this.diffs.entries()) {
-      const diff = entry.value;
+    for (const [, diff] of this.diffs.entries()) {
       const createdAt = new Date(diff.createdAt).getTime();
 
       if (options?.since) {
@@ -246,9 +245,9 @@ export class DiffEngine<T = unknown> {
   getEntriesForKey(key: string): TenantDiffEntry<T>[] {
     const results: TenantDiffEntry<T>[] = [];
 
-    for (const entry of this.entries.entries()) {
+    for (const [, entry] of this.entries.entries()) {
       if (entry.key === key) {
-        results.push(entry.value);
+        results.push(entry);
       }
     }
 
