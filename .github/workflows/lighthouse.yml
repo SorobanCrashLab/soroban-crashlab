@@ -77,6 +77,17 @@ jobs:
       # Pre-warm so Next's first-hit cost (dynamic segment render, the
       # dashboard's API fetch) lands outside the measured samples. This was the
       # largest single source of variance in the baseline study.
+      # The replay result page is keyed by a live job id, so create one now and
+      # hand its URL to both Lighthouse configs (#2625).
+      - name: Create a replay job to audit
+        run: |
+          job=$(curl -sf -X POST -H 'content-type: application/json' \
+            -d '{"runner":"mock"}' http://127.0.0.1:3210/api/runs/run-1024/replay \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write(String(j.jobId??""))})')
+          if [ -z "$job" ]; then echo "::error::could not create a replay job"; exit 1; fi
+          echo "LH_REPLAY_URL=http://127.0.0.1:3210/replay/$job" >> "$GITHUB_ENV"
+          curl -sf -o /dev/null "http://127.0.0.1:3210/replay/$job"
+
       - name: Pre-warm audited routes
         run: |
           for r in / /runs /runs/run-1024 /analytics /api/runs; do
@@ -129,6 +140,13 @@ jobs:
             echo "::error::Lighthouse budgets failed on retry — escalating to nightly health."
             exit 1
           fi
+
+      # #2625: per-route LCP/INP against the reviewed baselines in
+      # apps/web/lighthouse-baselines.json (budget breach, regression beyond
+      # tolerance, or a route that was not measured all fail the job).
+      - name: Check LCP/INP baselines
+        if: always() && steps.lhci.outcome != 'skipped'
+        run: node scripts/lighthouse-budgets.mjs
 
       - name: Build score table
         if: always()

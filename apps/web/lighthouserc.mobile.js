@@ -24,6 +24,12 @@ const ROUTES = [
   "http://127.0.0.1:3210/analytics",
 ];
 
+// #2625: the replay result page needs a live job (`/replay/<job-id>`), so the
+// workflow creates one and passes its URL here. Without it the replay route is
+// simply not collected and `scripts/lighthouse-budgets.mjs` fails the run on the
+// missing measurement instead of letting the route rot unaudited.
+if (process.env.LH_REPLAY_URL) ROUTES.push(process.env.LH_REPLAY_URL);
+
 /** Pinned Slow-4G simulated throttling — identical to the desktop config. */
 const THROTTLING = {
   rttMs: 150,
@@ -119,6 +125,19 @@ module.exports = {
             "categories:performance": ["error", { minScore: 0.25 }],
             "categories:accessibility": ["error", { minScore: 0.89 }],
             "largest-contentful-paint": ["error", { maxNumericValue: 9400 }],
+            "cumulative-layout-shift": ["error", { maxNumericValue: 0.1 }],
+            "categories:best-practices": "off",
+            "categories:seo": "off",
+          },
+        },
+        {
+          // Replay result (#2625). Provisional budgets: no measured baseline yet;
+          // docs/performance/lighthouse-baselines.md describes the ratchet.
+          matchingUrlPattern: "^http://127\\.0\\.0\\.1:3210/replay/[^/]+$",
+          assertions: {
+            "categories:performance": ["error", { minScore: 0.25 }],
+            "categories:accessibility": ["error", { minScore: 0.7 }],
+            "largest-contentful-paint": ["error", { maxNumericValue: 11000 }],
             "cumulative-layout-shift": ["error", { maxNumericValue: 0.1 }],
             "categories:best-practices": "off",
             "categories:seo": "off",

@@ -52,6 +52,23 @@ jobs:
         working-directory: contracts
         run: timeout 10 cargo fuzz run fuzz_target_1 || true
 
+      # Fixture lifecycle gate (#2636): every fixture the manifest lists must
+      # exist, be unchanged (checksum), replay on this engine, and not have
+      # drifted from the engine version it was captured with. Unlike the
+      # baseline-classified replay below, this step blocks the PR.
+      - name: Verify fixture lifecycle
+        working-directory: contracts
+        run: |
+          cargo run --release --bin crashlab -- \
+            fixture lifecycle crashlab-core/fixtures/manifest.json
+
+      # #2637: shell-level build -> run -> export -> replay workflow.
+      - name: CLI end-to-end workflow
+        working-directory: contracts
+        run: sh crashlab-core/tests/e2e/cli_workflow.sh
+        env:
+          CRASHLAB_BIN: ${{ github.workspace }}/contracts/target/release/crashlab
+
       # ── Structured replay → classification → summaries (#1890, #1891) ──
 
       - name: Replay shipped fixtures

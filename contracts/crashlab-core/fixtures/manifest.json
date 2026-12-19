@@ -1,0 +1,69 @@
+{
+  "engine_schema_version": 1,
+  "fixtures": {
+    "empty_input_001": {
+      "checksum": "562527c9052d27fface5de0252725e8c2ec9fcb08659d78b80ab85de3875aa52",
+      "failure_category": "empty-input",
+      "fixture_type": "seed",
+      "id": "empty_input_001",
+      "name": "Empty input payload",
+      "properties": {
+        "engine_version": "0.1.0",
+        "path": "empty_input_001.json"
+      },
+      "schema_version": 1,
+      "tags": [
+        "regression"
+      ]
+    },
+    "invalid_enum_tag_001": {
+      "checksum": "02bdad276201612162628dd3dbf163483951e1dfcb205413d92efed40aa036f8",
+      "failure_category": "invalid-enum-tag",
+      "fixture_type": "seed",
+      "id": "invalid_enum_tag_001",
+      "name": "Invalid enum tag",
+      "properties": {
+        "engine_version": "0.1.0",
+        "path": "invalid_enum_tag_001.json"
+      },
+      "schema_version": 1,
+      "tags": [
+        "regression"
+      ]
+    },
+    "regression_suite": {
+      "checksum": "c1a6de44d3c150f7e514377784f554bb810bf9f16fbfac2aa52d54cf4d63f108",
+      "fixture_type": "corpus",
+      "id": "regression_suite",
+      "name": "Regression suite (all classes)",
+      "properties": {
+        "engine_version": "0.1.0",
+        "path": "regression_suite.json"
+      },
+      "schema_version": 1,
+      "tags": [
+        "regression"
+      ]
+    },
+    "runtime_failure_001": {
+      "checksum": "efa33bfac57023365222e3705619c76c17007e1432cafe62dd1a7e92f08f3b9e",
+      "failure_category": "xdr",
+      "fixture_type": "seed",
+      "id": "runtime_failure_001",
+      "name": "Runtime failure",
+      "properties": {
+        "engine_version": "0.1.0",
+        "path": "runtime_failure_001.json"
+      },
+      "schema_version": 1,
+      "tags": [
+        "regression"
+      ]
+    }
+  },
+  "metadata": {
+    "owner": "crashlab-core",
+    "review": "Update checksums in the same commit as any fixture change; see docs/testing/fixture-lifecycle.md"
+  },
+  "schema": 1
+}

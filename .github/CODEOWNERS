@@ -29,3 +29,5 @@
 
 # Repository automation scripts and generated roadmap tooling.
 /scripts/ @TheShnider
+/apps/web/lighthouse-baselines.json @TheShnider
+/contracts/crashlab-core/fixtures/ @TheShnider
