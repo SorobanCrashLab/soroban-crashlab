@@ -1,5 +1,5 @@
 /**
- * Composite severity scoring with explainable factor breakdown.
+ * Evidence-based severity decisions from host outcomes and contract invariants.
  * Pure functions for testability, no external dependencies.
  */
 
@@ -19,7 +19,26 @@ export interface RunCluster {
     avgResourceFee: number;
     cpuInstructions: number;
     memoryBytes: number;
+    hostOutcome?: HostOutcome;
+    contractInvariants?: ContractInvariantEvidence[];
 }
+
+export type HostOutcome =
+    | 'success'
+    | 'expected_rejection'
+    | 'unexpected_rejection'
+    | 'unexpected_success'
+    | 'trap'
+    | 'budget_exceeded'
+    | 'timeout'
+    | 'unknown';
+
+export interface ContractInvariantEvidence {
+    name: string;
+    outcome: 'held' | 'violated' | 'not_checked';
+}
+
+export type SeverityLevel = 'informational' | 'low' | 'medium' | 'high' | 'critical';
 
 export interface ScoreFactors {
     frequency: number;       // cluster size (log-scaled)
@@ -36,7 +55,8 @@ export interface ScoredCluster {
         value: number;
         weighted: number;
     }[];
-    suggestedSeverity: 'low' | 'medium' | 'high' | 'critical';
+    suggestedSeverity: SeverityLevel;
+    reasons: string[];
 }
 
 // Weight constants - sum validated at load time
@@ -138,7 +158,7 @@ export function computeRawFactors(
 }
 
 /**
- * Computes weighted composite score and factor breakdown.
+ * Computes an evidence-based severity decision plus contextual cluster metrics.
  */
 export function computeSeverityScore(
     cluster: RunCluster,
@@ -146,7 +166,7 @@ export function computeSeverityScore(
     now: Date = new Date()
 ): ScoredCluster {
     const raw = computeRawFactors(cluster, allClusters, now);
-    
+
     const weighted = {
         frequency: raw.frequency * SEVERITY_WEIGHTS.frequency,
         blastRadius: raw.blastRadius * SEVERITY_WEIGHTS.blastRadius,
@@ -154,15 +174,7 @@ export function computeSeverityScore(
         resourceImpact: raw.resourceImpact * SEVERITY_WEIGHTS.resourceImpact,
     };
 
-    const rawScore = Object.values(weighted).reduce((a, b) => a + b, 0);
-    // Scale to 0-100 and clamp
-    const score = Math.round(Math.min(Math.max(rawScore * 100, 0), 100));
-
-    // Determine suggested severity label
-    let suggestedSeverity: ScoredCluster['suggestedSeverity'] = 'low';
-    if (score >= 75) suggestedSeverity = 'critical';
-    else if (score >= 50) suggestedSeverity = 'high';
-    else if (score >= 25) suggestedSeverity = 'medium';
+    const decision = assessSeverity(cluster);
 
     const factorBreakdown = [
         { key: 'frequency' as const, value: raw.frequency, weighted: weighted.frequency },
@@ -173,10 +185,83 @@ export function computeSeverityScore(
 
     return {
         cluster,
-        score,
+        score: decision.score,
         factors: factorBreakdown,
-        suggestedSeverity,
+        suggestedSeverity: decision.severity,
+        reasons: decision.reasons,
     };
+}
+
+export interface SeverityDecision {
+    severity: SeverityLevel;
+    score: number;
+    reasons: string[];
+}
+
+const SEVERITY_SCORE: Record<SeverityLevel, number> = {
+    informational: 0,
+    low: 25,
+    medium: 50,
+    high: 75,
+    critical: 100,
+};
+
+/**
+ * Assigns severity from observed host results and explicit contract invariant
+ * checks. Cluster size, timestamps, resource estimates, signatures, and input
+ * bytes are context only and never determine the decision.
+ */
+export function assessSeverity(cluster: RunCluster): SeverityDecision {
+    const violatedInvariants = (cluster.contractInvariants ?? [])
+        .filter(invariant => invariant.outcome === 'violated')
+        .map(invariant => invariant.name);
+
+    if (violatedInvariants.length > 0) {
+        return {
+            severity: 'critical',
+            score: SEVERITY_SCORE.critical,
+            reasons: [`Contract invariant${violatedInvariants.length === 1 ? '' : 's'} violated: ${violatedInvariants.join(', ')}.`],
+        };
+    }
+
+    let severity: SeverityLevel;
+    let reason: string;
+    switch (cluster.hostOutcome ?? 'unknown') {
+        case 'unexpected_success':
+            severity = 'critical';
+            reason = 'The host accepted an operation that was expected to be rejected.';
+            break;
+        case 'trap':
+            severity = 'high';
+            reason = 'The host execution trapped unexpectedly.';
+            break;
+        case 'timeout':
+            severity = 'high';
+            reason = 'The host execution exceeded its time limit.';
+            break;
+        case 'budget_exceeded':
+            severity = 'high';
+            reason = 'The host execution exceeded its resource budget.';
+            break;
+        case 'unexpected_rejection':
+            severity = 'medium';
+            reason = 'The host rejected an operation that was expected to complete.';
+            break;
+        case 'expected_rejection':
+            severity = 'informational';
+            reason = 'The host rejected the input as expected; this is not an observed defect.';
+            break;
+        case 'success':
+            severity = 'low';
+            reason = 'The host execution completed successfully with no reported invariant violation.';
+            break;
+        case 'unknown':
+            severity = 'informational';
+            reason = 'No host outcome or violated contract invariant was recorded; impact is unconfirmed.';
+            break;
+    }
+
+    return { severity, score: SEVERITY_SCORE[severity], reasons: [reason] };
 }
 
 /**
@@ -195,21 +280,22 @@ export function batchScoreClusters(
  */
 export interface SeverityMismatch {
     hasMismatch: boolean;
-    manual: 'low' | 'medium' | 'high' | 'critical';
-    suggested: 'low' | 'medium' | 'high' | 'critical';
+    manual: SeverityLevel;
+    suggested: SeverityLevel;
     delta: number; // suggested - manual (in ordinal space)
 }
 
-const severityOrder: Record<'low' | 'medium' | 'high' | 'critical', number> = {
-    low: 0,
-    medium: 1,
-    high: 2,
-    critical: 3,
+const severityOrder: Record<SeverityLevel, number> = {
+    informational: 0,
+    low: 1,
+    medium: 2,
+    high: 3,
+    critical: 4,
 };
 
 export function compareSeverity(
-    manual: 'low' | 'medium' | 'high' | 'critical',
-    suggested: 'low' | 'medium' | 'high' | 'critical'
+    manual: SeverityLevel,
+    suggested: SeverityLevel
 ): SeverityMismatch {
     const manualIdx = severityOrder[manual];
     const suggestedIdx = severityOrder[suggested];
@@ -238,7 +324,7 @@ export function createBatchScorer(allClusters: RunCluster[], now: Date = new Dat
 
 /**
  * Monotonicity property test helper.
- * Strictly more severe inputs should never score lower.
+ * More impactful observed host outcomes should never score lower.
  */
 export function testMonotonicity(): { passed: boolean; violations: string[] } {
     const violations: string[] = [];
@@ -261,29 +347,30 @@ export function testMonotonicity(): { passed: boolean; violations: string[] } {
         memoryBytes: 1048576,
     };
 
-    // Test 1: Higher count should not decrease score
-    const higherCount = { ...baseCluster, count: 100 };
-    const scoreBase = computeSeverityScore(baseCluster, [baseCluster]).score;
-    const scoreHigherCount = computeSeverityScore(higherCount, [higherCount]).score;
-    if (scoreHigherCount < scoreBase) {
-        violations.push(`Higher count (100 vs 10) scored lower: ${scoreHigherCount} < ${scoreBase}`);
-    }
-
-    // Test 2: more areas should not decrease score — not exercised here,
-    // blastRadius needs several clusters sharing a signature.
-
-    // Test 3: Newer firstSeen should not decrease score
-    const newer = { ...baseCluster, firstSeen: '2024-12-01T00:00:00Z' };
-    const scoreNewer = computeSeverityScore(newer, [newer]).score;
-    if (scoreNewer < scoreBase) {
-        violations.push(`Newer firstSeen scored lower: ${scoreNewer} < ${scoreBase}`);
-    }
-
-    // Test 4: Higher resource impact should not decrease score
-    const higherFee = { ...baseCluster, avgResourceFee: 10000 };
-    const scoreHigherFee = computeSeverityScore(higherFee, [higherFee]).score;
-    if (scoreHigherFee < scoreBase) {
-        violations.push(`Higher fee scored lower: ${scoreHigherFee} < ${scoreBase}`);
+    const severityRank: Record<SeverityLevel, number> = {
+        informational: 0,
+        low: 1,
+        medium: 2,
+        high: 3,
+        critical: 4,
+    };
+    const hostOutcomes: HostOutcome[] = [
+        'unknown',
+        'expected_rejection',
+        'success',
+        'unexpected_rejection',
+        'trap',
+        'timeout',
+        'budget_exceeded',
+        'unexpected_success',
+    ];
+    let previousRank = -1;
+    for (const hostOutcome of hostOutcomes) {
+        const rank = severityRank[assessSeverity({ ...baseCluster, hostOutcome }).severity];
+        if (rank < previousRank) {
+            violations.push(`Severity decreased for host outcome ${hostOutcome}.`);
+        }
+        previousRank = rank;
     }
 
     return { passed: violations.length === 0, violations };

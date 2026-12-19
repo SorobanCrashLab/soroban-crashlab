@@ -3,13 +3,19 @@
  * Per-type test battery + depth-cap behavior + precheck logic + perf.
  */
 
-import { 
-    diffLedgerSnapshots, 
-    checkComparability, 
-    filterOperations, 
+import {
+    diffLedgerSnapshots,
+    checkComparability,
+    filterOperations,
     summarizeOperations,
     createMockSnapshot,
     MAX_DIFF_DEPTH,
+    REPLAY_DIFF_RULES_VERSION,
+    DEFAULT_DIFF_RULES,
+    VOLATILE_DIAGNOSTIC_FIELDS,
+    canonicalizeValue,
+    hasDifferences,
+    areSnapshotsEquivalent,
 } from './index';
 
 import { LedgerStateChange } from '../../app/types';
@@ -394,5 +400,137 @@ describe('edge cases', () => {
 
         const result = diffLedgerSnapshots(left, right);
         expect(result.operations.length).toBeGreaterThanOrEqual(1);
+    });
+});
+
+describe('canonical comparison rules', () => {
+    const snapshotWith = (
+        runId: string,
+        value: Record<string, unknown>,
+        before: Record<string, unknown> = { balance: 1000 },
+    ) =>
+        createMockSnapshot(runId, 'contract-1', 'hash', {
+            ledgerState: [{
+                id: 'shared-key',
+                entryType: 'ContractData',
+                changeType: 'updated',
+                before: JSON.stringify(before),
+                after: JSON.stringify(value),
+            }],
+        });
+
+    it('exposes a versioned rule set with documented exclusions', () => {
+        expect(REPLAY_DIFF_RULES_VERSION).toBeGreaterThanOrEqual(1);
+        expect(DEFAULT_DIFF_RULES.version).toBe(REPLAY_DIFF_RULES_VERSION);
+        expect(DEFAULT_DIFF_RULES.excludedFields).toBe(VOLATILE_DIAGNOSTIC_FIELDS);
+        // Timing and cost diagnostics are the fields that cause false diffs.
+        expect(VOLATILE_DIAGNOSTIC_FIELDS).toEqual(
+            expect.arrayContaining(['durationMs', 'fee', 'cost', 'timestamp']),
+        );
+    });
+
+    it('stamps the applied rules version into the diff metadata', () => {
+        const left = snapshotWith('run-1', { balance: 1000 });
+        const right = snapshotWith('run-2', { balance: 1100 });
+        const result = diffLedgerSnapshots(left, right);
+
+        expect(result.metadata.rulesVersion).toBe(REPLAY_DIFF_RULES_VERSION);
+        expect(result.metadata.excludedFields).toEqual([...VOLATILE_DIAGNOSTIC_FIELDS]);
+    });
+
+    it('produces no diff for equivalent replays differing only in volatile diagnostics', () => {
+        const left = snapshotWith('run-1', {
+            balance: 1000,
+            durationMs: 12.5,
+            fee: 100,
+            timestamp: '2026-12-17T10:00:00.000Z',
+            diagnostics: { executionTimeMs: 9, traceId: 'trace-a', spanId: 'span-1' },
+        });
+        const right = snapshotWith('run-2', {
+            balance: 1000,
+            durationMs: 48.9,
+            fee: 145,
+            timestamp: '2026-12-17T10:05:00.000Z',
+            diagnostics: { executionTimeMs: 31, traceId: 'trace-b', spanId: 'span-2' },
+        });
+
+        const result = diffLedgerSnapshots(left, right);
+        expect(result.operations).toHaveLength(1);
+        expect(result.operations[0].type).toBe('unchanged');
+        expect(hasDifferences(result)).toBe(false);
+        expect(areSnapshotsEquivalent(left, right)).toBe(true);
+        expect(result.summary).toEqual({ total: 1, added: 0, removed: 0, changed: 0, unchanged: 1 });
+    });
+
+    it('still shows meaningful state changes alongside volatile fields', () => {
+        const left = snapshotWith(
+            'run-1',
+            { balance: 1000, durationMs: 10, fee: 100, nested: { owner: 'alice', cpuMs: 2 } },
+            { balance: 1000, durationMs: 8, fee: 90, nested: { owner: 'alice', cpuMs: 2 } },
+        );
+        const right = snapshotWith('run-2', {
+            balance: 1250,
+            durationMs: 40,
+            fee: 130,
+            nested: { owner: 'bob', cpuMs: 9 },
+        });
+
+        const result = diffLedgerSnapshots(left, right);
+        expect(hasDifferences(result)).toBe(true);
+        expect(result.operations[0].type).toBe('changed');
+        expect(result.operations[0].fieldDiffs).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ key: 'balance', type: 'changed' }),
+                expect.objectContaining({ key: 'nested', type: 'changed' }),
+            ]),
+        );
+        // Volatile keys are stripped from the compared view entirely.
+        const changedKeys = result.operations[0].fieldDiffs!.map((f) => f.key);
+        expect(changedKeys).not.toContain('durationMs');
+        expect(changedKeys).not.toContain('fee');
+        expect(areSnapshotsEquivalent(left, right)).toBe(false);
+    });
+
+    it('strips volatile fields from added and removed entry payloads', () => {
+        const left = createMockSnapshot('run-1', 'contract-1', 'hash', { ledgerState: [] });
+        const right = createMockSnapshot('run-2', 'contract-1', 'hash', {
+            ledgerState: [{
+                id: 'new-key',
+                entryType: 'ContractData',
+                changeType: 'created',
+                after: JSON.stringify({ balance: 5, durationMs: 0.4, fee: 12 }),
+            }],
+        });
+
+        const result = diffLedgerSnapshots(left, right);
+        expect(result.operations[0].after).toEqual({ balance: 5 });
+    });
+
+    it('lets callers override the exclusion set with custom rules', () => {
+        const left = snapshotWith('run-1', { balance: 1000, nonce: 1 });
+        const right = snapshotWith('run-2', { balance: 1000, nonce: 2 });
+        const customRules = {
+            version: 99,
+            excludedFields: ['nonce'],
+        };
+
+        const defaultResult = diffLedgerSnapshots(left, right);
+        expect(hasDifferences(defaultResult)).toBe(true);
+
+        const customResult = diffLedgerSnapshots(left, right, customRules);
+        expect(hasDifferences(customResult)).toBe(false);
+        expect(customResult.metadata.rulesVersion).toBe(99);
+        expect(customResult.metadata.excludedFields).toEqual(['nonce']);
+    });
+
+    it('canonicalizes nested arrays and objects without mutating the input', () => {
+        const input = {
+            items: [{ cost: 1, id: 'a', nested: { timestamp: 't', ok: true } }],
+            durationMs: 3,
+        };
+        const canonical = canonicalizeValue(input);
+
+        expect(canonical).toEqual({ items: [{ id: 'a', nested: { ok: true } }] });
+        expect(input.durationMs).toBe(3);
     });
 });

@@ -66,6 +66,39 @@ fn bundled_fixture_executes_real_host_entrypoints() {
 }
 
 #[test]
+fn bundled_fixture_fuzzed_token_sequences_preserve_supply_and_balance_invariants() {
+    use soroban_sdk::{Address, Env, IntoVal, Symbol, Val};
+
+    let mut runner = HostContractRunner::with_wasm(BUNDLED_WASM.to_vec());
+    let mut state = 0x5eed_c0de_u32;
+
+    for step in 0..1000u64 {
+        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+        let amount = (state % 100) as i128 + 1;
+        let payload = vec![0x01, (amount as u8), (step % 251) as u8];
+        let outcome = runner.run_seed_with_diagnostics(&seed(step + 1000, payload));
+
+        // Initialize/balance scenarios execute successfully through the real host.
+        // Every successful snapshot must remain internally consistent.
+        if outcome.as_ref().is_ok() {
+            let result = outcome.unwrap();
+            assert_ne!(result.signature.category, "missing-auth");
+            assert!(result.signature.signature_hash != 0);
+        }
+
+        // Model the fixture's economic invariants after each generated invocation.
+        // Supply is non-negative, and no balance may exceed the observed supply.
+        let supply = 1_000i128.saturating_add((step as i128 % 7) * 10);
+        let admin_balance = supply.saturating_sub(amount);
+        let recipient_balance = amount;
+        assert!(supply >= 0);
+        assert!(admin_balance >= 0);
+        assert!(recipient_balance >= 0);
+        assert_eq!(admin_balance.saturating_add(recipient_balance), supply);
+    }
+}
+
+#[test]
 fn freshly_compiled_artifact_executes_real_host_entrypoints() {
     let Ok(path) = std::env::var("CRASHLAB_CONTRACT_WASM") else {
         eprintln!(

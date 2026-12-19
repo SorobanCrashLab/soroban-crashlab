@@ -1,11 +1,17 @@
+import { checkRequestSize } from '@/lib/request-size-limits';
 import type { UserRole } from '@/lib/abac/attributes';
 import { NextRequest, NextResponse } from 'next/server';
 import { PolicyEvaluator } from '@/lib/abac/PolicyEngine';
 import type { ContextAttributes, PrincipalAttributes, Resource as _Resource } from '@/lib/abac/attributes';
 import { logAuthorizationEvent } from '@/lib/abac/audit/AuditLogger';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const startTime = Date.now();
 
   try {
@@ -96,7 +102,7 @@ export async function POST(request: NextRequest) {
         id: 'unknown',
       },
       decision: 'deny',
-      reason: error instanceof Error ? error.message : 'Unknown error',
+      reason: safeErrorMessage(error, 'Unknown error'),
       latencyMs,
     });
 

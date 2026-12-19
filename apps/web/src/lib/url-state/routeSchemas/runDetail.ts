@@ -1,4 +1,4 @@
-// WIP scaffold for issue #2277.
+// Route view schema for run detail (#2277). Enum panel only.
 import { z } from "zod";
 import { defineRouteViewSchema } from "../schema";
 

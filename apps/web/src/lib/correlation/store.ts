@@ -18,6 +18,7 @@ const SEED_ARTIFACTS: CorrelationArtifact[] = [
   { id: 'run-1043', type: 'run', title: 'Fuzz run 1043 (same commit)', timestamp: T + 600_000, workspace: 'default', commit: 'a1b2c3d4e5', env: 'ci-testnet' },
   { id: 'issue-512', type: 'issue', title: 'Index out of bounds in balance map', timestamp: T + 3_600_000, workspace: 'default', signature: 'panic:index-oob' },
   { id: 'inc-14', type: 'incident', title: 'Crash spike on testnet', timestamp: T + 10_000, workspace: 'default', runId: 'run-1042' },
+  { id: 'tenant-b-secret', type: 'state_diff', title: 'Tenant B secret state', timestamp: T + 11_000, workspace: 'tenant-b', restricted: true },
 ];
 
 export const correlationStore = {
@@ -29,9 +30,10 @@ export const correlationStore = {
 
 export function accessFromHeaders(headers: Headers): AccessContext & { actor: string; canWrite: boolean } {
   const role = headers.get('x-crashlab-role');
+  const requested = headers.get('x-crashlab-workspace')?.split(',').map((value) => value.trim()).filter(Boolean);
   return {
     actor: headers.get('x-crashlab-user') ?? 'anonymous',
-    workspaces: ['default'],
+    workspaces: requested?.length ? requested : ['default'],
     canSeeRestricted: role === 'maintainer',
     canWrite: role === 'maintainer' || role === 'responder',
   };

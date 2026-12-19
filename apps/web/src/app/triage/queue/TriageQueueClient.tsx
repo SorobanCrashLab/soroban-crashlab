@@ -56,6 +56,7 @@ export default function TriageQueueClient({ initialItems, orgId, actor }: Triage
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failures, setFailures] = useState<BulkTriageFailure[]>([]);
+  const [conflictMutation, setConflictMutation] = useState<Mutation | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const assigneeRef = useRef<HTMLInputElement>(null);
@@ -63,6 +64,9 @@ export default function TriageQueueClient({ initialItems, orgId, actor }: Triage
   const members = useMemo(
     () => [...new Set(items.map((item) => item.assignee).filter((value): value is string => Boolean(value)))].sort(),
     [items],
+  );
+  const versionConflicts = failures.filter(
+    (failure) => failure.code === 'version-conflict' && failure.current,
   );
 
   const counts = useMemo(() => {
@@ -72,10 +76,15 @@ export default function TriageQueueClient({ initialItems, orgId, actor }: Triage
   }, [items]);
 
   const mutate = useCallback(
-    async (mutation: Mutation, ids: string[]) => {
+    async (mutation: Mutation, ids: string[], baseItems: TriageItemState[] = items) => {
       if (ids.length === 0 || pending) return;
-      const previous = items;
-      const optimistic = applyBulkTriage(items, { ids, actor, ...mutation });
+      const previous = baseItems;
+      const expectedVersions: Record<string, number> = {};
+      for (const id of ids) {
+        const item = baseItems.find((candidate) => candidate.id === id);
+        if (item) expectedVersions[id] = item.version;
+      }
+      const optimistic = applyBulkTriage(baseItems, { ids, actor, expectedVersions, ...mutation });
 
       setItems(optimistic.items);
       setFailures(optimistic.failed);
@@ -86,13 +95,23 @@ export default function TriageQueueClient({ initialItems, orgId, actor }: Triage
         const response = await fetch('/api/triage/queue', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ ids, actor, orgId, ...mutation }),
+          body: JSON.stringify({ ids, actor, orgId, expectedVersions, ...mutation }),
         });
         const body = (await response.json()) as BulkResponseBody;
         if (!response.ok) throw new Error(body.error ?? `The bulk action failed (${response.status}).`);
 
         // Trust the server's per-item outcome, not the optimistic guess.
-        if (body.data?.failed) setFailures(body.data.failed);
+        if (body.data?.failed) {
+          setFailures(body.data.failed);
+          const conflicts = body.data.failed.filter(
+            (failure) => failure.code === 'version-conflict' && failure.current,
+          );
+          if (conflicts.length > 0) {
+            setConflictMutation(mutation);
+            setItems((current) => current.map((item) =>
+              conflicts.find((failure) => failure.id === item.id)?.current ?? item));
+          }
+        }
         if (body.data?.progress) setProgress(body.data.progress.percentComplete);
         setSelected(new Set());
       } catch (caught) {
@@ -105,6 +124,19 @@ export default function TriageQueueClient({ initialItems, orgId, actor }: Triage
     },
     [actor, items, orgId, pending],
   );
+
+  const resolveEditConflict = useCallback((reapply: boolean) => {
+    const conflicts = failures.filter(
+      (failure) => failure.code === 'version-conflict' && failure.current,
+    );
+    const latestItems = items.map((item) =>
+      conflicts.find((failure) => failure.id === item.id)?.current ?? item);
+    const ids = conflicts.map((failure) => failure.id);
+    setItems(latestItems);
+    setFailures(failures.filter((failure) => failure.code !== 'version-conflict'));
+    setConflictMutation(null);
+    if (reapply && conflictMutation) void mutate(conflictMutation, ids, latestItems);
+  }, [conflictMutation, failures, items, mutate]);
 
   const targetIds = useCallback((): string[] => {
     if (selected.size > 0) return [...selected];
@@ -296,6 +328,52 @@ export default function TriageQueueClient({ initialItems, orgId, actor }: Triage
           </ul>
         </div>
       )}
+
+      {versionConflicts.length > 0 ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="triage-queue-conflict-title"
+            className="w-full max-w-xl space-y-4 rounded-xl border border-amber-300 bg-white p-5 text-gray-900 shadow-xl dark:border-amber-800 dark:bg-gray-950 dark:text-gray-100"
+          >
+            <div>
+              <h2 id="triage-queue-conflict-title" className="text-lg font-semibold">Concurrent triage edit</h2>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                These findings were updated by another maintainer. Choose whether to keep the latest values or reapply your edit against the new versions.
+              </p>
+            </div>
+            <ul className="max-h-48 space-y-2 overflow-y-auto text-sm">
+              {versionConflicts.map((failure) => (
+                <li key={failure.id} className="rounded border border-gray-200 p-2 dark:border-gray-800">
+                  <p className="font-mono text-xs">{failure.id}</p>
+                  <p className="text-xs text-gray-500">
+                    Latest: {failure.current?.status}, {failure.current?.priority}, {failure.current?.assignee ?? "unassigned"} · version {failure.current?.version}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => resolveEditConflict(false)}
+                className="rounded border border-gray-300 px-3 py-2 text-sm disabled:opacity-50 dark:border-gray-700"
+              >
+                Keep latest values
+              </button>
+              <button
+                type="button"
+                disabled={pending || !conflictMutation}
+                onClick={() => resolveEditConflict(true)}
+                className="rounded bg-indigo-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                Reapply my edit
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
 
       <ul
         role="listbox"

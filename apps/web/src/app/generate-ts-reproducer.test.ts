@@ -85,10 +85,10 @@ function testNoDependenciesProducesNoneComment(): void {
 function testFrameworkImportPrepended(): void {
   const snippet = generateTSReproducer(
     { testName: 't', input: 0, expected: 1, actual: 2 },
-    { frameworkImport: '@jest/globals' },
+    { frameworkImport: 'vitest' },
   );
   assert.ok(
-    snippet.startsWith("import { describe, it, expect } from '@jest/globals';"),
+    snippet.startsWith("import { describe, it, expect } from 'vitest';"),
     'framework import should be the first line',
   );
   console.log('✓ testFrameworkImportPrepended');

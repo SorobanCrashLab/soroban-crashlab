@@ -185,3 +185,55 @@ export function toGeoJson(frame: TopologyFrame): object {
       })),
   };
 }
+export interface TopologyCycleError {
+  code: 'TOPOLOGY_CYCLE';
+  /** e.g. ['a', 'b', 'c', 'a'] */
+  cycle: string[];
+  message: string;
+}
+
+export function findCycle(
+  nodes: Array<{ id: string }>,
+  edges: Array<{ from: string; to: string }>,
+): TopologyCycleError | null {
+  const ids = nodes.map((n) => n.id).sort();
+  const out = new Map<string, string[]>(ids.map((id) => [id, []]));
+  for (const e of edges) {
+    if (out.has(e.from) && out.has(e.to)) out.get(e.from)!.push(e.to);
+  }
+  for (const list of out.values()) list.sort();
+
+  const state = new Map<string, 1 | 2>(); // 1 = visiting, 2 = done
+  const path: string[] = [];
+  for (const start of ids) {
+    if (state.has(start)) continue;
+    const stack = [{ id: start, i: 0 }];
+    state.set(start, 1);
+    path.push(start);
+    while (stack.length) {
+      const top = stack[stack.length - 1];
+      const next = out.get(top.id)![top.i++];
+      if (next === undefined) {
+        state.set(top.id, 2);
+        path.pop();
+        stack.pop();
+        continue;
+      }
+      const s = state.get(next);
+      if (s === 1) {
+        const cycle = [...path.slice(path.indexOf(next)), next];
+        return {
+          code: 'TOPOLOGY_CYCLE',
+          cycle,
+          message: `Cycle detected: ${cycle.join(' -> ')}`,
+        };
+      }
+      if (s === undefined) {
+        state.set(next, 1);
+        path.push(next);
+        stack.push({ id: next, i: 0 });
+      }
+    }
+  }
+  return null;
+}

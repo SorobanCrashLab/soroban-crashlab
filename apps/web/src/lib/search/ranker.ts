@@ -35,6 +35,19 @@ export interface RankOptions {
   limit?: number;
   now?: number;
   maxEditDistance?: number;
+  cursor?: string;
+  maxTokenScans?: number;
+  maxCandidateScans?: number;
+  /** @internal shared budget (index pre-scan). */
+  budget?: SearchBudget;
+}
+
+export interface SearchBudget {
+  scannedTokens: number;
+  scannedCandidates: number;
+  tokenScanLimit: number;
+  candidateScanLimit: number;
+  exhausted: boolean;
 }
 
 export interface RankOutcome {
@@ -42,6 +55,8 @@ export interface RankOutcome {
   total: number;
   truncated: boolean;
   hint?: string;
+  nextCursor?: string;
+  budget: SearchBudget;
 }
 
 const EXACT_ID_SCORE = 1000;
@@ -307,7 +322,8 @@ function compareHits(a: SearchHit, b: SearchHit): number {
   const aTime = a.document.timestamp ?? 0;
   const bTime = b.document.timestamp ?? 0;
   if (bTime !== aTime) return bTime - aTime;
-  return a.document.id.localeCompare(b.document.id);
+  // Total, locale-independent tie-break (codepoint order).
+  return a.document.id < b.document.id ? -1 : a.document.id > b.document.id ? 1 : 0;
 }
 
 function insertTopHit(kept: SearchHit[], hit: SearchHit, limit: number): void {
@@ -330,41 +346,93 @@ function insertTopHit(kept: SearchHit[], hit: SearchHit, limit: number): void {
   kept.pop();
 }
 
+export const MAX_TOKEN_SCANS = 2_000_000;
+export const MAX_CANDIDATE_SCANS = 2_000_000;
+
+function createBudget(options: RankOptions): SearchBudget {
+  return {
+    scannedTokens: 0,
+    scannedCandidates: 0,
+    tokenScanLimit: Math.max(0, options.maxTokenScans ?? MAX_TOKEN_SCANS),
+    candidateScanLimit: Math.max(0, options.maxCandidateScans ?? MAX_CANDIDATE_SCANS),
+    exhausted: false,
+  };
+}
+
+function emptyOutcome(budget: SearchBudget): RankOutcome {
+  return { hits: [], total: 0, truncated: false, budget };
+}
+
+type CursorKey = { score: number; timestamp: number; id: string };
+function encodeCursor(hit: SearchHit): string {
+  const key: CursorKey = { score: hit.score, timestamp: hit.document.timestamp ?? 0, id: hit.document.id };
+  return Buffer.from(JSON.stringify(key), 'utf8').toString('base64url');
+}
+function decodeCursor(cursor: string | undefined): CursorKey | null {
+  if (!cursor) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as Partial<CursorKey>;
+    if (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score)) return null;
+    if (typeof parsed.timestamp !== 'number' || !Number.isFinite(parsed.timestamp)) return null;
+    if (typeof parsed.id !== 'string') return null;
+    return { score: parsed.score, timestamp: parsed.timestamp, id: parsed.id };
+  } catch {
+    return null;
+  }
+}
+function afterCursor(hit: SearchHit, cursor: CursorKey | null): boolean {
+  if (!cursor) return true;
+  if (hit.score !== cursor.score) return hit.score < cursor.score; // lower score sorts after
+  const t = hit.document.timestamp ?? 0;
+  if (t !== cursor.timestamp) return t < cursor.timestamp;
+  return hit.document.id > cursor.id;
+}
+
 export function rankDocuments(
   documents: Iterable<SearchDocument>,
   query: string,
   options: RankOptions = {},
 ): RankOutcome {
+  const budget = options.budget ?? createBudget(options);
   const terms = queryTerms(query);
   if (terms.length === 0) {
-    return { hits: [], total: 0, truncated: false };
+    return emptyOutcome(budget);
   }
 
   const limit = Math.max(1, Math.min(options.limit ?? DEFAULT_SEARCH_LIMIT, MAX_SEARCH_RESULTS));
   const now = options.now ?? Date.now();
   const normalizedQuery = normalizeText(query).replace(/\s+/g, ' ');
+  const cursor = decodeCursor(options.cursor);
   const kept: SearchHit[] = [];
+  const window = limit + 1;
   let total = 0;
 
   for (const document of documents) {
+    if (budget.scannedCandidates >= budget.candidateScanLimit) { budget.exhausted = true; break; }
+    budget.scannedCandidates += 1;
     const hit = scoreDocument(document, terms, normalizedQuery, now, options.maxEditDistance);
     if (!hit) continue;
+    if (!afterCursor(hit, cursor)) continue;
     total += 1;
-    insertTopHit(kept, hit, limit);
+    insertTopHit(kept, hit, window);
   }
 
-  if (kept.length < limit) kept.sort(compareHits);
+  if (kept.length < window) kept.sort(compareHits);
 
-  const hits = kept.map((hit) => ({
+  const page = kept.slice(0, limit);
+  const hits = page.map((hit) => ({
     ...hit,
     matchedFields: matchedFieldsFor(hit.document, terms, options.maxEditDistance),
   }));
 
-  const truncated = total > hits.length;
+  const hasMore = kept.length > limit;
+  const truncated = hasMore || budget.exhausted;
   return {
     hits,
     total,
     truncated,
     hint: truncated ? SEARCH_TRUNCATION_HINT : undefined,
+    ...(hasMore ? { nextCursor: encodeCursor(page[page.length - 1]) } : {}),
+    budget,
   };
 }

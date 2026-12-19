@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { selectRunStorageDriver } from '@/lib/storage';
-import { buildLedgerChangesForRun } from '@/app/mock-ledger-changes';
 import { normalizeSnapshots } from '@/lib/state/normalizeSnapshots';
 import { withRouteErrorHandling } from '@/lib/route-handler';
 
@@ -30,7 +29,6 @@ export const GET = withRouteErrorHandling(
     const data = normalizeSnapshots({
       runId: run.id,
       artifacts: artifactDocuments,
-      ledgerChanges: buildLedgerChangesForRun(run),
     });
     return NextResponse.json({ data }, {
       headers: { 'Cache-Control': 'private, no-store, max-age=0' },

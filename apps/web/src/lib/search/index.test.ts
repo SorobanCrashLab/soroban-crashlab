@@ -95,10 +95,67 @@ describe('RunSearchIndex', () => {
   });
 
   it('returns no results for an unmatched query', () => {
-    expect(index.search('zzzzzzzz', { now: NOW })).toEqual({
-      hits: [],
-      total: 0,
-      truncated: false,
-    });
+    const result = index.search('zzzzzzzz', { now: NOW });
+    expect(result.hits).toEqual([]);
+    expect(result.total).toBe(0);
+    expect(result.truncated).toBe(false);
+    expect(result.budget.exhausted).toBe(false);
+  });
+
+  it('returns stable ordering for identical documents inserted in different orders', () => {
+    const dataset = [
+      {
+        id: 'run-7003',
+        fields: [
+          { key: 'id', label: 'Run ID', value: 'run-7003' },
+          { key: 'signature', label: 'Crash Signature', value: 'sig:overflow' },
+        ],
+        timestamp: NOW,
+        count: 10,
+        severity: 'high' as const,
+      },
+      {
+        id: 'run-7001',
+        fields: [
+          { key: 'id', label: 'Run ID', value: 'run-7001' },
+          { key: 'signature', label: 'Crash Signature', value: 'sig:overflow' },
+        ],
+        timestamp: NOW,
+        count: 10,
+        severity: 'high' as const,
+      },
+      {
+        id: 'run-7002',
+        fields: [
+          { key: 'id', label: 'Run ID', value: 'run-7002' },
+          { key: 'signature', label: 'Crash Signature', value: 'sig:overflow' },
+        ],
+        timestamp: NOW,
+        count: 10,
+        severity: 'high' as const,
+      },
+    ];
+
+    const first = new RunSearchIndex();
+    first.addDocuments(dataset);
+
+    const second = new RunSearchIndex();
+    second.addDocuments([...dataset].reverse());
+
+    const firstResult = first.search('overflow', { now: NOW });
+    const secondResult = second.search('overflow', { now: NOW });
+
+    expect(firstResult.hits.map((hit) => hit.document.id)).toEqual([
+      'run-7001',
+      'run-7002',
+      'run-7003',
+    ]);
+
+    expect(secondResult.hits.map((hit) => hit.document.id)).toEqual(
+      firstResult.hits.map((hit) => hit.document.id),
+    );
+
+    expect(secondResult.total).toBe(firstResult.total);
+    expect(secondResult.truncated).toBe(firstResult.truncated);
   });
 });

@@ -34,6 +34,8 @@ const strategies: Strategy[] = [
 const experiments: Experiment[] = [
   {
     id: 'exp-1', baselineId: 'balanced', candidateId: 'structure-aware',
+    baselineConfiguration: { seed: 'campaign-seed-2026-01', presetId: 'campaign-default', network: 'testnet' },
+    candidateConfiguration: { seed: 'campaign-seed-2026-01', presetId: 'campaign-default', network: 'testnet' },
     baseline: { coveragePct: 61, uniqueCrashes: 5, timeToFirstCrashSec: 140, execPerSec: 850, costUsd: 12 },
     candidate: { coveragePct: 68, uniqueCrashes: 9, timeToFirstCrashSec: 95, execPerSec: 910, costUsd: 14 },
     createdAt: '2026-01-05T00:00:00Z',

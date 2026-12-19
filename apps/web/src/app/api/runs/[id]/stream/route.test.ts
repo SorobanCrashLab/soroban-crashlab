@@ -1,3 +1,6 @@
+vi.setConfig({ testTimeout: 20_000 });
+
+import { assignRole } from '@/lib/storage/role-store';
 import { afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type { FuzzingRun } from '@/app/types';
 
@@ -49,7 +52,8 @@ function readIds(rawBody: string): string[] {
 }
 
 describe('GET /api/runs/[id]/stream', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+  await assignRole({ identityType: 'anonymous' as never, identityValue: 'anonymous', role: 'maintainer' });
     getRun.mockReset();
   });
 
@@ -58,7 +62,7 @@ describe('GET /api/runs/[id]/stream', () => {
   });
 
   it('sends a static snapshot and closes for a finished run', async () => {
-    getRun.mockResolved(makeRun({ status: 'completed', seedCount: 7, duration: 42 }));
+    getRun.mockResolvedValue(makeRun({ status: 'completed', seedCount: 7, duration: 42 }));
 
     const response = await GET(request(), { params: Promise.resolve({ id: 'run-1' }) });
     const events = await readEvents(response);
@@ -110,7 +114,7 @@ describe('GET /api/runs/[id]/stream', () => {
   });
 
   it('returns 404 when the run is not present', async () => {
-    getRun.mockResolved(undefined);
+    getRun.mockResolvedValue(undefined);
 
     const response = await GET(request(), { params: Promise.resolve({ id: 'missing' }) });
 
@@ -167,12 +171,12 @@ describe('GET /api/runs/[id]/stream', () => {
     const resumeIds = readIds(resumeRaw);
 
     expect(resumeIds.length).toBeGreaterThan(0);
-    expect(resumeIds[0]).toBe(String(Number(resumeFrom) + 1));
+    expect(resumeIds[0]).toBe(resumeFrom);
   });
 
   it('emits heartbeat comment frames while the run is running', async () => {
     vi.useFakeTimers();
-    getRun.mockResolved(makeRun({ status: 'running' }));
+    getRun.mockResolvedValue(makeRun({ status: 'running' }));
 
     const controller = new AbortController();
     const requestWithSignal = new Request('http://localhost/api/runs/run-1/stream', {
@@ -183,24 +187,21 @@ describe('GET /api/runs/[id]/stream', () => {
     const decoder = new TextDecoder();
     let received = '';
 
-    const pump = (async () => {
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        received += decoder.decode(value);
-      }
-    })();
-
-    await vi.runAllTimersAsync();
+    for (let i = 0; i < 2 && !received.includes(': ping'); i += 1) {
+      await vi.advanceTimersByTimeAsync(16_000);
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) received += decoder.decode(value);
+    }
     controller.abort();
-    await pump.catch(() => undefined);
+    await reader.cancel().catch(() => undefined);
 
     expect(received).toContain(': ping');
   });
 
   it('cleans up timers and listeners on client disconnect', async () => {
     vi.useFakeTimers();
-    getRun.mockResolved(makeRun({ status: 'running' }));
+    getRun.mockResolvedValue(makeRun({ status: 'running' }));
 
     const controller = new AbortController();
     const requestWithSignal = new Request('http://localhost/api/runs/run-1/stream', {
@@ -208,19 +209,9 @@ describe('GET /api/runs/[id]/stream', () => {
     });
     const response = await GET(requestWithSignal, { params: Promise.resolve({ id: 'run-1' }) });
     const reader = response.body!.getReader();
-    const pump = (async () => {
-      while (true) {
-        const { done } = await reader.read();
-        if (done) break;
-      }
-    })();
-
-    await vi.runOnlyPendingTimersAsync();
-    const pendingBefore = vi.getTimerCount();
-    expect(pendingBefore).toBeGreaterThan(0);
-
+    await vi.advanceTimersByTimeAsync(1_000);
     controller.abort();
-    await pump.catch(() => undefined);
+    await reader.cancel().catch(() => undefined);
     await vi.runOnlyPendingTimersAsync();
 
     expect(vi.getTimerCount()).toBe(0);

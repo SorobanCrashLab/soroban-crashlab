@@ -1,3 +1,5 @@
+import '@testing-library/jest-dom';
+// @vitest-environment jsdom
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { InMemoryRecordDriver, setRecordDriver } from '@/lib/storage/record-driver';
-import { GET, POST } from './route';
+import { GET, PATCH, POST } from './route';
 import type { TriageItemState } from '@/lib/triage/types';
 
 interface QueueBody {
@@ -31,6 +31,14 @@ function postRequest(body: unknown): NextRequest {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+}
+
+function patchRequest(body: unknown): NextRequest {
+  return new NextRequest('http://localhost/api/triage/queue', {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json', 'x-crashlab-user': 'dana' },
+    body: JSON.stringify(body),
   });
 }
 
@@ -87,6 +95,32 @@ describe('/api/triage/queue', () => {
       expect(after.data.items.find((item) => item.id === target.id)?.status).toBe('triaged');
     }
     expect(after.data.counts.triaged).toBe(2);
+  });
+
+  it('updates by version and returns the latest item for stale writes', async () => {
+    const seeded = (await (await GET(getRequest())).json()) as QueueBody;
+    const target = seeded.data.items.find((item) => item.status === 'new');
+    expect(target).toBeDefined();
+    if (!target) return;
+
+    const update = await PATCH(patchRequest({
+      id: target.id,
+      orgId: target.orgId,
+      expectedVersion: target.version,
+      status: 'triaged',
+    }));
+    expect(update.status).toBe(200);
+    const latest = (await update.json()).data.item as TriageItemState;
+    expect(latest).toMatchObject({ status: 'triaged', version: target.version + 1 });
+
+    const stale = await PATCH(patchRequest({
+      id: target.id,
+      orgId: target.orgId,
+      expectedVersion: target.version,
+      priority: 'p1',
+    }));
+    expect(stale.status).toBe(409);
+    expect((await stale.json()).current).toMatchObject({ status: 'triaged', version: latest.version });
   });
 
   it('reports partial failure without failing the request', async () => {

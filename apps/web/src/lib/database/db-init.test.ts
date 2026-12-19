@@ -1,13 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { getDatabase, initializeDatabase } from './db-init';
+let dbInit: typeof import('./db-init');
 
 describe('Database Initialization', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
+    dbInit = await import('./db-init');
   });
 
   it('detects SQLite as default database type', async () => {
-    const db = getDatabase();
+    const db = dbInit.getDatabase();
     const config = db.getConfig();
 
     expect(config.type).toBe('sqlite');
@@ -15,7 +16,7 @@ describe('Database Initialization', () => {
   });
 
   it('initializes without errors', async () => {
-    const db = await initializeDatabase();
+    const db = await dbInit.initializeDatabase();
     expect(db.isInitialized()).toBe(true);
   });
 
@@ -23,7 +24,7 @@ describe('Database Initialization', () => {
     process.env.DATABASE_TYPE = 'postgres';
     process.env.DATABASE_URL = 'postgresql://localhost/test';
 
-    const db = getDatabase();
+    const db = dbInit.getDatabase();
     const config = db.getConfig();
 
     expect(config.type).toBe('postgres');
@@ -37,7 +38,7 @@ describe('Database Initialization', () => {
     process.env.DATABASE_TYPE = 'vercel-postgres';
     process.env.POSTGRES_URL_NON_POOLING = 'postgresql://vercel-user@vercel-host/vercel-db';
 
-    const db = getDatabase();
+    const db = dbInit.getDatabase();
     const config = db.getConfig();
 
     expect(config.type).toBe('vercel-postgres');
@@ -51,7 +52,7 @@ describe('Database Initialization', () => {
     process.env.DATABASE_TYPE = 'sqlite';
     process.env.DB_POOL_MAX = '20';
 
-    const db = getDatabase();
+    const db = dbInit.getDatabase();
     const config = db.getConfig();
 
     expect(config.connectionPool?.max).toBe(20);

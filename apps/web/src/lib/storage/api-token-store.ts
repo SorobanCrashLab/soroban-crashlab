@@ -1,4 +1,7 @@
 import crypto from 'node:crypto';
+import { assertRegisteredStorageDriver } from './driver-registry';
+
+export const API_TOKEN_STORE_DRIVER_NAME = 'in-memory-api-tokens';
 
 export type ApiTokenScope =
   | 'webhook:read'
@@ -61,6 +64,8 @@ let tokensStore: ApiTokenRecord[] = [];
 
 // Throttling window for lastUsedAt updates (60 seconds)
 const LAST_USED_THROTTLE_MS = 60_000;
+
+assertRegisteredStorageDriver('token', API_TOKEN_STORE_DRIVER_NAME);
 
 export function hashApiToken(secret: string): string {
   return crypto.createHash('sha256').update(secret).digest('hex');

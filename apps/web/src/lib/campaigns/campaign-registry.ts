@@ -27,8 +27,22 @@ export const MAX_STORED_CAMPAIGNS = 1_000;
 export const MAX_STORED_SAMPLES = 20_000;
 export const MAX_STORED_FAILURES = 5_000;
 export const MAX_STORED_MARKERS = 1_000;
+export const MAX_STORED_STATUS_TRANSITIONS = 1_000;
 
 export type CampaignStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed';
+export type CampaignStatusTransitionReasonCode =
+  | 'transition_applied'
+  | 'already_in_status'
+  | 'transition_not_allowed'
+  | 'terminal_state';
+
+export interface CampaignStatusTransitionAudit {
+  from: CampaignStatus;
+  to: CampaignStatus;
+  at: string;
+  allowed: boolean;
+  reasonCode: CampaignStatusTransitionReasonCode;
+}
 
 export interface CampaignTarget {
   area?: string;
@@ -48,6 +62,7 @@ export interface CampaignRecord {
   samples: CampaignTimelineSample[];
   markers: CampaignTimelineMarker[];
   failures: CampaignTimelineFailure[];
+  statusTransitions: CampaignStatusTransitionAudit[];
   lastSampleAt?: string;
 }
 
@@ -107,6 +122,15 @@ export interface RegisterCampaignInput {
 }
 
 const START_LABEL = 'Campaign started';
+const ALLOWED_STATUS_TRANSITIONS: Record<CampaignStatus, ReadonlySet<CampaignStatus>> = {
+  queued: new Set(['running', 'cancelled', 'failed']),
+  running: new Set(['paused', 'completed', 'cancelled', 'failed']),
+  paused: new Set(['running', 'cancelled', 'failed']),
+  completed: new Set(),
+  cancelled: new Set(),
+  failed: new Set(),
+};
+const TERMINAL_STATUSES = new Set<CampaignStatus>(['completed', 'cancelled', 'failed']);
 
 /**
  * Creates a campaign record and its initial `campaign_start` marker.
@@ -122,7 +146,9 @@ export function registerCampaign(input: RegisterCampaignInput): CampaignRecord |
 
   if (existing) {
     if (input.name !== undefined) existing.name = input.name;
-    if (input.status !== undefined) existing.status = input.status;
+    if (input.status !== undefined) {
+      applyCampaignStatusTransition(existing, input.status, new Date().toISOString());
+    }
     if (input.startedAt !== undefined) existing.startedAt = isoOrNull(input.startedAt) ?? existing.startedAt;
     if (input.finishedAt !== undefined) existing.finishedAt = isoOrNull(input.finishedAt) ?? existing.finishedAt;
     if (input.target !== undefined) existing.target = { ...existing.target, ...input.target };
@@ -148,6 +174,7 @@ export function registerCampaign(input: RegisterCampaignInput): CampaignRecord |
       },
     ],
     failures: [],
+    statusTransitions: [],
   };
   campaigns.set(id, record);
   evictOldestCampaignIfNeeded();
@@ -297,17 +324,36 @@ export function buildCampaignTimelineFor(
   };
 }
 
-/** Test/worker helper: mark a status transition and append its marker. */
-export function markCampaignStatus(
-  campaignId: string,
+function applyCampaignStatusTransition(
+  record: CampaignRecord,
   status: CampaignStatus,
-  at: string = new Date().toISOString(),
-): CampaignRecord | null {
-  const record = campaigns.get(campaignId);
-  if (!record) return null;
+  at: string,
+): CampaignStatusTransitionAudit {
+  const from = record.status;
+  const isSameStatus = from === status;
+  const isAllowed = isSameStatus || ALLOWED_STATUS_TRANSITIONS[from].has(status);
+  const reasonCode: CampaignStatusTransitionReasonCode = isSameStatus
+    ? 'already_in_status'
+    : isAllowed
+      ? 'transition_applied'
+      : TERMINAL_STATUSES.has(from)
+        ? 'terminal_state'
+        : 'transition_not_allowed';
+  const audit: CampaignStatusTransitionAudit = {
+    from,
+    to: status,
+    at: isoOrNull(at) ?? new Date().toISOString(),
+    allowed: isAllowed,
+    reasonCode,
+  };
+  record.statusTransitions.push(audit);
+  trimOldest(record.statusTransitions, MAX_STORED_STATUS_TRANSITIONS, (entry) => entry.at);
+
+  if (!isAllowed || isSameStatus) return audit;
+
   record.status = status;
-  if (status === 'running' && record.startedAt === undefined) record.startedAt = at;
-  if (['completed', 'cancelled', 'failed'].includes(status)) record.finishedAt = at;
+  if (status === 'running' && record.startedAt === undefined) record.startedAt = audit.at;
+  if (TERMINAL_STATUSES.has(status)) record.finishedAt = audit.at;
 
   const kindByStatus: Partial<Record<CampaignStatus, CampaignTimelineMarkerKind>> = {
     paused: 'campaign_pause',
@@ -321,8 +367,20 @@ export function markCampaignStatus(
       campaign_resume: 'Campaign resumed',
       campaign_cancel: 'Campaign cancelled',
     };
-    recordCampaignMarker(campaignId, { kind, at, label: labels[kind] });
+    recordCampaignMarker(record.id, { kind, at: audit.at, label: labels[kind] });
   }
+  return audit;
+}
+
+/** Test/worker helper: mark a status transition and append its audit entry. */
+export function markCampaignStatus(
+  campaignId: string,
+  status: CampaignStatus,
+  at: string = new Date().toISOString(),
+): CampaignRecord | null {
+  const record = campaigns.get(campaignId);
+  if (!record) return null;
+  applyCampaignStatusTransition(record, status, at);
   return record;
 }
 

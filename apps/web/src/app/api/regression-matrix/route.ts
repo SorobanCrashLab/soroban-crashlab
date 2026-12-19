@@ -4,6 +4,7 @@
  * GET  build a matrix from seeded runs (axes/metric query parameters).
  * POST compute regressions against a baseline or return a deterministic CSV export.
  */
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   buildMatrix,
@@ -56,6 +57,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const body = await request.json().catch(() => null) as {
     format?: string; rowAxis?: MatrixAxis; columnAxis?: MatrixAxis; metric?: MatrixMetric;
   } | null;

@@ -6,6 +6,7 @@
  *                                {action: "create_set"|"update_set", ...} | {action:"bundle", id}
  */
 
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import { buildEvidenceBundle, decide, manualLink, redactForAccess } from '@/lib/correlation/engine';
 import { accessFromHeaders, correlationStore } from '@/lib/correlation/store';
@@ -24,6 +25,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const access = accessFromHeaders(request.headers);
   if (!access.canWrite) return NextResponse.json({ error: 'Responder or maintainer role required' }, { status: 403 });
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -58,7 +63,10 @@ export async function POST(request: NextRequest) {
     }
     case 'unlink': {
       const id = String(body.id);
-      if (!correlationStore.links.delete(id)) return NextResponse.json({ error: 'Link not found' }, { status: 404 });
+      const existing = correlationStore.links.get(id);
+      if (!existing) return NextResponse.json({ error: 'Link not found' }, { status: 404 });
+      if (!visible.has(existing.from) || !visible.has(existing.to)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      correlationStore.links.delete(id);
       log('link_removed', { linkId: id });
       return NextResponse.json({ ok: true });
     }
@@ -67,8 +75,10 @@ export async function POST(request: NextRequest) {
       const artifactIds = ((body.artifactIds as string[] | undefined) ?? []).filter((id) => visible.has(id));
       const existing = body.action === 'update_set' ? correlationStore.sets.get(String(body.id)) : undefined;
       if (body.action === 'update_set' && !existing) return NextResponse.json({ error: 'Set not found' }, { status: 404 });
+      if (existing?.workspace && !access.workspaces.includes(existing.workspace)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       const set: InvestigationSet = {
         id: existing?.id ?? `set-${Date.now().toString(36)}`,
+        workspace: existing?.workspace ?? access.workspaces[0],
         name: String(body.name ?? existing?.name ?? 'Untitled investigation'),
         artifactIds,
         linkIds: ((body.linkIds as string[] | undefined) ?? existing?.linkIds ?? []).filter((id) => correlationStore.links.has(id)),
@@ -83,6 +93,9 @@ export async function POST(request: NextRequest) {
     case 'bundle': {
       const set = correlationStore.sets.get(String(body.id));
       if (!set) return NextResponse.json({ error: 'Set not found' }, { status: 404 });
+      if (set.workspace && !access.workspaces.includes(set.workspace)) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
       return NextResponse.json({ bundle: buildEvidenceBundle(set, correlationStore.artifacts, Array.from(correlationStore.links.values()), access) });
     }
     default:

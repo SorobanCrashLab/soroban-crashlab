@@ -11,10 +11,16 @@
  * "replay failed" for a problem the user could fix in one step.
  */
 
+import type { ReplayContextError } from './environment';
+
 export type ReplayFailureReason =
   | 'bundle-missing'
   | 'runner-unavailable'
   | 'environment-mismatch'
+  | 'legacy-bundle'
+  | 'context-invalid'
+  | 'artifact-changed'
+  | 'ledger-changed'
   | 'mismatch'
   | 'timeout'
   | 'internal';
@@ -45,6 +51,30 @@ const COPY: Record<ReplayFailureReason, Omit<ReplayFailure, 'reason'>> = {
     title: 'Environment fingerprint does not match',
     message: 'This host does not match the environment where the crash was recorded.',
     guidance: 'Compare engine version, contract WASM hash and network config. If you accept the difference, re-run with the override acknowledgement.',
+    retryable: false,
+  },
+  'legacy-bundle': {
+    title: 'Replay bundle predates recorded context',
+    message: 'This bundle was exported before replay bundles recorded the artifact and ledger they ran against, so it cannot be re-executed faithfully.',
+    guidance: 'Re-export the bundle from the run with a current engine, then replay again. Legacy bundles are never reclassified as reproductions.',
+    retryable: false,
+  },
+  'context-invalid': {
+    title: 'Replay bundle context is incomplete',
+    message: 'The bundle is missing part of the artifact, ledger or seed context needed to re-execute it.',
+    guidance: 'Re-export the bundle from the recorded run and check that the artifact hash and ledger snapshot were captured.',
+    retryable: false,
+  },
+  'artifact-changed': {
+    title: 'Contract artifact changed since the crash was recorded',
+    message: 'The WASM artifact on this host is not the one the bundle was captured against.',
+    guidance: 'Restore the recorded artifact hash, or re-record the crash against the current artifact and replay the new bundle.',
+    retryable: false,
+  },
+  'ledger-changed': {
+    title: 'Ledger snapshot changed since the crash was recorded',
+    message: 'The ledger state on this host does not match the snapshot the bundle was captured against.',
+    guidance: 'Restore the recorded ledger snapshot, or re-record the crash against the current ledger state.',
     retryable: false,
   },
   mismatch: {
@@ -81,8 +111,25 @@ export interface ReplayFailureInput {
   runnerMissing?: boolean;
   timedOut?: boolean;
   environmentMismatch?: boolean;
+  legacyBundle?: boolean;
+  contextInvalid?: boolean;
+  artifactChanged?: boolean;
+  ledgerChanged?: boolean;
   stderr?: string;
   exitCode?: number;
+}
+
+/**
+ * Maps a structured replay-context error to the same user-facing failure
+ * shape the rest of the runner uses. Context errors are never retryable until
+ * the caller restores the artifact/ledger or re-exports the bundle.
+ */
+export function describeReplayContextError(error: ReplayContextError): ReplayFailure {
+  const detail =
+    error.expected && error.actual
+      ? `Recorded ${error.expected}; this host has ${error.actual}.`
+      : error.message;
+  return describeReplayFailure(error.code, detail);
 }
 
 /** Recognises the `ENOENT` shape Node throws when a binary is not installed. */
@@ -100,6 +147,10 @@ export function isRunnerUnavailableError(error: unknown): boolean {
 export function classifyReplayFailure(input: ReplayFailureInput): ReplayFailure | null {
   if (input.environmentMismatch) return describeReplayFailure('environment-mismatch');
   if (input.bundleMissing) return describeReplayFailure('bundle-missing');
+  if (input.legacyBundle) return describeReplayFailure('legacy-bundle');
+  if (input.artifactChanged) return describeReplayFailure('artifact-changed');
+  if (input.ledgerChanged) return describeReplayFailure('ledger-changed');
+  if (input.contextInvalid) return describeReplayFailure('context-invalid');
   if (input.runnerMissing) return describeReplayFailure('runner-unavailable');
   if (input.timedOut) return describeReplayFailure('timeout');
 

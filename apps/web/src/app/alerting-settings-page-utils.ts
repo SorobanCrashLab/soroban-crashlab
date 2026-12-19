@@ -575,6 +575,9 @@ export function buildAlertingSettingsSummary(
 export function validateAlertingSettingsSnapshot(
   snapshot: AlertingSettingsSnapshot,
 ): string | null {
+  if (!snapshot || !Array.isArray(snapshot.alertRules)) {
+    return 'Alert rules are required.';
+  }
   for (const rule of snapshot.alertRules) {
     if (!rule.enabled) {
       continue;

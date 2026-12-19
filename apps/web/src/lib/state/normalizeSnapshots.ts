@@ -38,6 +38,9 @@ export interface StateInspectorData {
   quality: { status: 'complete' | 'partial' | 'unavailable'; message: string; artifactCount: number };
 }
 
+export const MAX_HOST_SNAPSHOT_IMPORT_BYTES = 5 * 1024 * 1024;
+const MAX_IMPORTED_SNAPSHOTS = 10_000;
+
 const SENSITIVE_KEY = /(secret|private.?key|token|password|credential|seed|payload|signature|authorization)/i;
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -202,6 +205,48 @@ export function normalizeSnapshots(input: {
   };
 }
 
+export function importHostExecutionSnapshot(document: unknown, expectedRunId: string): StateInspectorData {
+  const root = asRecord(document);
+  const context = asRecord(root.executionContext);
+  const snapshots = context.snapshots;
+  const mutations = context.mutations;
+  if (root.schemaVersion !== 1) throw new Error('Unsupported host snapshot schema version.');
+  if (root.runId !== expectedRunId) throw new Error('This snapshot belongs to a different run.');
+  if (!Array.isArray(snapshots) || snapshots.length === 0 || snapshots.length > MAX_IMPORTED_SNAPSHOTS) {
+    throw new Error(`The execution context must contain between 1 and ${MAX_IMPORTED_SNAPSHOTS} snapshots.`);
+  }
+  if (mutations !== undefined && !Array.isArray(mutations)) {
+    throw new Error('Execution-context mutations must be an array.');
+  }
+  for (const [index, raw] of snapshots.entries()) {
+    const snapshot = asRecord(raw);
+    const entries = snapshot.entries;
+    if (typeof snapshot.id !== 'string' || !snapshot.id.trim()
+      || !entries || typeof entries !== 'object' || Array.isArray(entries)) {
+      throw new Error(`Snapshot ${index + 1} must have an id and an entries object.`);
+    }
+    if (snapshot.ledger !== undefined
+      && (typeof snapshot.ledger !== 'number' || !Number.isSafeInteger(snapshot.ledger) || snapshot.ledger < 0)) {
+      throw new Error(`Snapshot ${index + 1} has an invalid ledger sequence.`);
+    }
+    if (snapshot.timestamp !== undefined
+      && (typeof snapshot.timestamp !== 'string' || Number.isNaN(Date.parse(snapshot.timestamp)))) {
+      throw new Error(`Snapshot ${index + 1} has an invalid timestamp.`);
+    }
+  }
+  if (mutations?.some((mutation) => {
+    const item = asRecord(mutation);
+    return typeof item.key !== 'string' || !item.key.trim();
+  })) {
+    throw new Error('Every execution-context mutation must have a key.');
+  }
+
+  return normalizeSnapshots({
+    runId: expectedRunId,
+    artifacts: [{ snapshots, mutations: mutations ?? [] }],
+  });
+}
+
 function parseValue(raw: string): unknown {
   try { return JSON.parse(raw) as unknown; } catch { return raw; }
 }
@@ -248,6 +293,12 @@ export interface NormalizeSnapshotsOptions<T = unknown> {
   scope: TenantScope;
   /** Audit sink for logging */
   audit?: TenantAuditSink;
+  /**
+   * Backing map shared with other store instances (#2611). Production passes
+   * nothing and gets a private map; tests deliberately share one map so the
+   * isolation suite proves prefixing holds even over a global store.
+   */
+  backend?: Map<string, unknown>;
 }
 
 /**
@@ -292,7 +343,12 @@ export class NormalizeSnapshots<T = unknown> {
     this.scope = options.scope;
     this.tenantPrefix = tenantKeyPrefix(options.scope.orgId, options.scope.projectId);
     this.audit = options.audit ?? recordAuditEvent;
-    this.index = new KeyIndex<TenantSnapshotEntry<T>>(options.scope, { audit: this.audit });
+    this.index = new KeyIndex<TenantSnapshotEntry<T>>(
+      options.scope,
+      options.backend
+        ? { audit: this.audit, backend: options.backend as Map<string, TenantSnapshotEntry<T>> }
+        : { audit: this.audit },
+    );
   }
 
   /**

@@ -60,6 +60,7 @@ export interface AuditEntry {
 
 export interface InvestigationSet {
   id: string;
+  workspace?: string;
   name: string;
   artifactIds: string[];
   linkIds: string[];

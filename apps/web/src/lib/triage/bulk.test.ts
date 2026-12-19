@@ -53,6 +53,21 @@ describe('triage bulk actions', () => {
       expect(parsed.request.status).toBe('triaged');
     });
 
+    it('validates version expectations for concurrent edits', () => {
+      expect(parseBulkTriageRequest({
+        ids: ['a'],
+        actor: 'dana',
+        status: 'triaged',
+        expectedVersions: { a: 2 },
+      })).toMatchObject({ ok: true, request: { expectedVersions: { a: 2 } } });
+      expect(parseBulkTriageRequest({
+        ids: ['a'],
+        actor: 'dana',
+        status: 'triaged',
+        expectedVersions: { a: -1 },
+      })).toMatchObject({ ok: false });
+    });
+
     it('rejects a non-object body', () => {
       expect(parseBulkTriageRequest(null)).toMatchObject({ ok: false });
       expect(parseBulkTriageRequest([])).toMatchObject({ ok: false });
@@ -118,6 +133,18 @@ describe('triage bulk actions', () => {
   });
 
   describe('applyBulkTriage', () => {
+    it('does not apply an edit when its expected version is stale', () => {
+      const current = item('a', { version: 3 });
+      const result = applyBulkTriage([current], request({
+        ids: ['a'],
+        status: 'triaged',
+        expectedVersions: { a: 2 },
+      }));
+      expect(result.updated).toEqual([]);
+      expect(result.failed).toMatchObject([{ id: 'a', code: 'version-conflict' }]);
+      expect(result.items[0]).toEqual(current);
+    });
+
     it('applies a partial batch and reports every outcome', () => {
       const items = [item('a'), item('b', { status: 'resolved' }), item('c')];
       const result = applyBulkTriage(

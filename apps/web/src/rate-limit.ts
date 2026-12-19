@@ -10,6 +10,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getTieredLimiter } from './lib/security/api-gateway/TieredLimiter';
+import { checkRbacPermission } from './lib/rbac';
 
 // ─── correlation ID ───────────────────────────────────────────────────────────
 
@@ -29,6 +30,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (request.method === 'OPTIONS') {
     return NextResponse.next();
   }
+
+  // Authorisation is decided here, before rate limiting and before any route
+  // handler runs. The shared check is auditable and ignores client-supplied
+  // role headers and query strings.
+  const rbacDenied = await checkRbacPermission(request);
+  if (rbacDenied) return rbacDenied;
 
   // Use the new TieredLimiter for comprehensive rate limiting
   const tieredLimiter = getTieredLimiter();

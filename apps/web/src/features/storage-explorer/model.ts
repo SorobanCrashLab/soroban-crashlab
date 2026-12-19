@@ -83,6 +83,33 @@ export interface StorageDiffRow {
   after: string | null;
 }
 
+export const STORAGE_VALUE_PREVIEW_CHARS = 512;
+export const STORAGE_VALUE_CHUNK_CHARS = 4096;
+
+export function previewStorageValue(
+  value: string,
+  expanded = false,
+  offset = 0,
+): { text: string; truncated: boolean; nextOffset: number } {
+  if (expanded) {
+    const start = Math.min(Math.max(0, offset), value.length);
+    const nextOffset = Math.min(start + STORAGE_VALUE_CHUNK_CHARS, value.length);
+    return {
+      text: value.slice(start, nextOffset),
+      truncated: nextOffset < value.length,
+      nextOffset,
+    };
+  }
+  if (value.length <= STORAGE_VALUE_PREVIEW_CHARS) {
+    return { text: value, truncated: false, nextOffset: value.length };
+  }
+  return {
+    text: `${value.slice(0, STORAGE_VALUE_PREVIEW_CHARS)}…`,
+    truncated: true,
+    nextOffset: 0,
+  };
+}
+
 const SEGMENT = /[.:/]/;
 
 /** Decode a raw stored value using an optional schema hint. */

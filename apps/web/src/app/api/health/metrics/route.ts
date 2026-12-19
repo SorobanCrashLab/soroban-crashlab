@@ -1,6 +1,7 @@
 import { createPrometheusMetricsExportDependencies } from "../../../../lib/integrations/prometheus-adapter";
 import { PROMETHEUS_FETCH_TIMEOUT_MS } from "../../../../lib/timeouts";
 import { successResponse } from "../../../../lib/api-response-utils";
+import { safeErrorMessage } from "../../../../lib/error-sanitizer";
 import { NextRequest } from "next/server";
 import { validateMetricsScrapeAuth } from "../../../../lib/api-key-auth";
 import { getWebhookRecovery } from "../../../../lib/webhook-recovery";
@@ -87,8 +88,7 @@ export async function GET(request: NextRequest) {
     console.error("Error during metrics health check:", error);
 
     // Determine if this is a connection error or other error
-    const errorMessage =
-      error instanceof Error ? error.message : "An unexpected error occurred";
+    const errorMessage = safeErrorMessage(error, "An unexpected error occurred");
     const isConnectionError =
       errorMessage.includes("fetch") ||
       errorMessage.includes("ECONNREFUSED") ||

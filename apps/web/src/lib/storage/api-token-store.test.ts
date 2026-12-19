@@ -10,13 +10,27 @@ import {
   resetApiTokenStore,
   DEFAULT_TOKEN_TTL_MS,
   TOKEN_ROTATION_GRACE_MS,
+  API_TOKEN_STORE_DRIVER_NAME,
 } from './api-token-store';
+import { STORAGE_DRIVER_REGISTRY } from './driver-registry';
 import { validateScopedApiToken } from '../api-key-auth';
 import { NextRequest } from 'next/server';
 
 describe('api-token-store & authentication', () => {
   beforeEach(() => {
     resetApiTokenStore();
+  });
+
+  it('is registered as a conformance-tested storage driver', () => {
+    const registration = STORAGE_DRIVER_REGISTRY.find(
+      (entry) => entry.family === 'token' && entry.name === API_TOKEN_STORE_DRIVER_NAME,
+    );
+    expect(registration).toMatchObject({
+      id: 'token-memory',
+      family: 'token',
+      name: API_TOKEN_STORE_DRIVER_NAME,
+    });
+    expect(registration?.differences.length).toBeGreaterThan(0);
   });
 
   it('verifies hashing round-trip consistency', () => {

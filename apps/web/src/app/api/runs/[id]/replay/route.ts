@@ -9,6 +9,7 @@ import { buildMockRuns } from '../../../../mockRuns';
 import type { FuzzingRun } from '../../../../types';
 import { logger } from '@/lib/logger';
 import { successResponse, errorResponse, status } from '@/lib/api-response-utils';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import { API_FETCH_TIMEOUT_MS } from '@/lib/timeouts';
 import { compareReplayEnvironments, mayRunReplay, parseReplayEnvironment } from '@/lib/replay/environment';
 import { classifyReplayFailure, describeReplayFailure } from '@/lib/replay/failure';
@@ -68,8 +69,8 @@ async function executeReplayCli(bundlePath: string): Promise<ReplayInvocationRes
       ? error.stdout
       : '';
     const stderr = typeof error === 'object' && error !== null && 'stderr' in error && typeof error.stderr === 'string'
-      ? error.stderr
-      : (error instanceof Error ? error.message : '');
+      ? safeErrorMessage(error.stderr)
+      : safeErrorMessage(error, '');
 
     return {
       command,

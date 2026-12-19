@@ -160,24 +160,32 @@ export class CedarPolicyEngine {
     // Build evaluation context
     const evalContext = this.buildEvalContext(principal, resource, context);
 
-    // Evaluate against all applicable policies
+    // Evaluate against all applicable policies in a stable policy-ID order.
+    // Explicit deny/forbid decisions take precedence over permits, making
+    // contradictory policy sets deterministic and fail-closed.
     let decision: PolicyDecision = {
       permitted: false,
       reason: 'No applicable policy found',
     };
 
-    // Policy evaluation order matters - first match wins
-    for (const [policyId, policyAst] of this.policies) {
-      const result = await this.evaluatePolicy(
-        policyId,
-        policyAst,
-        evalContext,
-        action,
-      );
+    for (const [policyId, policyAst] of [...this.policies.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+      const code = (policyAst as { raw?: string }).raw ?? String(policyAst);
+      if (/\b(?:forbid|deny)\b/i.test(code)) {
+        const matches = this.matchesCedarPolicy(code, evalContext, action);
+        if (matches) {
+          decision = {
+            permitted: false,
+            reason: 'Policy explicitly denied the action',
+            policyId,
+            conditions: [{ type: 'contradiction_guard', data: { policyId }, satisfied: true }],
+          };
+          break;
+        }
+      }
 
-      if (result.permitted) {
+      const result = await this.evaluatePolicy(policyId, policyAst, evalContext, action);
+      if (result.permitted && decision.permitted === false) {
         decision = result;
-        break;
       }
     }
 
@@ -298,6 +306,13 @@ export class CedarPolicyEngine {
     const principal = context.principal as Record<string, unknown>;
     const resource = context.resource as Record<string, unknown>;
     const _requestContext = context.context as Record<string, unknown>;
+
+    if (/\b(?:forbid|deny)\b/i.test(code)) {
+      if (code.includes(`principal.role == "maintainer"`) && principal.role === 'maintainer') return true;
+      if (code.includes(`principal.role == "admin"`) && principal.role === 'admin') return true;
+      if (code.includes(`principal.role == "analyst"`) && principal.role === 'analyst') return true;
+      return false;
+    }
 
     // Check for admin bypass
     if (principal.role === 'admin') {

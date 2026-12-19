@@ -6,6 +6,7 @@
  * POST   /api/reports                 → create a report at revision 1
  * PATCH  /api/reports                 → compare-and-swap update / restore
  */
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { reportsStore } from '@/lib/storage/reports-store';
@@ -48,6 +49,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   let body: unknown;
   try {
     body = await request.json();

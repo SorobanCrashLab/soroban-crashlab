@@ -32,6 +32,27 @@ import { resolvePrincipal, resolveRoleForPrincipal } from '@/lib/rbac';
 
 const IDEMPOTENCY_SCOPE = 'POST /api/campaigns';
 
+let admissionQueue: Promise<void> = Promise.resolve();
+
+async function withAdmissionLock<T>(operation: () => Promise<T>): Promise<T> {
+  let release!: () => void;
+
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  const previous = admissionQueue;
+  admissionQueue = current;
+
+  await previous;
+
+  try {
+    return await operation();
+  } finally {
+    release();
+  }
+}
+
 interface CampaignResponse {
   campaign: Record<string, unknown> & { id: string };
   /** What the campaign was admitted against (#1904). */
@@ -92,109 +113,121 @@ async function createCampaign(
     if (existing) return replayOrReject(existing.fingerprint, existing.response, payload, key);
   }
 
-  const derived = deriveCampaignRequest(payload ?? {});
-  if (!derived.ok) return codedErrorResponse('VALIDATION_ERROR', derived.error);
-  const resources = derived.request;
-
-  const override = parseOverrideReason(request.headers.get(QUOTA_OVERRIDE_HEADER));
-  if ('error' in override) return codedErrorResponse('VALIDATION_ERROR', override.error);
-
-  const ledger = getCapacityLedger();
-  const now = new Date();
-  const admission = evaluateCampaignAdmission({
-    request: resources,
-    limits: readQuotaLimits(),
-    usage: ledger.usage(resources.scope),
-    windows: readSchedulingWindows().windows,
-    now,
-  });
-
-  let overriddenBy: string | null = null;
-  if (!admission.ok) {
-    if (override.reason === null) return admissionRejected(admission);
-    const principal = await resolvePrincipal(request);
-    if ((await resolveRoleForPrincipal(principal)) !== 'maintainer') {
-      return codedErrorResponse('QUOTA_OVERRIDE_FORBIDDEN');
+  return withAdmissionLock(async () => {
+    // Recheck inside the lock: another request may have completed
+    // while this request was waiting for admission.
+    if (key && store) {
+      const existing = await store.get<CampaignResponse>(IDEMPOTENCY_SCOPE, key);
+      if (existing) {
+        return replayOrReject(existing.fingerprint, existing.response, payload, key);
+      }
     }
-    overriddenBy = principal.subject;
-  }
 
-  const campaign = {
-    // Random suffix: two campaigns created in the same millisecond must not
-    // share an id, or one capacity lease would overwrite the other.
-    id: `campaign-${Date.now()}-${randomUUID().slice(0, 8)}`,
-    status: 'queued',
-    createdAt: now.toISOString(),
-    ...payload,
-  };
-  const response: CampaignResponse = {
-    campaign,
-    capacity: {
-      scope: resources.scope,
-      project: resources.project,
-      campaignClass: resources.campaignClass,
-      workers: resources.workers,
-      seeds: resources.seeds,
-      quotaOverride: overriddenBy !== null,
-    },
-  };
 
-  if (key && store) {
-    const record = buildIdempotencyRecord({
-      scope: IDEMPOTENCY_SCOPE,
-      key,
-      payload,
-      resourceId: campaign.id,
-      response,
+    const derived = deriveCampaignRequest(payload ?? {});
+    if (!derived.ok) return codedErrorResponse('VALIDATION_ERROR', derived.error);
+    const resources = derived.request;
+
+    const override = parseOverrideReason(request.headers.get(QUOTA_OVERRIDE_HEADER));
+    if ('error' in override) return codedErrorResponse('VALIDATION_ERROR', override.error);
+
+    const ledger = getCapacityLedger();
+    const now = new Date();
+    const admission = evaluateCampaignAdmission({
+      request: resources,
+      limits: readQuotaLimits(),
+      usage: ledger.usage(resources.scope),
+      windows: readSchedulingWindows().windows,
+      now,
     });
-    const winner = await store.putIfAbsent(record);
-    // A concurrent request with the same key stored its campaign first.
-    if (winner !== record) {
-      return replayOrReject(winner.fingerprint, winner.response, payload, key);
+
+    let overriddenBy: string | null = null;
+    if (!admission.ok) {
+      if (override.reason === null) return admissionRejected(admission);
+      const principal = await resolvePrincipal(request);
+      if ((await resolveRoleForPrincipal(principal)) !== 'maintainer') {
+        return codedErrorResponse('QUOTA_OVERRIDE_FORBIDDEN');
+      }
+      overriddenBy = principal.subject;
     }
-  }
 
-  ledger.admit({ campaignId: campaign.id, ...resources });
-
-  // The timeline (#1874) is keyed by campaign id; register the new campaign
-  // (and its start marker) so `GET /api/campaigns/[id]/timeline` can serve it.
-  registerCampaign({
-    id: campaign.id,
-    name:
-      typeof payload.name === 'string' && payload.name.trim().length > 0
-        ? payload.name.trim()
-        : undefined,
-    status: 'queued',
-    createdAt: campaign.createdAt,
-    target: {
-      ...(typeof payload.area === 'string' ? { area: payload.area } : {}),
-      ...(typeof payload.preset === 'string' ? { preset: payload.preset } : {}),
-      seeds: resources.seeds,
-      workers: resources.workers,
-    },
-  });
-
-  if (overriddenBy !== null && !admission.ok) {
-    recordAuditEvent({
-      action: 'quota.override',
-      actor: overriddenBy,
-      target: campaign.id,
-      metadata: {
-        reason: override.reason,
-        bypassed: admission.kind,
-        ...(admission.kind === 'quota' ? { violation: admission.violation } : {}),
-        campaignClass: resources.campaignClass,
+    const campaign = {
+      // Random suffix: two campaigns created in the same millisecond must not
+      // share an id, or one capacity lease would overwrite the other.
+      id: `campaign-${Date.now()}-${randomUUID().slice(0, 8)}`,
+      status: 'queued',
+      createdAt: now.toISOString(),
+      ...payload,
+    };
+    const response: CampaignResponse = {
+      campaign,
+      capacity: {
         scope: resources.scope,
+        project: resources.project,
+        campaignClass: resources.campaignClass,
+        workers: resources.workers,
+        seeds: resources.seeds,
+        quotaOverride: overriddenBy !== null,
+      },
+    };
+
+    if (key && store) {
+      const record = buildIdempotencyRecord({
+        scope: IDEMPOTENCY_SCOPE,
+        key,
+        payload,
+        resourceId: campaign.id,
+        response,
+      });
+      const winner = await store.putIfAbsent(record);
+      // A concurrent request with the same key stored its campaign first.
+      if (winner !== record) {
+        return replayOrReject(winner.fingerprint, winner.response, payload, key);
+      }
+    }
+
+    ledger.admit({ campaignId: campaign.id, ...resources });
+
+    // The timeline (#1874) is keyed by campaign id; register the new campaign
+    // (and its start marker) so `GET /api/campaigns/[id]/timeline` can serve it.
+    registerCampaign({
+      id: campaign.id,
+      name:
+        typeof payload.name === 'string' && payload.name.trim().length > 0
+          ? payload.name.trim()
+          : undefined,
+      status: 'queued',
+      createdAt: campaign.createdAt,
+      target: {
+        ...(typeof payload.area === 'string' ? { area: payload.area } : {}),
+        ...(typeof payload.preset === 'string' ? { preset: payload.preset } : {}),
+        seeds: resources.seeds,
+        workers: resources.workers,
       },
     });
-  }
 
-  const created = createdResponse(response);
-  if (key) {
-    created.headers.set(IDEMPOTENCY_KEY_HEADER, key);
-    created.headers.set(IDEMPOTENT_REPLAYED_HEADER, 'false');
-  }
-  return created;
+    if (overriddenBy !== null && !admission.ok) {
+      recordAuditEvent({
+        action: 'quota.override',
+        actor: overriddenBy,
+        target: campaign.id,
+        metadata: {
+          reason: override.reason,
+          bypassed: admission.kind,
+          ...(admission.kind === 'quota' ? { violation: admission.violation } : {}),
+          campaignClass: resources.campaignClass,
+          scope: resources.scope,
+        },
+      });
+    }
+
+    const created = createdResponse(response);
+    if (key) {
+      created.headers.set(IDEMPOTENCY_KEY_HEADER, key);
+      created.headers.set(IDEMPOTENT_REPLAYED_HEADER, 'false');
+    }
+    return created;
+  })
 }
 
 function admissionRejected(admission: Exclude<CampaignAdmission, { ok: true }>): NextResponse {

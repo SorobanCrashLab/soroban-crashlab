@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { containsSensitiveContent, redactArtifactText, redactText, redactValue } from './redaction';
 
@@ -7,7 +8,7 @@ describe('runtime secret redaction', () => {
       rpc: { apiKey: 'private-value', message: `Authorization: Bearer ${'z'.repeat(20)}` },
     });
     expect(scrubbed).toEqual({
-      rpc: { apiKey: '[REDACTED]', message: 'Authorization: Bearer [REDACTED]' },
+      rpc: { apiKey: '[REDACTED]', message: 'Authorization: [REDACTED]' },
     });
   });
 

@@ -1,0 +1,6 @@
+{
+  "summary": "Budget-exhaustion crash in token::transfer (run-1042)",
+  "description": "Detected by campaign `campaign-fixture`, run `run-1042`.\n\nReplay: `crashlab replay run-1042 --seed 42`\nFailing fixture: `token::transfer`",
+  "projectKey": "CRASH",
+  "issueType": "Bug"
+}

@@ -1,3 +1,4 @@
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { validatePolicy } from '@/lib/abac/policies';
 import { NextRequest, NextResponse } from 'next/server';
 import { selectPolicyStore } from '@/lib/abac/policies/PolicyStore';
@@ -86,6 +87,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   try {
     const { id } = await params;
     const store = selectPolicyStore();

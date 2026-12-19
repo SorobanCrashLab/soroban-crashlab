@@ -5,10 +5,15 @@
  * GET /api/exports - List jobs
  */
 
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import { exportJobsStore, type ExportFormat } from '@/lib/storage/export-jobs-store';
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   try {
     const body = await request.json();
     

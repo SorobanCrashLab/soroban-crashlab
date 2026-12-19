@@ -52,7 +52,7 @@ const BACKSLASH_REGEXS: RegExp[] = [/\\/, /%5c/i, /%5C/];
  * Reject percent-encoded slashes (%252f) and encoded backslashes that could be
  * double-decoded into '//' by an intermediary.
  */
-const ENCODED_SLASH_REGEX: RegExp = /%252f/i;
+const ENCODED_SLASH_REGEX: RegExp = /%(?:25)?(?:2f|5c)/i;
 
 /**
  * Reject any attempt to smuggle an authority component via '@' (for example
@@ -115,9 +115,16 @@ function isSafeRelativePath(path: string): { ok: boolean; reason?: string } {
     return { ok: false, reason: 'unicode_slash' };
   }
 
-  // Encoded slashes that could be double-decoded into '//'.
+  // Encoded slashes/backslashes (single- and double-encoded) that could
+  // become protocol-relative URLs after decoding.
   if (ENCODED_SLASH_REGEX.test(path)) {
     return { ok: false, reason: 'encoded_slash' };
+  }
+
+  // An '@' in the path portion can turn a root-relative URL into a URL with
+  // an authority when consumed by a lenient client.
+  if (path.split('?')[0].includes('@')) {
+    return { ok: false, reason: 'at_sign' };
   }
 
   // Authority-smuggling via '@'.

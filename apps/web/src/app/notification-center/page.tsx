@@ -1,53 +1,221 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { DEFAULT_CHANNELS, loadChannelPreferences, saveChannelPreferences, mockNotifications, type NotificationPreference } from '../notification-preferences-utils';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  loadReadState,
-  markNotificationRead,
-  markAllNotificationsRead,
-  isNotificationRead,
-  subscribeToReadStateChanges,
-  type ReadState,
-} from '../notification-read-state-utils';
+  DEFAULT_CHANNELS,
+  loadChannelPreferences,
+  saveChannelPreferences,
+  type NotificationPreference,
+} from '../../notification-preferences-utils';
 import { ListState } from '../../components/ListState';
 import { GenericPageSkeleton } from '../../components/LoadingSkeleton';
+import {
+  acknowledgeMutation,
+  applyOptimisticToggle,
+  fetchNotificationSnapshot,
+  foldMutationsIntoReadState,
+  flushMutations,
+  httpNotificationReadClient,
+  loadAcknowledgedReadState,
+  parseFeedSnapshot,
+  persistAcknowledgedReadState,
+  reconcileNotifications,
+  removeAcknowledgedEntry,
+  rollbackMutation,
+  selectToastCandidates,
+  EMPTY_TOAST_DEDUPE,
+  type NotificationFeedSnapshot,
+  type PendingMutation,
+  type ResolvedNotification,
+  type ToastDedupeState,
+} from '../notification-center-reconciliation';
+
+/**
+ * Fallback fixtures mirror the shapes the server feed delivers so an empty or
+ * disabled feed still renders a usable inbox instead of a dead route. They are
+ * never merged over server data: the snapshot replaces them wholesale.
+ */
+const FALLBACK_SNAPSHOT = parseFeedSnapshot({
+  notifications: [
+    {
+      id: '1',
+      title: 'Critical Crash Detected',
+      message: 'Run #2847 detected a critical authorization failure',
+      severity: 'error',
+      createdAt: new Date(Date.now() - 300000).toISOString(),
+      read: false,
+    },
+    {
+      id: '2',
+      title: 'Campaign Milestone Reached',
+      message: 'Contract fuzzing campaign has completed 1M mutations',
+      severity: 'success',
+      createdAt: new Date(Date.now() - 600000).toISOString(),
+      read: true,
+    },
+    {
+      id: '3',
+      title: 'Alert: High Resource Fee',
+      message: 'Run #2846 exceeded resource fee threshold',
+      severity: 'warning',
+      createdAt: new Date(Date.now() - 900000).toISOString(),
+      read: true,
+    },
+  ],
+  total: 3,
+  cursor: 'fallback',
+});
+
+const POLL_INTERVAL_MS = 15_000;
 
 export default function NotificationCenterPage() {
-  const [notifications, setNotifications] = useState(mockNotifications);
-  const [readState, setReadState] = useState<ReadState>(() => (typeof window === 'undefined' ? {} : loadReadState()));
-  const [preferences, setPreferences] = useState<NotificationPreference[]>(() => (typeof window === 'undefined' ? [] : loadChannelPreferences()));
+  const [snapshot, setSnapshot] = useState<NotificationFeedSnapshot>(FALLBACK_SNAPSHOT);
+  const [pending, setPending] = useState<PendingMutation[]>([]);
+  const [ackedRead, setAckedRead] = useState<Record<string, number>>({});
+  const [toastDedupe, setToastDedupe] = useState<ToastDedupeState>(EMPTY_TOAST_DEDUPE);
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
+  const [preferences, setPreferences] = useState<NotificationPreference[]>([]);
   const [activeTab, setActiveTab] = useState<'inbox' | 'preferences'>('inbox');
   const [loading, setLoading] = useState(true);
 
-  // Cross-tab sync for read state.
-  useEffect(() => {
-    const unsub = subscribeToReadStateChanges((newState) => {
-      setReadState((prev) => {
-        const merged = { ...prev };
-        for (const [id, ts] of Object.entries(newState)) {
-          if (!merged[id] || ts > merged[id]) merged[id] = ts;
-        }
-        return merged;
-      });
-    });
-    return unsub;
-  }, []);
+  const pendingRef = useRef(pending);
+  const ackedReadRef = useRef(ackedRead);
+  const toastDedupeRef = useRef(toastDedupe);
+  const toastSeq = useRef(0);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate notification preferences once
+    pendingRef.current = pending;
+  }, [pending]);
+  useEffect(() => {
+    ackedReadRef.current = ackedRead;
+  }, [ackedRead]);
+  useEffect(() => {
+    toastDedupeRef.current = toastDedupe;
+  }, [toastDedupe]);
+
+  // Hydrate persisted acknowledged read state once on mount.
+  useEffect(() => {
+    setAckedRead(loadAcknowledgedReadState());
     setPreferences(loadChannelPreferences());
     setLoading(false);
   }, []);
 
-  const handleMarkAsRead = useCallback((id: string) => {
-    setReadState((prev) => markNotificationRead(id, prev));
+  const announceToast = useCallback((message: string) => {
+    toastSeq.current += 1;
+    setToast({ id: toastSeq.current, message });
+    window.setTimeout(() => {
+      setToast((current) => (current && current.message === message ? null : current));
+    }, 4000);
   }, []);
 
+  /**
+   * Poll the authoritative feed and reconcile it against local overlay state.
+   * Mutations that are still queued stay applied optimistically; acknowledged
+   * reads stay read; fresh unread items earn one deduped toast per cursor.
+   */
+  const poll = useCallback(async () => {
+    const fresh = await fetchNotificationSnapshot();
+    const effective: NotificationFeedSnapshot =
+      fresh.notifications.length > 0 || fresh.total > 0 ? fresh : FALLBACK_SNAPSHOT;
+
+    setSnapshot(effective);
+
+    const reconciled = reconcileNotifications(
+      effective,
+      pendingRef.current,
+      ackedReadRef.current,
+    );
+
+    const candidates = selectToastCandidates(
+      reconciled.notifications,
+      toastDedupeRef.current,
+      effective.cursor,
+    );
+    if (candidates.next !== toastDedupeRef.current) setToastDedupe(candidates.next);
+    if (candidates.ids.length > 0) {
+      announceToast(`${candidates.ids.length} new unread notification${candidates.ids.length === 1 ? '' : 's'}`);
+    }
+
+    // Retry queued mutations whenever a poll observes the feed again.
+    const flush = await flushMutations(pendingRef.current, httpNotificationReadClient);
+    if (flush.remaining.length !== pendingRef.current.length || flush.acknowledged.length > 0) {
+      setPending(flush.remaining);
+    }
+    if (flush.acknowledged.length > 0) {
+      const folded = foldMutationsIntoReadState(ackedReadRef.current, flush.acknowledged);
+      setAckedRead(folded);
+      persistAcknowledgedReadState(folded);
+    }
+    if (flush.failed.length > 0 && flush.remaining.length === 0) {
+      // Final failure with nothing left queued: roll back to server truth.
+      for (const failure of flush.failed) {
+        const rolled = rollbackMutation([], ackedReadRef.current, failure.id);
+        setAckedRead(removeAcknowledgedEntry(rolled.ackedRead, failure.id));
+      }
+    }
+  }, [announceToast]);
+
+  useEffect(() => {
+    poll();
+    const interval = window.setInterval(poll, POLL_INTERVAL_MS);
+    return () => window.clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- poll identity depends on toast dedupe state we read freshest inside callbacks
+  }, []);
+
+  const resolved = reconcileNotifications(snapshot, pending, ackedRead).notifications;
+  const unreadCount = resolved.filter((n) => !n.read).length;
+
+  const markRead = useCallback((id: string, read: boolean) => {
+    const queued = applyOptimisticToggle(pendingRef.current, id, read, Date.now());
+    setPending(queued);
+    pendingRef.current = queued;
+
+    void flushMutations(queued, httpNotificationReadClient).then((flush) => {
+      const remaining = flush.remaining;
+      const folded = foldMutationsIntoReadState(ackedReadRef.current, flush.acknowledged);
+      setPending(remaining);
+      pendingRef.current = remaining;
+      setAckedRead(folded);
+      persistAcknowledgedReadState(folded);
+      ackedReadRef.current = folded;
+
+      // Anything that failed this attempt stays queued (masked optimistically)
+      // and will be retried on the next poll; give up only means rollback later.
+      for (const failure of flush.failed) {
+        if (!remaining.some((m) => m.id === failure.id)) continue;
+        const dropped = acknowledgeMutation(remaining, failure.id);
+        setPending(dropped);
+        pendingRef.current = dropped;
+        const rolled = rollbackMutation([], ackedReadRef.current, failure.id);
+        setAckedRead(rolled.ackedRead);
+        persistAcknowledgedReadState(rolled.ackedRead);
+      }
+    });
+  }, []);
+
+  const handleMarkAsRead = useCallback((id: string) => {
+    markRead(id, true);
+  }, [markRead]);
+
   const handleMarkAllAsRead = useCallback(() => {
-    setReadState((prev) => markAllNotificationsRead(notifications.map(n => n.id), prev));
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-  }, [notifications]);
+    const ids = resolved.filter((n) => !n.read).map((n) => n.id);
+    let queued = pendingRef.current;
+    const now = Date.now();
+    for (const id of ids) {
+      queued = applyOptimisticToggle(queued, id, true, now);
+    }
+    setPending(queued);
+    pendingRef.current = queued;
+
+    void flushMutations(queued, httpNotificationReadClient).then((flush) => {
+      const folded = foldMutationsIntoReadState(ackedReadRef.current, flush.acknowledged);
+      setPending(flush.remaining);
+      pendingRef.current = flush.remaining;
+      setAckedRead(folded);
+      persistAcknowledgedReadState(folded);
+      ackedReadRef.current = folded;
+    });
+  }, [resolved]);
 
   const handleToggleChannel = (channelId: string) => {
     const updated = preferences.map(p =>
@@ -77,14 +245,17 @@ export default function NotificationCenterPage() {
     saveChannelPreferences(updated);
   };
 
-  const resolvedNotifications = notifications.map(n => ({
-    ...n,
-    read: isNotificationRead(readState, n.id, n.read),
-  }));
-  const unreadCount = resolvedNotifications.filter(n => !n.read).length;
-
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 py-8 px-4">
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-4 right-4 z-50 px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm shadow-lg"
+        >
+          {toast.message}
+        </div>
+      )}
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100">Notification Center</h1>
@@ -120,7 +291,7 @@ export default function NotificationCenterPage() {
           <ListState
             {...(loading
               ? { state: 'loading', skeleton: <GenericPageSkeleton variant="list" rows={5} /> }
-              : notifications.length === 0
+              : resolved.length === 0
               ? { state: 'empty', message: 'No notifications yet' }
               : { state: 'success' })}
           >
@@ -133,11 +304,13 @@ export default function NotificationCenterPage() {
                   Mark all as read
                 </button>
               )}
-              {resolvedNotifications.map(notification => (
+              {resolved.map((notification: ResolvedNotification) => (
                 <div
                   key={notification.id}
-                  onClick={() => handleMarkAsRead(notification.id)}
-                  className={`p-4 rounded-lg border transition-all cursor-pointer ${
+                  onClick={() => !notification.read && handleMarkAsRead(notification.id)}
+                  className={`p-4 rounded-lg border transition-all ${
+                    notification.read ? 'cursor-default' : 'cursor-pointer'
+                  } ${
                     notification.read
                       ? 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800'
                       : 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900'
@@ -154,7 +327,7 @@ export default function NotificationCenterPage() {
                       <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{notification.title}</h3>
                       <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">{notification.message}</p>
                       <p className="text-xs text-zinc-500 dark:text-zinc-500 mt-2">
-                        {new Date(notification.timestamp).toLocaleString()}
+                        {new Date(notification.createdAt).toLocaleString()}
                       </p>
                     </div>
                     {!notification.read && (

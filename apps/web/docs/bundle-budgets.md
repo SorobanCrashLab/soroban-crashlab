@@ -5,13 +5,20 @@ Two budget files gate performance in `apps/web`:
 | File | Scope | Enforced by |
 | --- | --- | --- |
 | `.size-limit.json` | Whole-app route groups (bootstrap, CSS, all static JS) | `pnpm size` · `.github/workflows/size-limit.yml` |
-| `perf-budgets.json` | Per-route first-load JS, route-only JS, RSC payload, hydration/LCP/INP | `pnpm perf:check` (offline) · `.github/workflows/perf-harness.yml` (server + browser) |
+| `perf-budgets.json` | Per-route first-load JS, route-only JS, RSC payload, hydration/LCP/INP | `pnpm perf:check` (offline) · required `perf-budget` job in `.github/workflows/web-gate.yml` (production build) · `.github/workflows/perf-harness.yml` (server + browser, scheduled) |
 
 Both are **ratchets**: a PR may lower a value, but raising one requires the
-reviewed bump process below. The offline gate runs on every PR; the browser
-gate additionally records p95 hydration/LCP/INP on fixture data and treats
-timing movement as advisory unless `--enforce-timing` is passed (Lighthouse
-remains the hard LCP gate).
+reviewed bump process below. The offline gate runs on every PR in the required
+`perf-budget` job of `web-gate.yml`, which builds the production bundle and
+compares `.next` manifest output against the committed `perf-budgets.json`
+baseline (#2545) — a regression, a missing budget, or an unbudgeted route fails
+the job. The scheduled browser pass additionally records p95
+hydration/LCP/INP on fixture data and treats timing movement as advisory unless
+`--enforce-timing` is passed (Lighthouse remains the hard LCP gate).
+
+Client web-vitals budgets (`apps/web/src/lib/perf/budgets.ts`) follow the same
+principle: only measurements tagged with `source: "production"` can fail a
+budget; development/test measurements are reported as advisory.
 
 ## Route groups
 

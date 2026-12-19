@@ -144,10 +144,42 @@ export function validateCaseBundle(data: unknown): ValidationResult {
         result.errors.push(errMsg);
       }
     }
+    // Zod union errors can lose the field path; name the missing fields
+    // explicitly so callers get actionable messages.
+    if (data === null || typeof data !== 'object') {
+      result.errors.push('Bundle must be an object');
+      return result;
+    }
+    const rawOnFailure = data as Record<string, unknown>;
+    if (!('seed' in rawOnFailure)) result.errors.push('Missing required field: seed');
+    if (!('signature' in rawOnFailure)) result.errors.push('Missing required field: signature');
+    if ('schema' in rawOnFailure && rawOnFailure.schema !== CASE_BUNDLE_SCHEMA_VERSION) {
+      result.errors.push(`Unsupported schema version: ${String(rawOnFailure.schema)}`);
+    }
+    const failedSeed = rawOnFailure.seed as { payload?: unknown } | undefined;
+    if (failedSeed && Array.isArray(failedSeed.payload)) {
+      if (failedSeed.payload.length < SEED_CONSTRAINTS.minPayloadLength) {
+        result.errors.push(`Seed payload too short: ${failedSeed.payload.length} bytes`);
+      }
+      if (failedSeed.payload.length > SEED_CONSTRAINTS.maxPayloadLength) {
+        result.errors.push(`Seed payload too long: ${failedSeed.payload.length} bytes`);
+      }
+    }
     return result;
   }
 
   const bundle = parseResult.data;
+
+  // Explicit guards: Zod unions accept legacy shapes, but a replayable bundle
+  // must still carry these fields and a supported version. Keep the checks
+  // independent of schema-library union behaviour.
+  const raw = data as Record<string, unknown>;
+  if (!('seed' in raw)) result.errors.push('Missing required field: seed');
+  if (!('signature' in raw)) result.errors.push('Missing required field: signature');
+  if ('schema' in raw && raw.schema !== CASE_BUNDLE_SCHEMA_VERSION) {
+    result.errors.push(`Unsupported schema version: ${String(raw.schema)}`);
+  }
+  if (result.errors.length > 0) return result;
 
   // 2. Seed constraint validation (mirrors crashlab-core SeedSchema)
   const payload = bundle.seed.payload;

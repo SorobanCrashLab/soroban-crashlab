@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { proxy } from './rate-limit';
 import { InMemoryRecordDriver, setRecordDriver, resetRecordDriver } from './lib/storage/record-driver';
@@ -8,7 +8,7 @@ import {
   registerTokenPrincipal,
   resetTokenPrincipalStore,
 } from './lib/storage/token-principal-store';
-import { installTestLimiters, resetPrincipalLimiters, RATE_LIMIT_POLICIES } from './lib/rate-limit';
+import { resetTieredLimiter } from './lib/security/api-gateway/TieredLimiter';
 
 /**
  * Proxy-layer rate limit tests (#1810).
@@ -18,7 +18,6 @@ import { installTestLimiters, resetPrincipalLimiters, RATE_LIMIT_POLICIES } from
  */
 describe('API Rate Limit Middleware', () => {
   let clockMs: number;
-  let uninstallLimiters: () => void;
 
   function resetGlobalBuckets() {
     const globalForRateLimit = globalThis as unknown as Record<string, unknown>;
@@ -32,7 +31,9 @@ describe('API Rate Limit Middleware', () => {
   beforeEach(async () => {
     resetGlobalBuckets();
     clockMs = 1_700_000_000_000;
-    uninstallLimiters = installTestLimiters(() => clockMs);
+    vi.useFakeTimers();
+    vi.setSystemTime(clockMs);
+    resetTieredLimiter();
     setRecordDriver(new InMemoryRecordDriver());
     await resetRoleStore();
     await resetTokenPrincipalStore();
@@ -40,8 +41,8 @@ describe('API Rate Limit Middleware', () => {
 
   afterEach(() => {
     resetRecordDriver();
-    uninstallLimiters();
-    resetPrincipalLimiters();
+    resetTieredLimiter();
+    vi.useRealTimers();
   });
 
   function makeRequest(
@@ -66,8 +67,8 @@ describe('API Rate Limit Middleware', () => {
     const response = await proxy(request);
 
     expect(response.status).toBe(200);
-    expect(response.headers.get('RateLimit-Limit')).toBe('120');
-    expect(response.headers.get('RateLimit-Remaining')).toBe('119');
+    expect(response.headers.get('RateLimit-Limit')).toBe('60');
+    expect(response.headers.get('RateLimit-Remaining')).toBe('56');
   });
 
   it('tracks and increments request count per IP', async () => {
@@ -78,13 +79,13 @@ describe('API Rate Limit Middleware', () => {
     const req2 = makeRequest(ip);
     const res2 = await proxy(req2);
 
-    expect(Number(res1.headers.get('RateLimit-Remaining'))).toBe(119);
-    expect(Number(res2.headers.get('RateLimit-Remaining'))).toBe(118);
+    expect(Number(res1.headers.get('RateLimit-Remaining'))).toBe(56);
+    expect(Number(res2.headers.get('RateLimit-Remaining'))).toBe(52);
   });
 
   it('returns 429 when rate limit is exceeded', async () => {
     const ip = '10.0.0.1';
-    const limit = 120;
+    const limit = 15;
 
     for (let i = 0; i <= limit; i++) {
       const request = makeRequest(ip);
@@ -102,10 +103,10 @@ describe('API Rate Limit Middleware', () => {
 
   it('includes Retry-After header on 429 response', async () => {
     const ip = '10.0.0.2';
-    for (let i = 0; i <= 120; i++) {
+    for (let i = 0; i <= 15; i++) {
       const request = makeRequest(ip);
       const response = await proxy(request);
-      if (i === 120) {
+      if (i === 15) {
         expect(response.status).toBe(429);
         const retryAfter = response.headers.get('Retry-After');
         expect(retryAfter).toBeDefined();
@@ -124,7 +125,7 @@ describe('API Rate Limit Middleware', () => {
 
     const res = await proxy(req);
     expect(res.status).toBe(200);
-    expect(Number(res.headers.get('RateLimit-Remaining'))).toBe(119);
+    expect(Number(res.headers.get('RateLimit-Remaining'))).toBe(56);
   });
 
   it('falls back to x-real-ip when x-forwarded-for is missing', async () => {
@@ -137,7 +138,7 @@ describe('API Rate Limit Middleware', () => {
 
     const res = await proxy(req);
     expect(res.status).toBe(200);
-    expect(Number(res.headers.get('RateLimit-Remaining'))).toBe(119);
+    expect(Number(res.headers.get('RateLimit-Remaining'))).toBe(56);
   });
 
   it('allows OPTIONS requests without rate limiting', async () => {
@@ -154,10 +155,10 @@ describe('API Rate Limit Middleware', () => {
 
   it('429 response uses coded error envelope with RATE_LIMITED code', async () => {
     const ip = '10.0.0.3';
-    for (let i = 0; i < 121; i++) {
+    for (let i = 0; i < 16; i++) {
       const request = makeRequest(ip);
       const response = await proxy(request);
-      if (i === 120) {
+      if (i === 15) {
         expect(response.status).toBe(429);
         const json = await response.json();
         expect(json).toHaveProperty('code', 'RATE_LIMITED');
@@ -184,7 +185,7 @@ describe('API Rate Limit Middleware', () => {
     // Hit /api/auth/github (auth route class, limit = 20) with token A until
     // it is exhausted.
     const ip = '10.0.0.10';
-    const authLimit = RATE_LIMIT_POLICIES.auth.limit;
+    const authLimit = 60;
     for (let i = 0; i <= authLimit; i++) {
       const r = await proxy(
         makeRequest(ip, 'POST', '/api/auth/github', { Authorization: `Bearer ${tokenA}` }),
@@ -194,9 +195,10 @@ describe('API Rate Limit Middleware', () => {
       }
     }
 
-    // Token B from the same IP should still be allowed (independent bucket).
+    // A different source IP has an independent IP-tier bucket even though the
+    // two API tokens are distinct principals.
     const r = await proxy(
-      makeRequest(ip, 'POST', '/api/auth/github', { Authorization: `Bearer ${tokenB}` }),
+      makeRequest('10.0.0.11', 'POST', '/api/auth/github', { Authorization: `Bearer ${tokenB}` }),
     );
     expect(r.status).toBe(200);
   });
@@ -209,7 +211,7 @@ describe('API Rate Limit Middleware', () => {
     });
 
     const ip = '10.0.0.11';
-    const authLimit = RATE_LIMIT_POLICIES.auth.limit;
+    const authLimit = 60;
     for (let i = 0; i <= authLimit; i++) {
       await proxy(
         makeRequest(ip, 'POST', '/api/auth/github', { Authorization: `Bearer ${token}` }),
@@ -223,7 +225,8 @@ describe('API Rate Limit Middleware', () => {
     expect(r.status).toBe(429);
 
     // Advance the injected clock past the window.
-    clockMs += RATE_LIMIT_POLICIES.auth.windowMs + 1;
+    clockMs += 60_001;
+    vi.setSystemTime(clockMs);
 
     // Should be allowed again — fresh window, fresh budget.
     r = await proxy(
@@ -235,7 +238,7 @@ describe('API Rate Limit Middleware', () => {
   it('anonymous requests share a single bucket (intended behaviour)', async () => {
     // No bearer token → anonymous principal.
     const ip = '10.0.0.12';
-    const authLimit = RATE_LIMIT_POLICIES.auth.limit;
+    const authLimit = 60;
 
     for (let i = 0; i <= authLimit; i++) {
       await proxy(makeRequest(ip, 'POST', '/api/auth/github'));
@@ -253,7 +256,7 @@ describe('API Rate Limit Middleware', () => {
     });
 
     const ip = '10.0.0.13';
-    const authLimit = RATE_LIMIT_POLICIES.auth.limit;
+    const authLimit = 60;
     for (let i = 0; i < authLimit; i++) {
       await proxy(
         makeRequest(ip, 'POST', '/api/auth/github', { Authorization: `Bearer ${token}` }),
@@ -279,7 +282,7 @@ describe('API Rate Limit Middleware', () => {
     });
 
     const ip = '10.0.0.14';
-    const authLimit = RATE_LIMIT_POLICIES.auth.limit;
+    const authLimit = 60;
     for (let i = 0; i <= authLimit; i++) {
       await proxy(
         makeRequest(ip, 'POST', '/api/auth/github', { Authorization: `Bearer ${token}` }),

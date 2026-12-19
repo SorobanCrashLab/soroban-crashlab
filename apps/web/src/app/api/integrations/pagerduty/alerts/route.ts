@@ -16,6 +16,7 @@
 
 import { z } from 'zod';
 import { successResponse, errorResponse } from '@/lib/api-response-utils';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import { checkRequestSize } from '@/lib/request-size-limits';
 import { withSizeLimitAndLogging } from '@/lib/route-handler';
 import { getAlertDispatcher } from '@/lib/notifications/alert-runtime';
@@ -125,7 +126,7 @@ async function postHandler(request: Request) {
         return successResponse({ sent: (await dispatcher.tick()).length });
     }
   } catch (error) {
-    return errorResponse(error instanceof Error ? error.message : 'Alert action failed', 404);
+    return errorResponse(safeErrorMessage(error, 'Alert action failed'), 404);
   }
 }
 

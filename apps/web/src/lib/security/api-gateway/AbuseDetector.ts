@@ -18,6 +18,7 @@ import {
   DEFAULT_ABUSE_DETECTION_CONFIG,
 } from './policies';
 import { getRedis, isRedisConfigured, resetRedisClient } from '@/lib/redis';
+import { logGatewayError } from '@/lib/error-sanitizer';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -128,7 +129,7 @@ export class AbuseDetector {
       this.scriptSha = '';
       this.getScriptSha = '';
     } catch (error) {
-      console.warn('[AbuseDetector] Redis initialization failed, falling back to in-memory:', error);
+      logGatewayError('[AbuseDetector] Redis initialization failed, falling back to in-memory:', error, 'warn');
       this.useRedis = false;
       this.redis = null;
     }
@@ -146,7 +147,7 @@ export class AbuseDetector {
       try {
         await this.redis.eval(RECORD_REQUEST_SCRIPT, [key], [now, this.config.windowMs, 1000, data]);
       } catch (error) {
-        console.error('[AbuseDetector] Failed to record request:', error);
+        logGatewayError('[AbuseDetector] Failed to record request:', error);
         this.recordRequestLocal(record);
       }
     } else {
@@ -253,7 +254,7 @@ export class AbuseDetector {
       const records = entries.map(e => JSON.parse(e) as RequestRecord);
       return this.analyzeRecords(records, fingerprintHash);
     } catch (error) {
-      console.error('[AbuseDetector] Redis analysis failed:', error);
+      logGatewayError('[AbuseDetector] Redis analysis failed:', error);
       return this.analyzeLocal(fingerprintHash);
     }
   }

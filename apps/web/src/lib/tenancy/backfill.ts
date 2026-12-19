@@ -76,9 +76,17 @@ export function runBackfill(store: BackfillStore, options: BackfillOptions): Bac
   }
 
   if (!dryRun) {
-    for (const { from, to } of report.moves) {
-      store.set(to, store.get(from));
-      store.delete(from);
+    const appliedMoves: Array<{ from: string; to: string }> = [];
+    try {
+      for (const move of report.moves) {
+        const value = store.get(move.from);
+        store.set(move.to, value);
+        appliedMoves.push(move);
+        store.delete(move.from);
+      }
+    } catch (error) {
+      rollbackBackfill(store, { ...report, moves: appliedMoves });
+      throw error;
     }
   }
   return report;

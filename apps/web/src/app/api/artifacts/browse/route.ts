@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { errorResponse, successResponse } from '@/lib/api-response-utils';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import { withRouteErrorHandling } from '@/lib/route-handler';
 import { CursorMismatch, browseArtifacts, parseBrowseQuery } from '@/features/artifacts/storage-manager/lib/query';
 import {
@@ -34,7 +35,7 @@ export const GET = withRouteErrorHandling(
     try {
       result = browseArtifacts(visible, parsed.query);
     } catch (error) {
-      if (error instanceof CursorMismatch) return errorResponse(error.message, 400);
+      if (error instanceof CursorMismatch) return errorResponse(safeErrorMessage(error), 400);
       throw error;
     }
     return noStore(

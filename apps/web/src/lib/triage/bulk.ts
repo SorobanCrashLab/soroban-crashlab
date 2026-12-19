@@ -30,7 +30,14 @@ export interface BulkTriageRequest {
   priority?: TriagePriority;
   actor: string;
   orgId?: string;
+  expectedVersions?: Record<string, number>;
   now?: string;
+  /**
+   * Optimistic-concurrency guard (#2616): the item versions the caller read
+   * before deciding. An id whose stored version has moved on is rejected with
+   * `version-conflict` instead of silently overwriting the newer write.
+   */
+  expectedVersions?: Record<string, number>;
 }
 
 export type BulkTriageFailureCode =
@@ -40,16 +47,18 @@ export type BulkTriageFailureCode =
   | 'invalid-priority'
   | 'invalid-transition'
   | 'invalid-assignee'
-  | 'empty-mutation';
+  | 'empty-mutation'
+  | 'version-conflict';
 
 export interface BulkTriageFailure {
   id: string;
   code: BulkTriageFailureCode;
   message: string;
+  current?: TriageItemState;
 }
 
 export interface TriageAuditRecord {
-  action: 'triage.status' | 'triage.assign' | 'triage.priority' | 'triage.bulk';
+  action: 'triage.status' | 'triage.assign' | 'triage.priority' | 'triage.bulk' | 'triage.conflict';
   itemId: string;
   actor: string;
   at: string;
@@ -149,11 +158,37 @@ export function parseBulkTriageRequest(body: unknown): BulkTriageParse {
     request.orgId = body.orgId.trim();
   }
 
+  if (body.expectedVersions !== undefined) {
+    if (!isRecord(body.expectedVersions)) {
+      return { ok: false, message: 'expectedVersions must map item ids to versions.' };
+    }
+    const expectedVersions: Record<string, number> = {};
+    for (const [id, version] of Object.entries(body.expectedVersions)) {
+      if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 0) {
+        return { ok: false, message: `expectedVersions.${id} must be a non-negative integer.` };
+      }
+      expectedVersions[id] = version;
+    }
+    request.expectedVersions = expectedVersions;
+  }
+
   if (body.now !== undefined) {
     if (typeof body.now !== 'string' || Number.isNaN(Date.parse(body.now))) {
       return { ok: false, message: 'now must be an ISO timestamp when supplied.' };
     }
     request.now = body.now;
+  }
+
+  if (body.expectedVersions !== undefined) {
+    if (
+      typeof body.expectedVersions !== 'object' ||
+      body.expectedVersions === null ||
+      Array.isArray(body.expectedVersions) ||
+      Object.values(body.expectedVersions).some((v) => typeof v !== 'number' || !Number.isFinite(v) || v < 1)
+    ) {
+      return { ok: false, message: 'expectedVersions must map ids to positive integers.' };
+    }
+    request.expectedVersions = body.expectedVersions as Record<string, number>;
   }
 
   return { ok: true, request };
@@ -192,6 +227,39 @@ export function applyBulkTriage(
     }
     if (request.orgId !== undefined && item.orgId !== request.orgId) {
       failed.push({ id, code: 'forbidden', message: 'That item belongs to another organisation.' });
+      continue;
+    }
+    const expectedVersion = request.expectedVersions?.[id];
+    if (expectedVersion !== undefined && item.version !== expectedVersion) {
+      failed.push({
+        id,
+        code: 'version-conflict',
+        message: `This item is now at version ${item.version}; refresh before editing it again.`,
+        current: item,
+      });
+      continue;
+    }
+
+    // Optimistic concurrency (#2616): a caller that read a stale version is
+    // told the row moved on instead of its write silently clobbering the
+    // newer one. The conflict is surfaced in the result *and* recorded as an
+    // audit entry so both actors are attributable afterwards.
+    const expectedVersion = request.expectedVersions?.[id];
+    if (expectedVersion !== undefined && item.version !== expectedVersion) {
+      failed.push({
+        id,
+        code: 'version-conflict',
+        message: `Item ${id} changed since it was read (expected version ${expectedVersion}, stored ${item.version}).`,
+      });
+      audit.push({
+        action: 'triage.conflict',
+        itemId: id,
+        actor: request.actor,
+        at: request.now ?? new Date().toISOString(),
+        before: snapshotOf(item),
+        after: snapshotOf(item),
+        ...(item.orgId ? { orgId: item.orgId } : {}),
+      });
       continue;
     }
 
