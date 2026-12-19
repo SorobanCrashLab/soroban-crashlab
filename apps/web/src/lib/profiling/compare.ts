@@ -18,6 +18,8 @@ export interface ProfileDelta {
   regression: boolean;
   /** True when the delta is within the instrumentation noise floor. */
   withinNoise: boolean;
+  /** True when the absolute delta lies beyond the series' Tukey upper fence. */
+  outlier: boolean;
 }
 
 export interface CompareOptions {
@@ -36,14 +38,44 @@ function classifyDelta(
 ): Pick<ProfileDelta, 'delta' | 'deltaPct' | 'regression' | 'withinNoise'> {
   const threshold = options.regressionThreshold ?? DEFAULT_REGRESSION_THRESHOLD;
   const noiseFloor = Math.max(0, options.noiseFloor ?? 0);
-  const delta = after - before;
-  const deltaPct = before !== 0 ? (delta / before) * 100 : 0;
+  const rawDelta = after - before;
+  const delta = Number.isFinite(rawDelta)
+    ? rawDelta
+    : after >= before
+      ? Number.MAX_VALUE
+      : -Number.MAX_VALUE;
+  const rawDeltaPct = before !== 0 ? (delta / before) * 100 : 0;
+  const deltaPct = Number.isFinite(rawDeltaPct)
+    ? rawDeltaPct
+    : Math.sign(rawDeltaPct) * Number.MAX_VALUE;
   const withinNoise = Math.abs(delta) <= noiseFloor;
   let regression = false;
   if (!withinNoise && delta > 0) {
     regression = before === 0 ? true : after > before * (1 + threshold);
   }
   return { delta, deltaPct, regression, withinNoise };
+}
+
+function percentile(sortedValues: number[], fraction: number): number {
+  const position = (sortedValues.length - 1) * fraction;
+  const lowerIndex = Math.floor(position);
+  const upperIndex = Math.ceil(position);
+  const lower = sortedValues[lowerIndex];
+  const upper = sortedValues[upperIndex];
+  return lower + (upper - lower) * (position - lowerIndex);
+}
+
+function labelOutliers(deltas: ProfileDelta[]): ProfileDelta[] {
+  if (deltas.length < 4) return deltas;
+  const absoluteDeltas = deltas.map((delta) => Math.abs(delta.delta)).sort((a, b) => a - b);
+  const firstQuartile = percentile(absoluteDeltas, 0.25);
+  const thirdQuartile = percentile(absoluteDeltas, 0.75);
+  const upperFence = thirdQuartile + 1.5 * (thirdQuartile - firstQuartile);
+
+  return deltas.map((delta) => ({
+    ...delta,
+    outlier: Math.abs(delta.delta) > upperFence,
+  }));
 }
 
 /**
@@ -56,15 +88,18 @@ export function compareProfiles(
   options: CompareOptions = {},
 ): ProfileDelta[] {
   const byIndex = new Map(before.map((value, index) => [index, value]));
-  return after.map((afterValue, index) => {
-    const beforeValue = byIndex.get(index) ?? 0;
-    return {
-      spanId: String(index),
-      before: beforeValue,
-      after: afterValue,
-      ...classifyDelta(beforeValue, afterValue, options),
-    };
-  });
+  return labelOutliers(
+    after.map((afterValue, index) => {
+      const beforeValue = byIndex.get(index) ?? 0;
+      return {
+        spanId: String(index),
+        before: beforeValue,
+        after: afterValue,
+        outlier: false,
+        ...classifyDelta(beforeValue, afterValue, options),
+      };
+    }),
+  );
 }
 
 /**
@@ -91,14 +126,17 @@ export function compareAggregatedProfiles(
   const afterById = new Map(after.map((span) => [span.id, span.durationMs]));
   const ids = [...new Set([...beforeById.keys(), ...afterById.keys()])].sort();
 
-  return ids.map((spanId) => {
-    const beforeValue = beforeById.get(spanId) ?? 0;
-    const afterValue = afterById.get(spanId) ?? 0;
-    return {
-      spanId,
-      before: beforeValue,
-      after: afterValue,
-      ...classifyDelta(beforeValue, afterValue, options),
-    };
-  });
+  return labelOutliers(
+    ids.map((spanId) => {
+      const beforeValue = beforeById.get(spanId) ?? 0;
+      const afterValue = afterById.get(spanId) ?? 0;
+      return {
+        spanId,
+        before: beforeValue,
+        after: afterValue,
+        outlier: false,
+        ...classifyDelta(beforeValue, afterValue, options),
+      };
+    }),
+  );
 }
