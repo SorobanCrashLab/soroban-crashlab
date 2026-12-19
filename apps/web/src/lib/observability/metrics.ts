@@ -1,24 +1,29 @@
-// Issue #1844: RED metrics (Rate, Errors, Duration) per route
+// Issue #1844/#2542: RED metrics (Rate, Errors, Duration) per route
 
 interface RouteMetrics {
   requestCount: number;
   errorCount: number;
   durations: number[];
+  sampledRequestCount: number;
 }
 
 class MetricsCollector {
   private metrics: Map<string, RouteMetrics> = new Map();
 
-  recordRequest(route: string, durationMs: number, isError: boolean): void {
+  recordRequest(route: string, durationMs: number, isError: boolean, opts?: { traceId?: string; sampled?: boolean }): void {
+    const sampled = opts?.sampled ?? true;
     const existing = this.metrics.get(route) || {
       requestCount: 0,
       errorCount: 0,
       durations: [],
+      sampledRequestCount: 0,
     };
 
     existing.requestCount++;
+    if (sampled) existing.sampledRequestCount++;
     if (isError) existing.errorCount++;
-    existing.durations.push(durationMs);
+    // Keep duration sampling consistent with trace sampling decision.
+    if (sampled) existing.durations.push(durationMs);
 
     // Keep only last 1000 durations for p50/p95/p99 calculation
     if (existing.durations.length > 1000) {
@@ -39,6 +44,7 @@ class MetricsCollector {
     p50: number;
     p95: number;
     p99: number;
+    sampledRequestCount: number;
   }> {
     const result: Record<string, ReturnType<MetricsCollector['getAllMetrics']>[string]> = {};
 
@@ -57,6 +63,7 @@ class MetricsCollector {
         p50,
         p95,
         p99,
+        sampledRequestCount: metrics.sampledRequestCount,
       };
     }
 
