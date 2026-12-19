@@ -7,8 +7,7 @@
  * clock and assert exactly what would be stored.
  */
 
-import { AuditLog, type AuditEntry } from '@/lib/audit/audit-log';
-import { SYSTEM_ACTOR } from '@/lib/audit/audit-log';
+import { AuditLog, type AuditEntry, SYSTEM_ACTOR } from '@/lib/audit/audit-log';
 import type { TriageAuditRecord } from './bulk';
 
 /** Process-wide audit log for triage mutations. */

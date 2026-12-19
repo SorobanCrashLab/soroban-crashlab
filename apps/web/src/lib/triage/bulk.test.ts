@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AuditLog } from '@/lib/audit/audit-log';
+import { InMemoryRecordDriver } from '@/lib/storage/record-driver';
 import {
   applyBulkTriage,
   bulkRequestForItem,
@@ -7,6 +8,7 @@ import {
   type BulkTriageRequest,
 } from './bulk';
 import { recordTriageAudit } from './audit';
+import { TriageStore } from './store';
 import type { TriageItemState, TriageStatus } from './types';
 
 const NOW = '2026-05-05T12:00:00.000Z';
@@ -283,6 +285,97 @@ describe('triage bulk actions', () => {
         expect(result.updated[0]?.status).toBe(to);
         expect(result.failed).toEqual([]);
       }
+    });
+  });
+
+  describe('race safety', () => {
+    it('surfaces a stale expected version as a conflict without mutating state', () => {
+      const current = item('a', { version: 4, status: 'new' });
+      const result = applyBulkTriage([current], request({
+        ids: ['a'],
+        status: 'triaged',
+        expectedVersions: { a: 3 },
+      }));
+
+      expect(result.updated).toEqual([]);
+      expect(result.unchanged).toEqual([]);
+      expect(result.failed).toMatchObject([{ id: 'a', code: 'version-conflict', current }]);
+      expect(result.items[0]).toEqual(current);
+      expect(result.audit).toEqual([
+        expect.objectContaining({
+          action: 'triage.conflict',
+          itemId: 'a',
+          actor: 'dana',
+          before: { status: 'new', priority: 'p1' },
+          after: { status: 'new', priority: 'p1' },
+        }),
+      ]);
+    });
+
+    it('keeps triage state when a new finding arrives during a bulk save', async () => {
+      const driver = new InMemoryRecordDriver();
+      const store = new TriageStore(driver);
+      await store.save([item('sig-1', { version: 1, status: 'new', occurrences: 10 })]);
+
+      const originalSwap = driver.compareAndSwapRecord.bind(driver);
+      let injected = false;
+      driver.compareAndSwapRecord = async (key, expectedValue, value) => {
+        if (!injected && key === 'triage:item:sig-1') {
+          injected = true;
+          const findingArrival = JSON.stringify({
+            ...item('sig-1', { version: 1, status: 'new', occurrences: 10 }),
+            version: 2,
+            occurrences: 11,
+            updatedAt: '2026-05-05T12:00:01.000Z',
+            updatedBy: 'ingest',
+          });
+          await originalSwap(key, expectedValue, findingArrival);
+        }
+        return originalSwap(key, expectedValue, value);
+      };
+
+      const result = await store.apply(request({
+        ids: ['sig-1'],
+        status: 'triaged',
+        actor: 'dana',
+        expectedVersions: { 'sig-1': 1 },
+      }));
+
+      expect(result.updated).toEqual([]);
+      expect(result.failed).toMatchObject([{ id: 'sig-1', code: 'version-conflict' }]);
+      expect(result.failed[0]?.current).toMatchObject({ version: 2, occurrences: 11, status: 'new' });
+      expect(result.audit).toMatchObject([
+        { action: 'triage.conflict', itemId: 'sig-1', actor: 'dana' },
+      ]);
+
+      const stored = await store.get('sig-1');
+      expect(stored).toMatchObject({ version: 2, occurrences: 11, status: 'new' });
+    });
+
+    it('records both the winning triage and the losing stale triage in audit', async () => {
+      const store = new TriageStore(new InMemoryRecordDriver());
+      const log = new AuditLog({ now: () => new Date('2026-06-06T00:00:00.000Z') });
+      await store.save([item('sig-1', { version: 1, status: 'new' })]);
+
+      // Alice wins with the current version; Bob submits the same stale version.
+      const win = await store.apply(request({ ids: ['sig-1'], status: 'triaged', actor: 'alice', expectedVersions: { 'sig-1': 1 } }));
+      const lose = await store.apply(request({ ids: ['sig-1'], status: 'triaged', actor: 'bob', expectedVersions: { 'sig-1': 1 } }));
+
+      expect(win.updated).toHaveLength(1);
+      expect(lose.updated).toEqual([]);
+      expect(lose.failed).toMatchObject([{ id: 'sig-1', code: 'version-conflict', current: { status: 'triaged', version: 2 } }]);
+      expect(win.audit).toMatchObject([{ action: 'triage.status', actor: 'alice' }]);
+      expect(lose.audit).toMatchObject([{ action: 'triage.conflict', actor: 'bob' }]);
+
+      const entries = [...recordTriageAudit(win.audit, log), ...recordTriageAudit(lose.audit, log)];
+      expect(entries.map((e) => e.action)).toEqual(['triage.status', 'triage.conflict']);
+      expect(entries.map((e) => e.actor)).toEqual(['alice', 'bob']);
+      expect(entries[1]?.metadata).toMatchObject({
+        before: { status: 'new', priority: 'p1' },
+        after: { status: 'triaged', priority: 'p1' },
+      });
+
+      expect(await store.get('sig-1')).toMatchObject({ status: 'triaged', version: 2, updatedBy: 'alice' });
     });
   });
 });
