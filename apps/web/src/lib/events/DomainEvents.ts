@@ -37,3 +37,21 @@ export type NewDomainEvent = Omit<DomainEvent, 'id' | 'sequence' | 'occurredAt' 
   occurredAt?: string;
   version?: number;
 };
+
+export interface SequenceGap { aggregateId: string; expected: number; actual: number }
+
+/**
+ * Per-aggregate sequence check. Sequences must start at 1 and increase by 1 in
+ * read order; returns every place that rule breaks (gap, duplicate or reorder).
+ * Aggregates are independent, so interleaving between them is never a gap.
+ */
+export function detectSequenceGaps(events: readonly Pick<DomainEvent, 'aggregateId' | 'sequence'>[]): SequenceGap[] {
+  const last = new Map<string, number>();
+  const gaps: SequenceGap[] = [];
+  for (const { aggregateId, sequence } of events) {
+    const expected = (last.get(aggregateId) ?? 0) + 1;
+    if (sequence !== expected) gaps.push({ aggregateId, expected, actual: sequence });
+    last.set(aggregateId, sequence);
+  }
+  return gaps;
+}

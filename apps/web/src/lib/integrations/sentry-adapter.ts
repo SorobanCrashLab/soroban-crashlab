@@ -29,7 +29,7 @@ export interface CrashReportsResponse {
 export function createSentryAdapter(options: SentryAdapterOptions = {}) {
   const apiBase = options.apiBase ?? '/api/sentry';
   const fetchImpl = options.fetchImpl ?? fetch;
-  const signal = createAbortSignal(options.timeoutMs);
+  const timeoutMs = options.timeoutMs; // one fresh deadline per request, not per adapter
 
   return {
     /**
@@ -43,7 +43,7 @@ export function createSentryAdapter(options: SentryAdapterOptions = {}) {
           headers: {
             Accept: 'application/json',
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
         });
 
         if (!response.ok) {
@@ -72,7 +72,7 @@ export function createSentryAdapter(options: SentryAdapterOptions = {}) {
             Accept: 'application/json',
             'Content-Type': 'application/json',
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
           body: JSON.stringify(config),
         });
 
@@ -97,7 +97,7 @@ export function createSentryAdapter(options: SentryAdapterOptions = {}) {
             Accept: 'application/json',
             'Content-Type': 'application/json',
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
           body: JSON.stringify({ dsn }),
         });
 
@@ -133,7 +133,7 @@ export function createSentryAdapter(options: SentryAdapterOptions = {}) {
           headers: {
             Accept: 'application/json',
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
         });
 
         if (!response.ok) {
