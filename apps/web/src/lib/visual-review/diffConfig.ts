@@ -17,6 +17,9 @@ export const DEFAULT_DIFF_CONFIG: DiffConfig = {
   threshold: 0,
 };
 
+/** Compares two visual artifact versions without treating diffs as approvals. */
+export function artifactsDiffer(previousHash: string, nextHash: string): boolean {
+  return previousHash !== nextHash;
 export interface DiffArtifactIdentity {
   baselineKey: string;
   artifactHash: string;

@@ -154,6 +154,12 @@ pub use scheduler::{
     Mutator, MutatorRegistry, MutatorStats, SchedulerError, SchedulerStatEntry, WeightedScheduler,
 };
 
+pub mod mutation_effectiveness;
+pub use mutation_effectiveness::{
+    generate_mutator_corpus, generate_mutator_corpora, EffectivenessThresholds,
+    MutationEffectivenessReport, StrategyCorpus, StrategyCoverage,
+};
+
 pub mod campaign_presets;
 pub use campaign_presets::{
     CampaignClass, CampaignParameters, CampaignPreset, ParseCampaignPresetError,
