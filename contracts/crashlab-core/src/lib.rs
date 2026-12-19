@@ -228,6 +228,12 @@ pub use fixture_compat::{
     check_seed_fixtures, check_seed_sanitization, CompatReport, CompatWarning,
 };
 
+pub mod fixture_lifecycle;
+pub use fixture_lifecycle::{
+    verify_fixture_lifecycle, verify_manifest_file, FixtureIssue, LifecycleReport,
+    FIXTURE_MANIFEST_FILE,
+};
+
 pub mod fixture_manifest;
 pub use fixture_manifest::{
     FixtureManifest, FixtureMetadata, FixturePairing, ManifestError, ProvenanceReport,
