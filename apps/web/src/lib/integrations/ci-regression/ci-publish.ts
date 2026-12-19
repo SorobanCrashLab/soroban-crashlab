@@ -12,8 +12,10 @@
  */
 
 import { classifyReport, summarizeDeltas } from './classify';
+import { checkProviderHealth, CircuitBreaker, type AdapterHealth } from '../adapter-utils';
 import { createCheckRun, createGithubRestClient, upsertStickyComment } from './github-sticky-comment';
 import { buildCheckSummary, buildStickyCommentBody, STICKY_COMMENT_MARKER } from './summary-markdown';
+import { checkProviderHealth, CircuitBreaker, type AdapterHealth } from '../adapter-utils';
 import {
   CI_EVENTS,
   CI_RESULT_SCHEMA_VERSION,
@@ -26,6 +28,10 @@ import {
 export const CHECK_RUN_NAME = 'CrashLab regression summary';
 const POST_ATTEMPTS = 3;
 const POST_TIMEOUT_MS = 10_000;
+const HEALTH_TIMEOUT_MS = 5_000;
+
+/** Shared circuit breaker for the dashboard provider adapter. */
+export const dashboardCircuitBreaker = new CircuitBreaker({ failureThreshold: 3, cooldownMs: 30_000 });
 
 export type CiEnv = Record<string, string | undefined>;
 
@@ -34,6 +40,38 @@ export interface PublishDeps {
   log?: (line: string) => void;
   /** Delay between dashboard retries; injectable so tests do not wait. */
   sleep?: (ms: number) => Promise<void>;
+}
+
+export interface DashboardHealthOptions {
+  apiUrl?: string;
+  token?: string;
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  circuitBreaker?: CircuitBreaker;
+  now?: () => number;
+}
+
+/**
+ * Real health check for the dashboard CI provider.
+ * - validates credentials
+ * - contacts the provider with a bounded timeout
+ * - reports explicit degraded/unhealthy states
+ * - uses a circuit breaker that recovers after cooldown
+ */
+export async function checkDashboardAdapterHealth(options: DashboardHealthOptions): Promise<AdapterHealth> {
+  const apiUrl = options.apiUrl?.trim();
+  if (!apiUrl) {
+    return { state: 'unhealthy', checkedAt: new Date((options.now ?? Date.now)()).toISOString(), latencyMs: 0, message: 'Dashboard API URL is not configured.', circuitOpen: false };
+  }
+  const url = `${apiUrl.replace(/\/+$/, '')}/api/integrations/ci/health`;
+  return checkProviderHealth({
+    url,
+    token: options.token,
+    timeoutMs: options.timeoutMs ?? HEALTH_TIMEOUT_MS,
+    fetchImpl: options.fetchImpl,
+    circuitBreaker: options.circuitBreaker ?? dashboardCircuitBreaker,
+    now: options.now,
+  });
 }
 
 function nonEmpty(value: string | undefined): string | undefined {
@@ -179,4 +217,98 @@ export async function publishCiResult(
     warn(message);
     return 0;
   }
+}
+
+export interface CiPublishHealthOptions {
+  env: CiEnv;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+  githubCircuit?: CircuitBreaker;
+  dashboardCircuit?: CircuitBreaker;
+  timeoutMs?: number;
+}
+
+export interface CiPublishHealthReport {
+  github: AdapterHealth;
+  dashboard: AdapterHealth;
+}
+
+/**
+ * Real, bounded health checks for the CI publish adapters.
+ * Reports healthy only after contacting the provider; validates credentials;
+ * uses circuit breakers so repeated failures degrade and later recover.
+ */
+export async function checkCiPublishHealth(options: CiPublishHealthOptions): Promise<CiPublishHealthReport> {
+  const timeoutMs = options.timeoutMs ?? HEALTH_TIMEOUT_MS;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const now = options.now;
+  const githubToken = nonEmpty(options.env.GITHUB_TOKEN);
+  const githubApi = (nonEmpty(options.env.GITHUB_API_URL) ?? 'https://api.github.com').replace(/\/+$/, '');
+  const dashboardUrl = nonEmpty(options.env.CRASHLAB_API_URL);
+  const dashboardToken = nonEmpty(options.env.CRASHLAB_CI_TOKEN);
+
+  const [github, dashboard] = await Promise.all([
+    checkProviderHealth({
+      url: `${githubApi}/rate_limit`,
+      token: githubToken,
+      timeoutMs,
+      fetchImpl,
+      circuitBreaker: options.githubCircuit,
+      now,
+    }),
+    checkProviderHealth({
+      url: dashboardUrl ? `${dashboardUrl.replace(/\/+$/, '')}/api/integrations/ci/health` : '',
+      token: dashboardToken,
+      timeoutMs,
+      fetchImpl,
+      circuitBreaker: options.dashboardCircuit,
+      now,
+    }),
+  ]);
+
+  // If dashboard is not configured at all, report degraded with explicit reason.
+  const dashboardHealth = !dashboardUrl
+    ? { state: 'degraded' as const, checkedAt: dashboard.checkedAt, latencyMs: 0, message: 'Dashboard URL not configured.', circuitOpen: options.dashboardCircuit?.state((now ?? Date.now)()) === 'open' }
+    : dashboard;
+
+  return { github, dashboard: dashboardHealth };
+}
+
+export interface DashboardHealthCheckOptions {
+  apiUrl?: string;
+  token?: string;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+  circuitBreaker?: CircuitBreaker;
+  now?: () => number;
+}
+
+/** Shared circuit breaker for dashboard publish health (recovers after cooldown). */
+export const dashboardCircuitBreaker = new CircuitBreaker({ failureThreshold: 3, cooldownMs: 30_000 });
+
+/**
+ * Bounded health check for the dashboard CI adapter.
+ * Reflects real provider state (contacts provider), validates credentials,
+ * and uses a circuit breaker that recovers after cooldown.
+ */
+export async function checkDashboardAdapterHealth(options: DashboardHealthCheckOptions): Promise<AdapterHealth> {
+  const now = options.now;
+  const checkedAt = new Date((now ?? Date.now)()).toISOString();
+  if (!options.apiUrl?.trim()) {
+    return {
+      state: 'unhealthy',
+      checkedAt,
+      latencyMs: 0,
+      message: 'Dashboard URL not configured.',
+      circuitOpen: options.circuitBreaker?.state((now ?? Date.now)()) === 'open',
+    };
+  }
+  return checkProviderHealth({
+    url: `${options.apiUrl.replace(/\/+$/, '')}/api/integrations/ci/health`,
+    token: options.token,
+    timeoutMs: options.timeoutMs ?? HEALTH_TIMEOUT_MS,
+    fetchImpl: options.fetchImpl,
+    circuitBreaker: options.circuitBreaker,
+    now,
+  });
 }

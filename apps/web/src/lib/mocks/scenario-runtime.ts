@@ -165,3 +165,88 @@ export function detectRuleConflicts(rules: MockRule[]): RuntimeDiagnostics['rule
   }
   return conflicts;
 }
+
+/** Explicit origin marker so clients can distinguish fixture data from live data. */
+export type ResponseDataSource = 'mock' | 'live';
+export type DataSource = 'mock' | 'real';
+
+export const MOCK_DATA_SOURCE: 'mock' = 'mock';
+export const REAL_DATA_SOURCE: 'real' = 'real';
+
+export interface MockResponseEnvelope<T = unknown> {
+  /** Always 'mock' for scenario runtime responses. */
+  dataSource: 'mock';
+  scenarioId: string;
+  ruleId: string;
+  ruleName?: string;
+  statusCode?: number;
+  headers?: Record<string, string>;
+  body: T;
+}
+
+export interface LiveResponseEnvelope<T = unknown> {
+  dataSource: 'live';
+  body: T;
+}
+
+export type SourcedResponse<T> = MockResponseEnvelope<T> | LiveResponseEnvelope<T>;
+
+/** Build a mock response envelope. Every mock response is explicitly marked. */
+export function buildMockResponse<T = unknown>(args: {
+  scenarioId: string;
+  rule: Pick<MockRule, 'id' | 'statusCode' | 'headers' | 'responseBody' | 'name'>;
+  parseJson?: boolean;
+}): MockResponseEnvelope<T | string> {
+  let body: T | string = args.rule.responseBody as unknown as T | string;
+  if (args.parseJson !== false) {
+    try { body = JSON.parse(args.rule.responseBody) as T; } catch { body = args.rule.responseBody; }
+  }
+  return {
+    dataSource: MOCK_DATA_SOURCE,
+    scenarioId: args.scenarioId,
+    ruleId: args.rule.id,
+    ruleName: args.rule.name,
+    statusCode: args.rule.statusCode,
+    headers: { ...args.rule.headers },
+    body,
+  };
+}
+
+/** Mark a real provider response so it differs from mock responses. */
+export function markLiveResponse<T>(body: T): LiveResponseEnvelope<T> {
+  return { dataSource: REAL_DATA_SOURCE, body };
+}
+
+export function isMockResponse(value: unknown): value is MockResponseEnvelope {
+  return !!value && typeof value === 'object' && (value as { dataSource?: unknown }).dataSource === MOCK_DATA_SOURCE;
+}
+
+export function isLiveResponse(value: unknown): value is LiveResponseEnvelope<unknown> {
+  return !!value && typeof value === 'object' && (value as { dataSource?: unknown }).dataSource === REAL_DATA_SOURCE && 'body' in (value as object);
+}
+
+export function assertMockResponseMarked<T>(value: MockResponseEnvelope<T>): MockResponseEnvelope<T> {
+  if (!value || value.dataSource !== MOCK_DATA_SOURCE) {
+    throw new Error('Mock response missing dataSource=mock marker');
+  }
+  return value;
+}
+
+/**
+ * Apply a matched mock rule to produce a typed, always-labeled response.
+ * This is the single path for mock responses; it guarantees the data-source marker.
+ */
+export function executeMockRule(
+  scenario: MockScenario,
+  request: { protocol: ProtocolType; method?: string; path: string; rpcMethod?: string },
+): MockResponseEnvelope<unknown> | null {
+  const rule = matchMockRule(scenario, request);
+  if (!rule) return null;
+  return buildMockResponse({ scenarioId: scenario.id, rule });
+}
+
+/** Human-visible label for UI badges/indicators. */
+export function formatDataSourceLabel(source: ResponseDataSource | DataSource): string {
+  return source === 'mock' ? 'Mock data' : 'Live data';
+}
+

@@ -134,3 +134,26 @@ export function indexRangeForWindow(from: number, to: number): { start: number; 
   const end = Math.max(start, Math.min(LOG_DATASET_SIZE - 1, indexForTimestamp(from)));
   return { start, end };
 }
+
+export interface BoundedEventsResult {
+  events: import('./types').LogEvent[];
+  /** Number of events omitted because the limit was reached. */
+  truncated: number;
+}
+
+/**
+ * Read events for a range but never materialize more than `limit` items.
+ * This keeps ingestion memory bounded for high-volume streams.
+ */
+export function boundedEvents(start: number, end: number, limit: number): BoundedEventsResult {
+  const cap = Math.max(0, Math.floor(limit));
+  const events: import('./types').LogEvent[] = [];
+  const safeStart = Math.max(0, Math.min(LOG_DATASET_SIZE - 1, start));
+  const safeEnd = Math.max(safeStart, Math.min(LOG_DATASET_SIZE - 1, end));
+  const total = safeEnd - safeStart + 1;
+  const take = Math.min(total, cap);
+  for (let i = 0; i < take; i += 1) {
+    events.push(eventAt(safeStart + i));
+  }
+  return { events, truncated: total - take };
+}
