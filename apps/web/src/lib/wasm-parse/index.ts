@@ -2,7 +2,12 @@
  * WASM module parser - main entry point for parsing contract WASM.
  */
 
+import { WasmParseError } from './binary-reader';
 import { WasmModule, parseModuleHeader, walkSections, parseExportSection, parseTypeSection, parseNameSection, ExportEntry, FuncType, NameMap } from './section-walker';
+
+export { WasmParseError } from './binary-reader';
+export type { WasmParseErrorCode } from './binary-reader';
+export { MAX_SECTIONS, MAX_EXPORTS, MAX_TYPES, MAX_PARAMS, MAX_RESULTS, MAX_NAME_BYTES, MAX_NAME_ENTRIES } from './section-walker';
 
 export interface ParsedContract {
     module: WasmModule;
@@ -32,12 +37,15 @@ export const MAX_MODULE_SIZE = 16 * 1024 * 1024;
  */
 export function parseContractWasm(buffer: Uint8Array): ParsedContract {
     if (buffer.length > MAX_MODULE_SIZE) {
-        throw new Error(`Module size ${buffer.length} bytes exceeds ${MAX_MODULE_SIZE} byte limit`);
+        throw new WasmParseError(
+            'WASM_SIZE_LIMIT',
+            `Module size ${buffer.length} bytes exceeds ${MAX_MODULE_SIZE} byte limit`,
+        );
     }
 
     // Parse header
     const { module, offset } = parseModuleHeader(buffer);
-    
+
     // Walk sections
     const sections = walkSections(buffer, offset);
     module.sections = sections;
