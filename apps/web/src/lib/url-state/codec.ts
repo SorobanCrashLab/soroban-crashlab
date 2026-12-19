@@ -45,8 +45,9 @@ export function encodeRouteView<T extends Record<string, unknown>>(
   const canonical = canonicalize(value, config.defaults);
   const params = new URLSearchParams();
   params.set("v", String(config.version));
-  params.set("s", encodeURIComponent(JSON.stringify(canonical)));
-  return params.toString();
+  // `s` is percent-encoded once with encodeURIComponent and appended raw so
+  // that URLSearchParams.toString() cannot double-encode `%`, `+`, `&` etc.
+  return `${params.toString()}&s=${encodeURIComponent(JSON.stringify(canonical))}`;
 }
 
 export function decodeRouteView<T>(
@@ -66,10 +67,10 @@ export function decodeRouteView<T>(
   if (encoded.length > MAX_ENCODED_STATE_LENGTH) return config.defaults;
 
   try {
-    // A lone `%` or truncated escape throws in decodeURIComponent — caught,
-    // defaults returned.
-    const decodedText = decodeURIComponent(encoded);
-    let raw: unknown = JSON.parse(decodedText);
+    // `params.get("s")` already percent-decoded the value once. Do not run
+    // decodeURIComponent again: `%` characters in the payload would be
+    // consumed as escapes and turn valid input into defaults.
+    let raw: unknown = JSON.parse(encoded);
     if (!isPlainObject(raw)) return config.defaults;
 
     const version = Number(versionStr);
