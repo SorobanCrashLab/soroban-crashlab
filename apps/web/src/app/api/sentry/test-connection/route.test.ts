@@ -14,7 +14,7 @@ describe('/api/sentry/test-connection', () => {
   it('returns 200 with success:true for a reachable DSN', async () => {
     const response = await POST(makeRequest({ dsn: 'https://key@sentry.io/1' }));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ data: { success: true } });
+    expect(await response.json()).toEqual({ version: 1, data: { success: true } });
   });
 
   it('returns 422 with an error message for an unreachable DSN', async () => {

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { redactMessage, safeErrorMessage } from './error-sanitizer';
+import { serializeError, serializeSuccess } from './api-envelope';
 
 export interface ApiSuccessResponse<T> {
   data: T;
@@ -11,11 +12,7 @@ export interface ApiErrorResponse {
 }
 
 export function successResponse<T>(data: T, init?: { total?: number; status?: number }): NextResponse {
-  const body: ApiSuccessResponse<T> = { data };
-  if (init?.total !== undefined) {
-    body.total = init.total;
-  }
-  return NextResponse.json(body, { status: init?.status ?? 200 });
+  return NextResponse.json(serializeSuccess(data, init?.total), { status: init?.status ?? 200 });
 }
 
 /**
@@ -28,7 +25,7 @@ export function successResponse<T>(data: T, init?: { total?: number; status?: nu
  * messages and route tests are unaffected — only secrets/stacks change.
  */
 export function errorResponse(error: string, status: number = 500): NextResponse {
-  return NextResponse.json({ error: redactMessage(error) } satisfies ApiErrorResponse, { status });
+  return NextResponse.json(serializeError(redactMessage(error), status), { status });
 }
 
 /**
@@ -43,9 +40,7 @@ export function errorResponseFromError(
   status: number = 500,
   code?: string,
 ): NextResponse {
-  const body: ApiErrorResponse & { code?: string } = { error: safeErrorMessage(error) };
-  if (code !== undefined) body.code = code;
-  return NextResponse.json(body, { status });
+  return NextResponse.json(serializeError(safeErrorMessage(error), status, code), { status });
 }
 
 export function createdResponse<T>(data: T): NextResponse {
