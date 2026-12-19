@@ -15,3 +15,8 @@ export const DEFAULT_DIFF_CONFIG: DiffConfig = {
   mode: 'side-by-side',
   threshold: 0,
 };
+
+/** Compares two visual artifact versions without treating diffs as approvals. */
+export function artifactsDiffer(previousHash: string, nextHash: string): boolean {
+  return previousHash !== nextHash;
+}
