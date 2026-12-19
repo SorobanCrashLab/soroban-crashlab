@@ -102,7 +102,7 @@ describe('url-state decode: hostile params never crash and always resolve safely
           // Proto pollution never landed anywhere reachable.
           expect(({} as Record<string, unknown>).polluted).toBeUndefined();
         });
-      });
+      }
 
       it('rejects an invalid value with exactly the defaults', () => {
         const decoded = decodeRouteView(id, config, 'v=1&s=' + encodeURIComponent('{"garbage":true}'));
