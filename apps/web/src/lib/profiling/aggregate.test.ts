@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aggregateProfile,
   aggregateProfileWithReport,
+  PROFILE_METRIC_UNITS,
   type ProfileSample,
 } from './aggregate';
 import { measureInstrumentationOverhead } from './normalize';
@@ -41,6 +42,50 @@ describe('aggregateProfileWithReport — overhead reporting', () => {
     expect(result.sampling.overheadRatio).toBeCloseTo(0.005, 6);
     expect(result.sampling.budgetExceeded).toBe(false);
     expect(result.sampling.sampleRate).toBe(1);
+  });
+
+  it('reports unbounded overhead when positive recording cost has no observed time', () => {
+    const result = aggregateProfileWithReport(shortSpans(2, 0), {
+      overheadMsPerSample: 0.5,
+    });
+
+    expect(result.sampling.overheadRatio).toBe(Number.MAX_VALUE);
+    expect(result.sampling.budgetExceeded).toBe(true);
+  });
+
+  it('keeps huge finite metric totals finite and declares their units', () => {
+    const spans = aggregateProfile([
+      {
+        spanId: 'huge',
+        durationMs: Number.MAX_VALUE,
+        cpuMs: Number.MAX_VALUE,
+        memoryBytes: Number.MAX_VALUE,
+      },
+      {
+        spanId: 'huge',
+        durationMs: Number.MAX_VALUE,
+        cpuMs: Number.MAX_VALUE,
+        memoryBytes: Number.MAX_VALUE,
+      },
+    ]);
+
+    expect(spans[0]).toMatchObject({
+      units: PROFILE_METRIC_UNITS,
+      durationMs: Number.MAX_VALUE,
+      cpuMs: Number.MAX_VALUE,
+      memoryBytes: Number.MAX_VALUE,
+    });
+    expect(Object.values(spans[0].units)).toEqual(['ms', 'ms', 'bytes', 'count', 'count']);
+  });
+
+  it('reports zero overhead accurately for a zero-cost recorder', () => {
+    const result = aggregateProfileWithReport(shortSpans(2, 0), {
+      overheadMsPerSample: 0,
+    });
+
+    expect(result.sampling.overheadMsPerSample).toBe(0);
+    expect(result.sampling.overheadRatio).toBe(0);
+    expect(result.sampling.budgetExceeded).toBe(false);
   });
 
   it('adapts the sampling rate down to stay within the overhead budget', () => {

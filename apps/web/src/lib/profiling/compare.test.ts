@@ -16,6 +16,13 @@ function span(id: string, durationMs: number): AggregatedSpan {
     id,
     name: id,
     durationMs,
+    units: {
+      durationMs: 'ms',
+      cpuMs: 'ms',
+      memoryBytes: 'bytes',
+      ledgerReads: 'count',
+      ledgerWrites: 'count',
+    },
     cpuMs: 0,
     memoryBytes: 0,
     ledgerReads: 0,
@@ -89,5 +96,21 @@ describe('compareAggregatedProfiles', () => {
 
   it('returns no deltas when both profiles are empty', () => {
     expect(compareAggregatedProfiles([], [])).toEqual([]);
+  });
+
+  it('labels isolated large deltas as outliers without changing regression labels', () => {
+    const deltas = compareProfiles([10, 10, 10, 10], [10, 10, 10, 100]);
+
+    expect(deltas.map((delta) => delta.outlier)).toEqual([false, false, false, true]);
+    expect(deltas[3].regression).toBe(true);
+  });
+
+  it('keeps delta percentages finite for very large finite metrics', () => {
+    const [delta] = compareProfiles([1], [Number.MAX_VALUE]);
+
+    expect(delta.delta).toBe(Number.MAX_VALUE - 1);
+    expect(delta.deltaPct).toBe(Number.MAX_VALUE);
+    expect(Number.isFinite(delta.deltaPct)).toBe(true);
+    expect(delta.outlier).toBe(false);
   });
 });

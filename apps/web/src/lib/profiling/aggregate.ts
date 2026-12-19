@@ -28,9 +28,18 @@ export interface ProfileSample {
   ledgerWrites?: number;
 }
 
+export const PROFILE_METRIC_UNITS = {
+  durationMs: 'ms',
+  cpuMs: 'ms',
+  memoryBytes: 'bytes',
+  ledgerReads: 'count',
+  ledgerWrites: 'count',
+} as const;
+
 export interface AggregatedSpan {
   id: string;
   name: string;
+  units: typeof PROFILE_METRIC_UNITS;
   durationMs: number;
   cpuMs: number;
   memoryBytes: number;
@@ -118,6 +127,22 @@ function durationOf(sample: ProfileSample): number {
   return typeof duration === 'number' && Number.isFinite(duration) && duration > 0 ? duration : 0;
 }
 
+function addFinite(left: number, right: number): number {
+  const sum = left + right;
+  return Number.isFinite(sum) ? sum : Math.sign(sum) * Number.MAX_VALUE;
+}
+
+function overheadRatioFor(
+  retainedCount: number,
+  overheadMsPerSample: number,
+  observedMs: number,
+): number {
+  if (retainedCount === 0 || overheadMsPerSample === 0) return 0;
+  if (observedMs <= 0) return Number.MAX_VALUE;
+  const ratio = (overheadMsPerSample / observedMs) * retainedCount;
+  return Number.isFinite(ratio) ? ratio : Number.MAX_VALUE;
+}
+
 interface PlannedSample {
   sample: ProfileSample;
   hash: number;
@@ -168,13 +193,15 @@ function planSamples(
   }
 
   let affordableCap = longBudget;
-  if (options.overheadMsPerSample > 0 && observedMs > 0) {
+  if (options.overheadMsPerSample > 0) {
     affordableCap = Math.min(
       affordableCap,
-      Math.max(
-        0,
-        Math.floor((options.overheadBudgetRatio * observedMs) / options.overheadMsPerSample),
-      ),
+      observedMs > 0
+        ? Math.max(
+            0,
+            Math.floor((options.overheadBudgetRatio * observedMs) / options.overheadMsPerSample),
+          )
+        : 0,
     );
   }
 
@@ -195,6 +222,7 @@ function emptySpan(id: string, name: string): AggregatedSpan {
   return {
     id,
     name,
+    units: PROFILE_METRIC_UNITS,
     durationMs: 0,
     cpuMs: 0,
     memoryBytes: 0,
@@ -216,7 +244,7 @@ export function aggregateProfileWithReport(
   const safeSamples = Array.isArray(samples) ? samples : [];
 
   let observedMs = 0;
-  for (const sample of safeSamples) observedMs += durationOf(sample);
+  for (const sample of safeSamples) observedMs = addFinite(observedMs, durationOf(sample));
 
   const { short, selectedLong, sampleRate } = planSamples(safeSamples, resolved, observedMs);
   const retained = [...short, ...selectedLong];
@@ -231,18 +259,39 @@ export function aggregateProfileWithReport(
       resolved.overheadMsPerSample > 0
         ? Math.max(0, rawDuration - resolved.overheadMsPerSample)
         : rawDuration;
-    span.durationMs += compensated;
-    span.cpuMs += Number.isFinite(sample.cpuMs) ? (sample.cpuMs as number) : 0;
-    span.memoryBytes += Number.isFinite(sample.memoryBytes) ? (sample.memoryBytes as number) : 0;
-    span.ledgerReads += Number.isFinite(sample.ledgerReads) ? (sample.ledgerReads as number) : 0;
-    span.ledgerWrites += Number.isFinite(sample.ledgerWrites) ? (sample.ledgerWrites as number) : 0;
+    span.durationMs = addFinite(span.durationMs, compensated);
+    span.cpuMs = addFinite(
+      span.cpuMs,
+      typeof sample.cpuMs === 'number' && Number.isFinite(sample.cpuMs) ? sample.cpuMs : 0,
+    );
+    span.memoryBytes = addFinite(
+      span.memoryBytes,
+      typeof sample.memoryBytes === 'number' && Number.isFinite(sample.memoryBytes)
+        ? sample.memoryBytes
+        : 0,
+    );
+    span.ledgerReads = addFinite(
+      span.ledgerReads,
+      typeof sample.ledgerReads === 'number' && Number.isFinite(sample.ledgerReads)
+        ? sample.ledgerReads
+        : 0,
+    );
+    span.ledgerWrites = addFinite(
+      span.ledgerWrites,
+      typeof sample.ledgerWrites === 'number' && Number.isFinite(sample.ledgerWrites)
+        ? sample.ledgerWrites
+        : 0,
+    );
     span.samples += 1;
     byId.set(id, span);
   }
 
   const retainedCount = retained.length;
-  const overheadRatio =
-    observedMs > 0 ? (retainedCount * resolved.overheadMsPerSample) / observedMs : 0;
+  const overheadRatio = overheadRatioFor(
+    retainedCount,
+    resolved.overheadMsPerSample,
+    observedMs,
+  );
 
   const sampling: SamplingMetadata = {
     sampleRate,
