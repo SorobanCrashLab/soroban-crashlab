@@ -288,3 +288,51 @@ describe('TieredLimiter', () => {
     expect(response.headers.get('Retry-After')).toBeDefined();
   });
 });
+describe('RateLimitEngine tenant fairness', () => {
+  it('isolates tenants so one tenant cannot starve another (same IP)', async () => {
+    const strict = {
+      ...DEFAULT_GATEWAY_POLICIES,
+      rateLimit: {
+        ...DEFAULT_GATEWAY_POLICIES.rateLimit,
+        default: {
+          ...DEFAULT_GATEWAY_POLICIES.rateLimit.default,
+          name: 'default',
+          ip: { burstLimit: 2, burstWindowMs: 60000, sustainedLimit: 2, sustainedWindowMs: 3600000, cost: 1, failClosed: false },
+          user: { burstLimit: 100, burstWindowMs: 60000, sustainedLimit: 100, sustainedWindowMs: 3600000, cost: 1, failClosed: false },
+          apiKey: { burstLimit: 100, burstWindowMs: 60000, sustainedLimit: 100, sustainedWindowMs: 3600000, cost: 1, failClosed: false },
+          tenant: { burstLimit: 2, burstWindowMs: 60000, sustainedLimit: 2, sustainedWindowMs: 3600000, cost: 1, failClosed: false },
+        },
+      },
+    };
+    const engine = new RateLimitEngine(strict);
+
+    const tenantA = { ip: '10.0.0.1', tenantId: 'tenant-a' };
+    const tenantB = { ip: '10.0.0.1', tenantId: 'tenant-b' }; // same IP, different tenant
+
+    // Tenant A exhausts its own budget
+    expect((await engine.check(tenantA, 'GET', '/api/test', 'default', 1)).allowed).toBe(true);
+    expect((await engine.check(tenantA, 'GET', '/api/test', 'default', 1)).allowed).toBe(true);
+    expect((await engine.check(tenantA, 'GET', '/api/test', 'default', 1)).allowed).toBe(false);
+
+    // Tenant B must still be allowed (isolated bucket, fair)
+    expect((await engine.check(tenantB, 'GET', '/api/test', 'default', 1)).allowed).toBe(true);
+    expect((await engine.check(tenantB, 'GET', '/api/test', 'default', 1)).allowed).toBe(true);
+  });
+
+  it('reports measurable per-tenant fairness', async () => {
+    const engine = new RateLimitEngine(DEFAULT_GATEWAY_POLICIES);
+    const tenantA = { ip: '10.0.0.2', tenantId: 'tenant-a' };
+    const tenantB = { ip: '10.0.0.2', tenantId: 'tenant-b' };
+
+    await engine.check(tenantA, 'GET', '/api/test', 'default', 1);
+    await engine.check(tenantA, 'GET', '/api/test', 'default', 1);
+    await engine.check(tenantB, 'GET', '/api/test', 'default', 1);
+
+    const fairness = await engine.getTenantFairness(['tenant-a', 'tenant-b'], 'default');
+    expect(fairness['tenant-a'].used).toBeGreaterThanOrEqual(2);
+    expect(fairness['tenant-b'].used).toBeGreaterThanOrEqual(1);
+    // Each tenant tracked independently
+    expect(fairness['tenant-a'].used).toBeGreaterThan(fairness['tenant-b'].used);
+    expect(fairness['tenant-a'].limit).toBe(fairness['tenant-b'].limit);
+  });
+});
