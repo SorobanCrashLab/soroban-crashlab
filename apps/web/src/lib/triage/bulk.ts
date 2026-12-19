@@ -30,7 +30,6 @@ export interface BulkTriageRequest {
   priority?: TriagePriority;
   actor: string;
   orgId?: string;
-  expectedVersions?: Record<string, number>;
   now?: string;
   /**
    * Optimistic-concurrency guard (#2616): the item versions the caller read
@@ -164,8 +163,13 @@ export function parseBulkTriageRequest(body: unknown): BulkTriageParse {
     }
     const expectedVersions: Record<string, number> = {};
     for (const [id, version] of Object.entries(body.expectedVersions)) {
-      if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 0) {
-        return { ok: false, message: `expectedVersions.${id} must be a non-negative integer.` };
+      if (
+        typeof version !== 'number' ||
+        !Number.isInteger(version) ||
+        !Number.isSafeInteger(version) ||
+        version < 1
+      ) {
+        return { ok: false, message: `expectedVersions.${id} must be a positive integer.` };
       }
       expectedVersions[id] = version;
     }
@@ -177,18 +181,6 @@ export function parseBulkTriageRequest(body: unknown): BulkTriageParse {
       return { ok: false, message: 'now must be an ISO timestamp when supplied.' };
     }
     request.now = body.now;
-  }
-
-  if (body.expectedVersions !== undefined) {
-    if (
-      typeof body.expectedVersions !== 'object' ||
-      body.expectedVersions === null ||
-      Array.isArray(body.expectedVersions) ||
-      Object.values(body.expectedVersions).some((v) => typeof v !== 'number' || !Number.isFinite(v) || v < 1)
-    ) {
-      return { ok: false, message: 'expectedVersions must map ids to positive integers.' };
-    }
-    request.expectedVersions = body.expectedVersions as Record<string, number>;
   }
 
   return { ok: true, request };
@@ -229,17 +221,6 @@ export function applyBulkTriage(
       failed.push({ id, code: 'forbidden', message: 'That item belongs to another organisation.' });
       continue;
     }
-    const expectedVersion = request.expectedVersions?.[id];
-    if (expectedVersion !== undefined && item.version !== expectedVersion) {
-      failed.push({
-        id,
-        code: 'version-conflict',
-        message: `This item is now at version ${item.version}; refresh before editing it again.`,
-        current: item,
-      });
-      continue;
-    }
-
     // Optimistic concurrency (#2616): a caller that read a stale version is
     // told the row moved on instead of its write silently clobbering the
     // newer one. The conflict is surfaced in the result *and* recorded as an
@@ -250,6 +231,7 @@ export function applyBulkTriage(
         id,
         code: 'version-conflict',
         message: `Item ${id} changed since it was read (expected version ${expectedVersion}, stored ${item.version}).`,
+        current: item,
       });
       audit.push({
         action: 'triage.conflict',

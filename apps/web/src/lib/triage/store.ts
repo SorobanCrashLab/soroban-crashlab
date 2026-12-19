@@ -15,7 +15,7 @@
 import { applyBulkTriage, type BulkTriageRequest, type BulkTriageResult } from './bulk';
 import { transitionTriageItem } from './state-machine';
 import type { TriageAuditRecord } from './bulk';
-import type { TriageItemState, TriagePriority, TriageStatus } from './types';
+import { snapshotOf, type TriageItemState, type TriagePriority, type TriageStatus } from './types';
 import { selectRecordDriver, type RecordDriver } from '@/lib/storage/record-driver';
 
 export const TRIAGE_QUEUE_INDEX = 'triage:queue';
@@ -151,6 +151,7 @@ export class TriageStore {
     const saved: TriageItemState[] = [];
     const failures = [...result.failed];
     const savedIds = new Set<string>();
+    const conflictAudit: TriageAuditRecord[] = [];
     const currentItems = [...result.items];
     for (const updated of result.updated) {
       const previous = items.find((item) => item.id === updated.id);
@@ -183,6 +184,15 @@ export class TriageStore {
         message: 'This item changed while the bulk update was being saved.',
         ...(current ? { current } : {}),
       });
+      conflictAudit.push({
+        action: 'triage.conflict',
+        itemId: updated.id,
+        actor: request.actor,
+        at: request.now ?? new Date().toISOString(),
+        before: snapshotOf(previous),
+        after: snapshotOf(current ?? previous),
+        ...( (current ?? previous).orgId ? { orgId: (current ?? previous).orgId } : {}),
+      });
     }
 
     const requested = result.progress.requested;
@@ -191,7 +201,7 @@ export class TriageStore {
       items: currentItems,
       updated: saved,
       failed: failures,
-      audit: result.audit.filter((entry) => savedIds.has(entry.itemId)),
+      audit: [...result.audit.filter((entry) => savedIds.has(entry.itemId)), ...conflictAudit],
       progress: {
         ...result.progress,
         updated: saved.length,
