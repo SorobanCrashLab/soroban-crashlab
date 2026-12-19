@@ -2,6 +2,17 @@
  * WASM module section types and section walker.
  */
 
+import { WasmParseError, readULEB128 } from './binary-reader';
+
+export const MAX_SECTIONS = 256;
+export const MAX_EXPORTS = 10000;
+export const MAX_TYPES = 10000;
+export const MAX_PARAMS = 1024;
+export const MAX_RESULTS = 1024;
+export const MAX_NAME_BYTES = 4096;
+export const MAX_NAME_ENTRIES = 10000;
+export const MAX_CUSTOM_SUBSECTIONS = 64;
+
 export enum SectionId {
     Custom = 0,
     Type = 1,
@@ -32,28 +43,36 @@ export interface WasmModule {
     sections: WasmSection[];
 }
 
+function readUlebBounded(buffer: Uint8Array, offset: number, max: number, what: string): { value: number; offset: number } {
+    const { value, offset: next } = readULEB128(buffer, offset);
+    if (value > max) {
+        throw new WasmParseError('WASM_COUNT_LIMIT', `${what}: ${value} exceeds limit ${max}`);
+    }
+    return { value, offset: next };
+}
+
 /**
  * Parses the WASM module header (magic + version).
  */
 export function parseModuleHeader(buffer: Uint8Array, offset: number = 0): { module: WasmModule; offset: number } {
     if (offset + 8 > buffer.length) {
-        throw new Error('Module header: buffer too small');
+        throw new WasmParseError('WASM_TRUNCATED', 'Module header: buffer too small');
     }
 
-    const magic = buffer[offset] | (buffer[offset + 1] << 8) | (buffer[offset + 2] << 16) | (buffer[offset + 3] << 24);
-    if (magic !== 0x6d736100) { // '\0asm'
-        throw new Error(`Invalid magic number: 0x${magic.toString(16)}`);
+    const magic = buffer[offset] | (buffer[offset + 1] << 8) | (buffer[offset + 2] << 16) | ((buffer[offset + 3] << 24) >>> 0);
+    if ((magic >>> 0) !== 0x6d736100) { // '\0asm'
+        throw new WasmParseError('WASM_INVALID_FORMAT', `Invalid magic number: 0x${(magic >>> 0).toString(16)}`);
     }
 
-    const version = buffer[offset + 4] | (buffer[offset + 5] << 8) | (buffer[offset + 6] << 16) | (buffer[offset + 7] << 24);
-    if (version !== 1) {
-        throw new Error(`Unsupported WASM version: ${version}`);
+    const version = buffer[offset + 4] | (buffer[offset + 5] << 8) | (buffer[offset + 6] << 16) | ((buffer[offset + 7] << 24) >>> 0);
+    if ((version >>> 0) !== 1) {
+        throw new WasmParseError('WASM_INVALID_FORMAT', `Unsupported WASM version: ${version >>> 0}`);
     }
 
     return {
         module: {
-            magic,
-            version,
+            magic: magic >>> 0,
+            version: version >>> 0,
             sections: [],
         },
         offset: offset + 8,
@@ -68,30 +87,22 @@ export function walkSections(buffer: Uint8Array, offset: number): WasmSection[] 
     const sections: WasmSection[] = [];
 
     while (offset < buffer.length) {
+        if (sections.length >= MAX_SECTIONS) {
+            throw new WasmParseError('WASM_SECTION_LIMIT', `Section count exceeds limit ${MAX_SECTIONS}`);
+        }
         // Read section id
         if (offset >= buffer.length) break;
         const sectionId = buffer[offset++];
-        
+
         // Read section size (ULEB128)
-        let size = 0;
-        let shift = 0;
-        let byte: number;
-        do {
-            if (offset >= buffer.length) {
-                throw new Error('Section size: unexpected end of buffer');
-            }
-            byte = buffer[offset++];
-            size |= (byte & 0x7f) << shift;
-            shift += 7;
-            if (shift > 32) {
-                throw new Error('Section size: integer overflow');
-            }
-        } while ((byte & 0x80) !== 0);
+        const sizeRes = readULEB128(buffer, offset);
+        const size = sizeRes.value;
+        offset = sizeRes.offset;
 
         const start = offset;
-        
-        if (offset + size > buffer.length) {
-            throw new Error(`Section ${sectionId}: size ${size} exceeds buffer bounds`);
+
+        if (size > buffer.length - offset) {
+            throw new WasmParseError('WASM_TRUNCATED', `Section ${sectionId}: size ${size} exceeds buffer bounds`);
         }
 
         const data = buffer.slice(offset, offset + size);
@@ -101,27 +112,23 @@ export function walkSections(buffer: Uint8Array, offset: number): WasmSection[] 
         if (sectionId === SectionId.Custom) {
             // Custom sections have a name prefix
             try {
-                let nameOffset = 0;
-                let nameLength = 0;
-                let nameShift = 0;
-                let nameByte: number;
-                do {
-                    if (nameOffset >= data.length) break;
-                    nameByte = data[nameOffset++];
-                    nameLength |= (nameByte & 0x7f) << nameShift;
-                    nameShift += 7;
-                } while ((nameByte & 0x80) !== 0);
-
-                if (nameOffset + nameLength <= data.length) {
-                    name = new TextDecoder().decode(data.slice(nameOffset, nameOffset + nameLength));
+                const nameLenRes = readUlebBounded(data, 0, MAX_NAME_BYTES, 'Custom section name length');
+                const nameLen = nameLenRes.value;
+                const nameOffset = nameLenRes.offset;
+                if (nameOffset + nameLen <= data.length) {
+                    name = new TextDecoder().decode(data.slice(nameOffset, nameOffset + nameLen));
                 }
-            } catch {
+            } catch (e) {
+                // For custom section name parsing failures, keep name empty but do not hide limit errors.
+                if (e instanceof WasmParseError && (e.code === 'WASM_COUNT_LIMIT' || e.code === 'WASM_SIZE_LIMIT')) {
+                    throw e;
+                }
                 name = '';
             }
         }
 
         sections.push({
-            id: sectionId,
+            id: sectionId as SectionId,
             name,
             start,
             size,
@@ -145,46 +152,30 @@ export function parseExportSection(data: Uint8Array): ExportEntry[] {
     const exports: ExportEntry[] = [];
     let offset = 0;
 
-    // Read vector length
-    let count = 0;
-    let shift = 0;
-    let byte: number;
-    do {
-        if (offset >= data.length) break;
-        byte = data[offset++];
-        count |= (byte & 0x7f) << shift;
-        shift += 7;
-    } while ((byte & 0x80) !== 0);
+    const countRes = readUlebBounded(data, offset, MAX_EXPORTS, 'Export count');
+    const count = countRes.value;
+    offset = countRes.offset;
 
     for (let i = 0; i < count; i++) {
-        // Read export name
-        let nameLen = 0;
-        shift = 0;
-        do {
-            if (offset >= data.length) break;
-            byte = data[offset++];
-            nameLen |= (byte & 0x7f) << shift;
-            shift += 7;
-        } while ((byte & 0x80) !== 0);
+        const nameLenRes = readUlebBounded(data, offset, MAX_NAME_BYTES, 'Export name length');
+        const nameLen = nameLenRes.value;
+        offset = nameLenRes.offset;
 
-        if (offset + nameLen > data.length) break;
+        if (offset + nameLen > data.length) {
+            throw new WasmParseError('WASM_TRUNCATED', 'Export name: buffer underflow');
+        }
         const name = new TextDecoder().decode(data.slice(offset, offset + nameLen));
         offset += nameLen;
 
-        if (offset >= data.length) break;
+        if (offset >= data.length) {
+            throw new WasmParseError('WASM_TRUNCATED', 'Export kind: buffer underflow');
+        }
         const kind = data[offset++];
 
-        // Read index (ULEB128)
-        let index = 0;
-        shift = 0;
-        do {
-            if (offset >= data.length) break;
-            byte = data[offset++];
-            index |= (byte & 0x7f) << shift;
-            shift += 7;
-        } while ((byte & 0x80) !== 0);
+        const indexRes = readULEB128(data, offset);
+        offset = indexRes.offset;
 
-        exports.push({ name, kind, index });
+        exports.push({ name, kind, index: indexRes.value });
     }
 
     return exports;
@@ -202,50 +193,40 @@ export function parseTypeSection(data: Uint8Array): FuncType[] {
     const types: FuncType[] = [];
     let offset = 0;
 
-    // Read vector length
-    let count = 0;
-    let shift = 0;
-    let byte: number;
-    do {
-        if (offset >= data.length) break;
-        byte = data[offset++];
-        count |= (byte & 0x7f) << shift;
-        shift += 7;
-    } while ((byte & 0x80) !== 0);
+    const countRes = readUlebBounded(data, offset, MAX_TYPES, 'Type count');
+    const count = countRes.value;
+    offset = countRes.offset;
 
     for (let i = 0; i < count; i++) {
-        if (offset >= data.length) break;
-        offset++; // form byte, always 0x60 (func type)
-        
-        // Read params
-        let paramCount = 0;
-        shift = 0;
-        do {
-            if (offset >= data.length) break;
-            byte = data[offset++];
-            paramCount |= (byte & 0x7f) << shift;
-            shift += 7;
-        } while ((byte & 0x80) !== 0);
+        if (offset >= data.length) {
+            throw new WasmParseError('WASM_TRUNCATED', 'Type form: buffer underflow');
+        }
+        const form = data[offset++];
+        if (form !== 0x60) {
+            throw new WasmParseError('WASM_INVALID_FORMAT', `Type ${i}: invalid form 0x${form.toString(16)}`);
+        }
+
+        const paramCountRes = readUlebBounded(data, offset, MAX_PARAMS, `Type ${i} param count`);
+        let paramCount = paramCountRes.value;
+        offset = paramCountRes.offset;
 
         const params: number[] = [];
         for (let j = 0; j < paramCount; j++) {
-            if (offset >= data.length) break;
+            if (offset >= data.length) {
+                throw new WasmParseError('WASM_TRUNCATED', `Type ${i} param ${j}: buffer underflow`);
+            }
             params.push(data[offset++]);
         }
 
-        // Read results
-        let resultCount = 0;
-        shift = 0;
-        do {
-            if (offset >= data.length) break;
-            byte = data[offset++];
-            resultCount |= (byte & 0x7f) << shift;
-            shift += 7;
-        } while ((byte & 0x80) !== 0);
+        const resultCountRes = readUlebBounded(data, offset, MAX_RESULTS, `Type ${i} result count`);
+        const resultCount = resultCountRes.value;
+        offset = resultCountRes.offset;
 
         const results: number[] = [];
         for (let j = 0; j < resultCount; j++) {
-            if (offset >= data.length) break;
+            if (offset >= data.length) {
+                throw new WasmParseError('WASM_TRUNCATED', `Type ${i} result ${j}: buffer underflow`);
+            }
             results.push(data[offset++]);
         }
 
@@ -266,77 +247,70 @@ export interface NameMap {
 export function parseNameSection(data: Uint8Array): NameMap {
     const result: NameMap = { functionNames: new Map() };
     let offset = 0;
+    let subsections = 0;
 
     while (offset < data.length) {
+        if (subsections++ >= MAX_CUSTOM_SUBSECTIONS) {
+            throw new WasmParseError('WASM_SECTION_LIMIT', `Name section subsection count exceeds limit ${MAX_CUSTOM_SUBSECTIONS}`);
+        }
         if (offset >= data.length) break;
         const subsectionType = data[offset++];
 
-        // Read subsection size
-        let size = 0;
-        let shift = 0;
-        let byte: number;
-        do {
-            if (offset >= data.length) break;
-            byte = data[offset++];
-            size |= (byte & 0x7f) << shift;
-            shift += 7;
-        } while ((byte & 0x80) !== 0);
+        let size: number;
+        try {
+            const sizeRes = readULEB128(data, offset);
+            size = sizeRes.value;
+            offset = sizeRes.offset;
+        } catch (e) {
+            if (e instanceof WasmParseError && (e.code === 'WASM_COUNT_LIMIT' || e.code === 'WASM_SIZE_LIMIT' || e.code === 'WASM_SECTION_LIMIT')) throw e;
+            return result;
+        }
+
+        if (offset + size > data.length) {
+            // malformed/truncated custom section: ignore rather than crash
+            return result;
+        }
 
         const subData = data.slice(offset, offset + size);
         offset += size;
 
-        if (subsectionType === 1) { // function names
-            let count = 0;
-            shift = 0;
-            let subOffset = 0;
-            do {
-                if (subOffset >= subData.length) break;
-                byte = subData[subOffset++];
-                count |= (byte & 0x7f) << shift;
-                shift += 7;
-            } while ((byte & 0x80) !== 0);
+        try {
+            if (subsectionType === 1) { // function names
+                let subOffset = 0;
+                const countRes = readUlebBounded(subData, subOffset, MAX_NAME_ENTRIES, 'Function name count');
+                const count = countRes.value;
+                subOffset = countRes.offset;
 
-            for (let i = 0; i < count; i++) {
-                // Read function index
-                let funcIdx = 0;
-                shift = 0;
-                do {
-                    if (subOffset >= subData.length) break;
-                    byte = subData[subOffset++];
-                    funcIdx |= (byte & 0x7f) << shift;
-                    shift += 7;
-                } while ((byte & 0x80) !== 0);
+                for (let i = 0; i < count; i++) {
+                    const funcIdxRes = readULEB128(subData, subOffset);
+                    subOffset = funcIdxRes.offset;
 
-                // Read name
-                let nameLen = 0;
-                shift = 0;
-                do {
-                    if (subOffset >= subData.length) break;
-                    byte = subData[subOffset++];
-                    nameLen |= (byte & 0x7f) << shift;
-                    shift += 7;
-                } while ((byte & 0x80) !== 0);
+                    const nameLenRes = readUlebBounded(subData, subOffset, MAX_NAME_BYTES, 'Function name length');
+                    const nameLen = nameLenRes.value;
+                    subOffset = nameLenRes.offset;
 
-                if (subOffset + nameLen <= subData.length) {
+                    if (subOffset + nameLen > subData.length) {
+                        throw new WasmParseError('WASM_TRUNCATED', 'Function name: buffer underflow');
+                    }
                     const name = new TextDecoder().decode(subData.slice(subOffset, subOffset + nameLen));
                     subOffset += nameLen;
-                    result.functionNames.set(funcIdx, name);
+                    result.functionNames.set(funcIdxRes.value, name);
                 }
-            }
-        } else if (subsectionType === 0) { // module name
-            let nameLen = 0;
-            shift = 0;
-            let subOffset = 0;
-            do {
-                if (subOffset >= subData.length) break;
-                byte = subData[subOffset++];
-                nameLen |= (byte & 0x7f) << shift;
-                shift += 7;
-            } while ((byte & 0x80) !== 0);
+            } else if (subsectionType === 0) { // module name
+                let subOffset = 0;
+                const nameLenRes = readUlebBounded(subData, subOffset, MAX_NAME_BYTES, 'Module name length');
+                const nameLen = nameLenRes.value;
+                subOffset = nameLenRes.offset;
 
-            if (subOffset + nameLen <= subData.length) {
+                if (subOffset + nameLen > subData.length) {
+                    throw new WasmParseError('WASM_TRUNCATED', 'Module name: buffer underflow');
+                }
                 result.moduleName = new TextDecoder().decode(subData.slice(subOffset, subOffset + nameLen));
             }
+        } catch (e) {
+            if (e instanceof WasmParseError && (e.code === 'WASM_COUNT_LIMIT' || e.code === 'WASM_SIZE_LIMIT' || e.code === 'WASM_SECTION_LIMIT')) throw e;
+            // Tolerate malformed name payloads; name map is best-effort.
+            return result;
         }
     }
 
