@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { publishCiResult, resultFromEnvironment } from './ci-publish';
+import { checkDashboardAdapterHealth, dashboardCircuitBreaker, publishCiResult, resultFromEnvironment } from './ci-publish';
+import { CircuitBreaker } from '../adapter-utils';
 import type { CiRegressionResult, RegressionSuiteReport } from './types';
 
 const REPORT: RegressionSuiteReport = {
@@ -146,5 +147,83 @@ describe('publishCiResult — post-failure tolerance (report-only phase)', () =>
     );
     expect(code).toBe(0);
     expect(calls).toBe(1);
+  });
+});
+
+
+describe('checkDashboardAdapterHealth', () => {
+  it('reports unhealthy when credentials are missing (no false healthy)', async () => {
+    const health = await checkDashboardAdapterHealth({ apiUrl: 'https://crashlab.example', token: undefined, fetchImpl: failingFetch });
+    expect(health.state).toBe('unhealthy');
+    expect(health.message).toMatch(/credentials/i);
+  });
+
+  it('reports unhealthy when URL is missing', async () => {
+    const health = await checkDashboardAdapterHealth({ token: 'scl_live_validtoken', fetchImpl: failingFetch });
+    expect(health.state).toBe('unhealthy');
+    expect(health.message).toMatch(/not configured/i);
+  });
+
+  it('contacts the provider and reports healthy on success', async () => {
+    let called = 0;
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      called += 1;
+      expect(String(input)).toBe('https://crashlab.example/api/integrations/ci/health');
+      expect(new Headers(init?.headers).get('authorization')).toBe('Bearer scl_live_validtoken');
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as typeof fetch;
+    const health = await checkDashboardAdapterHealth({ apiUrl: 'https://crashlab.example', token: 'scl_live_validtoken', fetchImpl, circuitBreaker: new CircuitBreaker({ failureThreshold: 3, cooldownMs: 1000 }) });
+    expect(called).toBe(1);
+    expect(health.state).toBe('healthy');
+    expect(health.circuitOpen).toBe(false);
+  });
+
+  it('reports degraded on provider failure with bounded timeout', async () => {
+    const fetchImpl = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      // ensure a timeout signal is provided (bounded)
+      expect(init?.signal).toBeDefined();
+      throw new Error('connect ECONNREFUSED');
+    }) as typeof fetch;
+    const health = await checkDashboardAdapterHealth({ apiUrl: 'https://crashlab.example', token: 'scl_live_validtoken', fetchImpl, timeoutMs: 50, circuitBreaker: new CircuitBreaker({ failureThreshold: 3, cooldownMs: 1000 }) });
+    expect(health.state).toBe('degraded');
+    expect(health.message).toMatch(/connect ECONNREFUSED/);
+  });
+
+  it('opens circuit after failures and recovers after cooldown', async () => {
+    let now = 1000;
+    const breaker = new CircuitBreaker({ failureThreshold: 2, cooldownMs: 5000 });
+    const fail = (async () => { throw new Error('timeout'); }) as unknown as typeof fetch;
+    const ok = (async () => new Response('{}', { status: 200 })) as typeof fetch;
+    const opts = { apiUrl: 'https://crashlab.example', token: 'scl_live_validtoken', timeoutMs: 10, circuitBreaker: breaker, now: () => now };
+
+    const h1 = await checkDashboardAdapterHealth({ ...opts, fetchImpl: fail });
+    expect(h1.state).toBe('degraded');
+    expect(breaker.state(now)).toBe('closed');
+
+    const h2 = await checkDashboardAdapterHealth({ ...opts, fetchImpl: fail });
+    expect(h2.state).toBe('degraded');
+    expect(breaker.state(now)).toBe('open');
+
+    // circuit open -> no provider contact, explicit degraded
+    let called = 0;
+    const counting = (async () => { called++; return new Response('{}', { status: 200 }); }) as typeof fetch;
+    const h3 = await checkDashboardAdapterHealth({ ...opts, fetchImpl: counting });
+    expect(h3.state).toBe('degraded');
+    expect(h3.circuitOpen).toBe(true);
+    expect(h3.message).toMatch(/Circuit breaker open/);
+    expect(called).toBe(0);
+
+    // after cooldown, half-open probe recovers
+    now += 5001;
+    const h4 = await checkDashboardAdapterHealth({ ...opts, fetchImpl: ok });
+    expect(h4.state).toBe('healthy');
+    expect(breaker.state(now)).toBe('closed');
+  });
+
+  it('marks bad credentials as unhealthy (not degraded)', async () => {
+    const fetchImpl = (async () => new Response('unauthorized', { status: 401 })) as typeof fetch;
+    const health = await checkDashboardAdapterHealth({ apiUrl: 'https://crashlab.example', token: 'scl_live_validtoken', fetchImpl, circuitBreaker: new CircuitBreaker({ failureThreshold: 3, cooldownMs: 1000 }) });
+    expect(health.state).toBe('unhealthy');
+    expect(health.message).toMatch(/401/);
   });
 });
