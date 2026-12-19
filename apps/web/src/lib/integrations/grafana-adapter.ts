@@ -44,7 +44,7 @@ export interface CreateAnnotationResult {
 export function createGrafanaAdapter(options: GrafanaAdapterOptions = {}) {
   const apiBase = options.apiBase ?? '/api/integrations/grafana';
   const fetchImpl = options.fetchImpl ?? fetch;
-  const signal = createAbortSignal(options.timeoutMs);
+  const timeoutMs = options.timeoutMs; // one fresh deadline per request, not per adapter
 
   return {
     /**
@@ -56,7 +56,7 @@ export function createGrafanaAdapter(options: GrafanaAdapterOptions = {}) {
         const response = await fetchImpl(`${apiBase}/config`, {
           method: 'GET',
           headers: { Accept: 'application/json' },
-          signal,
+          signal: createAbortSignal(timeoutMs),
         });
 
         if (!response.ok) {
@@ -83,7 +83,7 @@ export function createGrafanaAdapter(options: GrafanaAdapterOptions = {}) {
             Accept: 'application/json',
             'Content-Type': 'application/json',
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
           body: JSON.stringify(config),
         });
 
@@ -108,7 +108,7 @@ export function createGrafanaAdapter(options: GrafanaAdapterOptions = {}) {
             Accept: 'application/json',
             'Content-Type': 'application/json',
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
           body: JSON.stringify({ baseUrl, apiToken }),
         });
 
@@ -143,7 +143,7 @@ export function createGrafanaAdapter(options: GrafanaAdapterOptions = {}) {
             Accept: 'application/json',
             'Content-Type': 'application/json',
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
           body: JSON.stringify(payload),
         });
 
@@ -174,7 +174,7 @@ export function createGrafanaAdapter(options: GrafanaAdapterOptions = {}) {
         const response = await fetchImpl(`${apiBase}/annotations`, {
           method: 'GET',
           headers: { Accept: 'application/json' },
-          signal,
+          signal: createAbortSignal(timeoutMs),
         });
 
         if (!response.ok) {

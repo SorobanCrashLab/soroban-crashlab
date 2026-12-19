@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { describePrincipal } from '@/lib/rbac';
-import { createSecret, listSecretMetadata, resolveTenantId } from '@/lib/security/secrets/server';
+import { resolveTenantId, scopedSecrets } from '@/lib/security/secrets/server';
 
 const CreateSecretSchema = z.object({
   integrationId: z.string().min(1).max(128),
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   }
 
   const tenantId = await resolveTenantId(principal);
-  return NextResponse.json({ data: await listSecretMetadata(tenantId) });
+  return NextResponse.json({ data: await scopedSecrets({ tenantId, actor: principal.subject }).list() });
 }
 
 export async function POST(request: Request) {
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   }
 
   const tenantId = await resolveTenantId(principal);
-  const metadata = await createSecret({ tenantId, ...parsed.data });
+  const metadata = await scopedSecrets({ tenantId, actor: principal.subject }).create(parsed.data);
 
   // Never echo the submitted value or include it in logs/errors.
   return NextResponse.json({ data: metadata }, { status: 201 });

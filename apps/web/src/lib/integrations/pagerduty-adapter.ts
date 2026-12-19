@@ -43,7 +43,7 @@ export interface TriggerAlertResult {
 export function createPagerDutyAdapter(options: PagerDutyAdapterOptions = {}) {
   const apiBase = options.apiBase ?? '/api/integrations/pagerduty';
   const fetchImpl = options.fetchImpl ?? fetch;
-  const signal = createAbortSignal(options.timeoutMs);
+  const timeoutMs = options.timeoutMs; // one fresh deadline per request, not per adapter
 
   return {
     /**
@@ -55,7 +55,7 @@ export function createPagerDutyAdapter(options: PagerDutyAdapterOptions = {}) {
         const response = await fetchImpl(`${apiBase}/config`, {
           method: 'GET',
           headers: { Accept: 'application/json' },
-          signal,
+          signal: createAbortSignal(timeoutMs),
         });
 
         if (!response.ok) {
@@ -82,7 +82,7 @@ export function createPagerDutyAdapter(options: PagerDutyAdapterOptions = {}) {
             Accept: 'application/json',
             'Content-Type': 'application/json',
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
           body: JSON.stringify(config),
         });
 
@@ -107,7 +107,7 @@ export function createPagerDutyAdapter(options: PagerDutyAdapterOptions = {}) {
             Accept: 'application/json',
             'Content-Type': 'application/json',
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
           body: JSON.stringify({ integrationKey }),
         });
 
@@ -142,7 +142,7 @@ export function createPagerDutyAdapter(options: PagerDutyAdapterOptions = {}) {
             Accept: 'application/json',
             'Content-Type': 'application/json',
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
           body: JSON.stringify(payload),
         });
 
@@ -173,7 +173,7 @@ export function createPagerDutyAdapter(options: PagerDutyAdapterOptions = {}) {
         const response = await fetchImpl(`${apiBase}/alerts`, {
           method: 'GET',
           headers: { Accept: 'application/json' },
-          signal,
+          signal: createAbortSignal(timeoutMs),
         });
 
         if (!response.ok) {
