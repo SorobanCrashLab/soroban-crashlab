@@ -112,3 +112,21 @@ export function relatedLogsLink(
 ): string {
   return `/logs?query=${encode(`${field}:${value}`)}`;
 }
+
+
+export interface LogGapMarker {
+  kind: 'gap';
+  dropped: number;
+  afterCursor: string | number | null;
+  message: string;
+}
+
+/** Convert ingestion gaps into explicit markers so consumers can render/see loss. */
+export function gapsToMarkers(gaps: readonly LogGap[]): LogGapMarker[] {
+  return gaps.map((gap) => ({
+    kind: 'gap',
+    dropped: gap.dropped,
+    afterCursor: gap.afterCursor,
+    message: `Gap: ${gap.dropped} log event(s) dropped${gap.afterCursor != null ? ` after cursor ${String(gap.afterCursor)}` : ''}.`,
+  }));
+}
