@@ -54,14 +54,19 @@ caller is always the host's recomputation; the signature stored in the bundle is
 only the comparison target. A bundle whose stored bytes were edited therefore
 reports `matched: false` rather than being treated as a reproduction.
 
-The host never runs if validation fails (`artifact-changed`, `ledger-changed`,
-`legacy-bundle`), which keeps a mismatched experiment from being recorded as a
-replay attempt.
+After execution, the host-reported artifact hash and ledger root are checked
+again. A host whose runtime inputs drift from its pre-flight context returns a
+structured `artifact-changed` or `ledger-changed` error instead of a comparison
+result. Pre-flight mismatches (`artifact-changed`, `ledger-changed`,
+`legacy-bundle`) still prevent execution entirely.
 
 ## Tests
 
 `environment.test.ts` uses a deterministic reference host derived from the
 artifact hash, ledger root and seed bytes to cover replay equivalence
 (same inputs → same signature), tamper detection, changed artifact, changed
-ledger and legacy bundles. `failure.test.ts` covers the failure copy and
-classification priority.
+ledger and legacy bundles, including mismatches reported by the host after it
+executes. `contracts/crashlab-core/tests/wasm_execution.rs` also re-executes a
+content-pinned real WASM artifact and compares the complete structured host
+diagnostics. The regression workflow runs that replay on pinned Rust 1.97.1 on
+Linux and macOS.
