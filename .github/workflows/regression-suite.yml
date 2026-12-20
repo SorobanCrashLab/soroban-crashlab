@@ -190,3 +190,31 @@ jobs:
         env:
           CRASHLAB_REPLAY_GOLDEN_MODE: ${{ (matrix.os == 'ubuntu-latest' || vars.CRASHLAB_REPLAY_GOLDEN_STRICT == 'true') && 'strict' || 'report' }}
         run: cargo test --release -p crashlab-core --test replay_equivalence -- --nocapture
+
+  host-backed-replay:
+    name: Host-backed replay (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 1.97.1
+        with:
+          toolchain: 1.97.1
+
+      - name: Cache Rust Dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: contracts
+
+      - name: Replay pinned WASM through the real host
+        working-directory: contracts
+        run: >-
+          cargo test --locked --release -p crashlab-core --features host-runner
+          --test wasm_execution pinned_wasm_replays_with_identical_host_diagnostics -- --exact

@@ -456,6 +456,32 @@ export function replayAgainstContext(bundle: unknown, host: ReplayHost): ReplayE
     ledger: validation.context.ledger,
   });
 
+  if (execution.artifactHash !== validation.context.artifact.wasmHash) {
+    return contextError(
+      'artifact-changed',
+      'The host executed a different contract artifact than the bundle records.',
+      'Restore the recorded WASM artifact, or re-record the crash against the current artifact and replay the new bundle.',
+      {
+        field: 'artifact.wasmHash',
+        expected: validation.context.artifact.wasmHash,
+        actual: execution.artifactHash,
+      },
+    );
+  }
+
+  if (execution.ledgerRoot !== validation.context.ledger.ledgerRoot) {
+    return contextError(
+      'ledger-changed',
+      'The host executed against a different ledger snapshot than the bundle records.',
+      'Restore the recorded ledger snapshot, or re-record the crash against the current ledger.',
+      {
+        field: 'ledger.ledgerRoot',
+        expected: validation.context.ledger.ledgerRoot,
+        actual: execution.ledgerRoot,
+      },
+    );
+  }
+
   return {
     ok: true,
     matched: execution.signature === recordedSignature,
