@@ -71,12 +71,15 @@ export function VirtualizedLogStream({
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const terms = useMemo(() => literalTerms(parseQuery(query).ast), [query]);
+  const pinnedSet = useMemo(() => new Set(pinnedIds), [pinnedIds]);
   const matchIndices = useMemo(() => {
     if (terms.length === 0) return [];
+    const lowerTerms = terms.map((term) => term.value.toLowerCase());
     const indices: number[] = [];
-    events.forEach((event, index) => {
-      if (terms.some((term) => event.message.toLowerCase().includes(term.value.toLowerCase()))) indices.push(index);
-    });
+    for (let index = 0; index < events.length; index += 1) {
+      const lowerMessage = events[index].message.toLowerCase();
+      if (lowerTerms.some((needle) => lowerMessage.includes(needle))) indices.push(index);
+    }
     return indices;
   }, [events, terms]);
   const [matchCursor, setMatchCursor] = useState(0);
@@ -175,7 +178,7 @@ export function VirtualizedLogStream({
           <div style={{ position: 'absolute', top: window.offsetTop, left: 0, right: 0 }}>
             {events.slice(window.firstIndex, window.lastIndex + 1).map((event, offset) => {
               const index = window.firstIndex + offset;
-              const pinned = pinnedIds.includes(event.id);
+              const pinned = pinnedSet.has(event.id);
               return (
                 <div
                   key={event.id}
