@@ -1,5 +1,5 @@
 /**
- * Alert dispatcher (#1892): dedup, ack/resolve lifecycle and escalation.
+ * Alert dispatcher (#1892, #2541): dedup, ack/resolve lifecycle and escalation.
  *
  * Producers (nightly escalation, SLO burn) call `ingest`. The policy decides
  * the route; the dispatcher owns everything after that:
@@ -14,6 +14,9 @@
  *    hours once they end;
  *  - auto-resolve: `clear` resolves the open incident for a condition that has
  *    recovered, with a recovery note.
+ *
+ * Delivery uses bounded exponential backoff with jitter. Failures after the
+ * retry budget land in a dead-letter queue for operator inspection/replay.
  *
  * The clock and the transport are injected, so every timing rule is testable
  * without waiting and without network.
@@ -71,14 +74,32 @@ export interface IngestResult {
   outcome: 'created' | 'deduplicated';
 }
 
+export interface DeadLetterEntry {
+  id: string;
+  notification: AlertNotification;
+  dedupeKey: string;
+  attempts: number;
+  lastError: string;
+  failedAt: string;
+}
+
 export interface AlertDispatcherOptions {
   policy: AlertPolicy;
   transport: AlertTransport;
   now?: () => Date;
   idFactory?: () => string;
+  maxDeliveryAttempts?: number;
+  baseBackoffMs?: number;
+  maxBackoffMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+  random?: () => number;
 }
 
 const MINUTE_MS = 60_000;
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export class AlertDispatcher {
   private readonly incidents = new Map<string, Incident>();
@@ -86,12 +107,24 @@ export class AlertDispatcher {
   private readonly transport: AlertTransport;
   private readonly now: () => Date;
   private readonly idFactory: () => string;
+  private readonly maxDeliveryAttempts: number;
+  private readonly baseBackoffMs: number;
+  private readonly maxBackoffMs: number;
+  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly random: () => number;
+  private readonly dlq: DeadLetterEntry[] = [];
+  private readonly deliveredKeys = new Set<string>();
 
   constructor(options: AlertDispatcherOptions) {
     this.policy = options.policy;
     this.transport = options.transport;
     this.now = options.now ?? (() => new Date());
     this.idFactory = options.idFactory ?? (() => `inc_${crypto.randomUUID()}`);
+    this.maxDeliveryAttempts = options.maxDeliveryAttempts ?? 3;
+    this.baseBackoffMs = options.baseBackoffMs ?? 25;
+    this.maxBackoffMs = options.maxBackoffMs ?? 1000;
+    this.sleep = options.sleep ?? defaultSleep;
+    this.random = options.random ?? Math.random;
   }
 
   async ingest(event: AlertEvent): Promise<IngestResult> {
@@ -204,6 +237,35 @@ export class AlertDispatcher {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
+  deadLetters(): DeadLetterEntry[] {
+    return this.dlq.map((entry) => ({ ...entry, notification: { ...entry.notification, incident: { ...entry.notification.incident } } }));
+  }
+
+  async replayDeadLetter(deadLetterId: string): Promise<boolean> {
+    const index = this.dlq.findIndex((entry) => entry.id === deadLetterId);
+    if (index === -1) return false;
+    const entry = this.dlq[index];
+    // Allow explicit operator replay by clearing the delivered marker for this key.
+    this.deliveredKeys.delete(entry.dedupeKey);
+    const delivered = await this.deliver(entry.notification, entry.dedupeKey);
+    if (delivered) {
+      this.dlq.splice(index, 1);
+      return true;
+    }
+    return false;
+  }
+
+  private dedupeKey(notification: AlertNotification): string {
+    return [
+      notification.incident.id,
+      notification.channel,
+      notification.action,
+      notification.incident.status,
+      notification.incident.escalationLevel,
+      notification.incident.occurrences,
+    ].join(':');
+  }
+
   private findOpen(dedupKey: string): Incident | undefined {
     for (const incident of this.incidents.values()) {
       if (incident.dedupKey === dedupKey && incident.status !== 'resolved') return incident;
@@ -258,14 +320,49 @@ export class AlertDispatcher {
     const sent: AlertNotification[] = [];
     for (const channel of new Set(channels)) {
       const notification = { channel, action, incident: { ...incident } };
-      try {
-        await this.transport.send(notification);
-        sent.push(notification);
-      } catch (error) {
-        // One channel being down must not stop the others from paging.
-        console.warn(`[alert-dispatcher] ${channel} ${action} failed for ${incident.id}:`, error);
-      }
+      const dedupeKey = this.dedupeKey(notification);
+      if (this.deliveredKeys.has(dedupeKey)) continue;
+      const delivered = await this.deliver(notification, dedupeKey);
+      if (delivered) sent.push(notification);
     }
     return sent;
+  }
+
+  private async deliver(notification: AlertNotification, dedupeKey: string): Promise<boolean> {
+    if (this.deliveredKeys.has(dedupeKey)) return false;
+    let lastError = 'unknown delivery error';
+    for (let attempt = 1; attempt <= this.maxDeliveryAttempts; attempt++) {
+      try {
+        await this.transport.send({ ...notification, incident: { ...notification.incident } });
+        this.deliveredKeys.add(dedupeKey);
+        return true;
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : String(error);
+        if (attempt < this.maxDeliveryAttempts) {
+          const backoff = Math.min(this.maxBackoffMs, this.baseBackoffMs * 2 ** (attempt - 1));
+          const jitter = Math.floor(this.random() * Math.max(1, backoff));
+          await this.sleep(backoff + jitter);
+        }
+      }
+    }
+
+    const existing = this.dlq.find((entry) => entry.dedupeKey === dedupeKey);
+    if (existing) {
+      existing.attempts = this.maxDeliveryAttempts;
+      existing.lastError = lastError;
+      existing.failedAt = this.now().toISOString();
+      existing.notification = { ...notification, incident: { ...notification.incident } };
+    } else {
+      this.dlq.push({
+        id: `dlq_${notification.incident.id}_${notification.channel}_${notification.action}`,
+        notification: { ...notification, incident: { ...notification.incident } },
+        dedupeKey,
+        attempts: this.maxDeliveryAttempts,
+        lastError,
+        failedAt: this.now().toISOString(),
+      });
+    }
+    console.warn(`[alert-dispatcher] ${notification.channel} ${notification.action} dead-lettered for ${notification.incident.id}: ${lastError}`);
+    return false;
   }
 }

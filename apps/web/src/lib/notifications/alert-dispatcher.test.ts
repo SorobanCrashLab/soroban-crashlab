@@ -190,9 +190,78 @@ describe('escalation on unacked past SLA', () => {
         },
       },
       now: () => new Date('2026-10-16T12:00:00Z'),
+      sleep: async () => {},
+      random: () => 0,
     });
     await dispatcher.ingest(critical());
     expect(sent).toEqual(['slack']);
+  });
+});
+
+describe('retry + dead-letter delivery (#2541)', () => {
+  it('retries with exponential backoff then dead-letters failed deliveries', async () => {
+    const attempts: number[] = [];
+    let now = Date.parse('2026-10-16T12:00:00Z');
+    const sleeps: number[] = [];
+    const dispatcher = new AlertDispatcher({
+      policy,
+      transport: {
+        send: async (n) => {
+          if (n.channel === 'pagerduty') {
+            attempts.push(Date.now());
+            throw new Error('pagerduty down');
+          }
+        },
+      },
+      now: () => new Date(now),
+      maxDeliveryAttempts: 3,
+      baseBackoffMs: 10,
+      maxBackoffMs: 100,
+      sleep: async (ms) => { sleeps.push(ms); now += ms; },
+      random: () => 0.5,
+    });
+
+    await dispatcher.ingest(critical());
+
+    expect(attempts).toHaveLength(3); // retried
+    expect(sleeps).toEqual([15, 30]); // 10 + jitter(5), 20 + jitter(10)
+    const dlq = dispatcher.deadLetters();
+    expect(dlq).toHaveLength(1);
+    expect(dlq[0]).toMatchObject({ attempts: 3, lastError: 'pagerduty down' });
+    expect(dlq[0].notification.channel).toBe('pagerduty');
+    expect(dlq[0].notification.action).toBe('trigger');
+  });
+
+  it('replays dead-lettered deliveries and avoids duplicate delivery', async () => {
+    let fail = true;
+    const sent: string[] = [];
+    const dispatcher = new AlertDispatcher({
+      policy,
+      transport: {
+        send: async (n) => {
+          if (n.channel === 'pagerduty' && fail) throw new Error('down');
+          sent.push(`${n.channel}:${n.action}`);
+        },
+      },
+      now: () => new Date('2026-10-16T12:00:00Z'),
+      sleep: async () => {},
+      random: () => 0,
+    });
+
+    await dispatcher.ingest(critical());
+    expect(dispatcher.deadLetters()).toHaveLength(1);
+    expect(sent).toEqual(['slack:trigger']); // slack still delivered
+
+    fail = false;
+    const ok = await dispatcher.replayDeadLetter(dispatcher.deadLetters()[0].id);
+    expect(ok).toBe(true);
+    expect(dispatcher.deadLetters()).toHaveLength(0);
+    expect(sent).toEqual(['slack:trigger', 'pagerduty:trigger']);
+
+    // Replaying again is a no-op (no duplicate).
+    const ok2 = await dispatcher.replayDeadLetter('missing');
+    expect(ok2).toBe(false);
+    expect(sent).toEqual(['slack:trigger', 'pagerduty:trigger']);
   });
 });
 

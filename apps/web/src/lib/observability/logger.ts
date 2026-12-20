@@ -1,10 +1,11 @@
-// Issue #1844: Structured logger with trace correlation and secret redaction
+// Issue #1844/#2542: Structured logger with trace correlation and secret redaction
 
 export interface LogContext {
   requestId?: string;
   traceId?: string;
   userId?: string;
   route?: string;
+  sampled?: boolean;
   [key: string]: unknown;
 }
 
@@ -45,6 +46,10 @@ class StructuredLogger {
 
   setContext(context: LogContext): void {
     this.context = { ...this.context, ...context };
+  }
+
+  getContext(): LogContext {
+    return { ...this.context };
   }
 
   clearContext(): void {
