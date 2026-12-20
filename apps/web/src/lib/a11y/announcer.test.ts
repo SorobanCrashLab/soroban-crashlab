@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_DEDUPE_WINDOW_MS,
+  announceDialogState,
+  announceTabSelection,
   createAnnouncer,
   normalizeAnnouncement,
 } from './announcer';
@@ -84,5 +86,45 @@ describe('screen-reader announcer', () => {
     ]);
     announcer.clear();
     expect(announcer.getHistory()).toHaveLength(0);
+  });
+
+  it('announces dialog open/close transitions without dropping state changes', () => {
+    let now = 10_000;
+    const announcer = createAnnouncer({ now: () => now });
+
+    const opened = announceDialogState(announcer, '  Command Palette ', 'opened');
+    now += 100;
+    const closed = announceDialogState(announcer, 'Command Palette', 'closed');
+
+    expect(opened?.message).toBe('Command Palette dialog opened.');
+    expect(opened?.politeness).toBe('polite');
+    expect(closed?.message).toBe('Command Palette dialog closed.');
+    expect(announcer.getCurrent('polite')?.message).toBe('Command Palette dialog closed.');
+
+    // Alert dialogs can announce assertively without overwriting polite history.
+    const urgent = announceDialogState(announcer, 'Delete Run', 'opened', 'assertive');
+    expect(urgent?.politeness).toBe('assertive');
+    expect(announcer.getCurrent('assertive')?.message).toBe('Delete Run dialog opened.');
+    expect(announcer.getCurrent('polite')?.message).toBe('Command Palette dialog closed.');
+
+    // Empty labels are ignored cleanly.
+    expect(announceDialogState(announcer, '   ', 'opened')).toBeNull();
+  });
+
+  it('announces tab selection changes with 1-based position context', () => {
+    let now = 5_000;
+    const announcer = createAnnouncer({ now: () => now });
+
+    const first = announceTabSelection(announcer, 'Overview', 1, 4);
+    now += 50;
+    const second = announceTabSelection(announcer, 'Ledger Diff', 2, 4);
+    now += 50;
+    const clamped = announceTabSelection(announcer, 'Logs', 99, 4);
+
+    expect(first?.message).toBe('Overview tab selected, 1 of 4.');
+    expect(second?.message).toBe('Ledger Diff tab selected, 2 of 4.');
+    expect(clamped?.message).toBe('Logs tab selected, 4 of 4.');
+    expect(announceTabSelection(announcer, '   ', 1, 4)).toBeNull();
+    expect(announceTabSelection(announcer, 'Overview', 1, 0)).toBeNull();
   });
 });

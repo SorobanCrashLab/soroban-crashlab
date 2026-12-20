@@ -106,3 +106,32 @@ export function createAnnouncer(deps: {
     },
   };
 }
+
+/** Announces dialog open/close transitions to screen-reader live regions. */
+export function announceDialogState(
+  announcer: Announcer,
+  dialogLabel: string,
+  state: 'opened' | 'closed',
+  politeness: AnnouncementPoliteness = 'polite',
+): Announcement | null {
+  const label = normalizeAnnouncement(dialogLabel);
+  if (label.length === 0) return null;
+  return announcer.announce(`${label} dialog ${state}.`, { politeness });
+}
+
+/** Announces ARIA tab selection changes with 1-based position context. */
+export function announceTabSelection(
+  announcer: Announcer,
+  tabLabel: string,
+  position: number,
+  total: number,
+): Announcement | null {
+  const label = normalizeAnnouncement(tabLabel);
+  if (label.length === 0 || !Number.isInteger(position) || !Number.isInteger(total) || total < 1) {
+    return null;
+  }
+  const clamped = Math.max(1, Math.min(total, position));
+  return announcer.announce(`${label} tab selected, ${clamped} of ${total}.`, {
+    politeness: 'polite',
+  });
+}
