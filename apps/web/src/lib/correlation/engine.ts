@@ -79,11 +79,18 @@ export function decide(link: CorrelationLink, status: 'confirmed' | 'rejected', 
   return { ...link, status, source: link.source, createdBy: link.createdBy === 'engine' ? actor : link.createdBy, createdAt: link.createdAt === new Date(0).toISOString() ? now.toISOString() : link.createdAt };
 }
 
-export function manualLink(from: string, to: string, actor: string, now: Date = new Date()): CorrelationLink {
+export function manualLink(
+  from: string,
+  to: string,
+  actor: string,
+  now: Date = new Date(),
+  workspace?: string,
+): CorrelationLink {
   return {
     id: `man:${pairKey(from, to)}`,
     from,
     to,
+    ...(workspace ? { workspace } : {}),
     source: 'manual',
     status: 'confirmed',
     confidence: 1,
@@ -157,13 +164,30 @@ export function buildEvidenceBundle(
 export function searchLinks(
   links: CorrelationLink[],
   artifacts: CorrelationArtifact[],
-  filter: { types?: string[]; minConfidence?: number; from?: number; to?: number; status?: string[] },
+  filter: {
+    types?: string[];
+    minConfidence?: number;
+    from?: number;
+    to?: number;
+    status?: string[];
+    workspace?: string;
+    access?: AccessContext;
+  },
 ): CorrelationLink[] {
+  const allowedWorkspaces = filter.access
+    ? new Set(filter.access.workspaces)
+    : filter.workspace
+      ? new Set([filter.workspace])
+      : null;
   const byId = new Map(artifacts.map((a) => [a.id, a]));
   return links.filter((l) => {
     const a = byId.get(l.from);
     const b = byId.get(l.to);
     if (!a || !b) return false;
+    // Never match links crossing workspace boundaries
+    if (a.workspace !== b.workspace) return false;
+    if (l.workspace && l.workspace !== a.workspace) return false;
+    if (allowedWorkspaces && !allowedWorkspaces.has(a.workspace)) return false;
     if (filter.types?.length && !(filter.types.includes(a.type) || filter.types.includes(b.type))) return false;
     if (filter.minConfidence !== undefined && l.confidence < filter.minConfidence) return false;
     if (filter.status?.length && !filter.status.includes(l.status)) return false;

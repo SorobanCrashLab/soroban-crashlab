@@ -1,7 +1,14 @@
 import * as assert from 'node:assert/strict';
-import type { CorrelationArtifact, CorrelationLink, InvestigationSet } from './model';
+import {
+  TenantIsolationError,
+  tenantScopedKey,
+  type CorrelationArtifact,
+  type CorrelationLink,
+  type InvestigationSet,
+} from './model';
 import { combineConfidence, signalsBetween } from './scoring';
 import { buildEvidenceBundle, decide, learnWeights, manualLink, neighborhood, redactForAccess, searchLinks, suggestLinks } from './engine';
+import { TenantScopedCorrelationStore } from './store';
 
 const T = 1_700_000_000_000;
 const A = (o: Partial<CorrelationArtifact> & { id: string; type: CorrelationArtifact['type'] }): CorrelationArtifact => ({
@@ -90,5 +97,18 @@ const foreignBundle = buildEvidenceBundle(foreignSet, tenantArtifacts, [], tenan
 assert.equal(foreignBundle.artifacts.length, 0);
 assert.equal(foreignBundle.omitted, 1);
 assert.equal(buildEvidenceBundle({ ...foreignSet, workspace: 'ws' }, tenantArtifacts, [], tenantViewer).omitted, 1);
+
+// Tenant-prefixed repository isolation (#2531)
+const isolatedStore = new TenantScopedCorrelationStore(tenantArtifacts);
+const wsLink = isolatedStore.putLink('ws', manualLink('run-1', 'trace-9', 'alice'));
+assert.equal(isolatedStore.links.has(tenantScopedKey('ws', wsLink.id)), true);
+assert.throws(
+  () => isolatedStore.getLink(wsLink.id, { workspaces: ['tenant-b'], canSeeRestricted: true }),
+  TenantIsolationError,
+);
+assert.throws(
+  () => isolatedStore.putLink('ws', manualLink('run-1', 'tenant-b-secret', 'alice')),
+  TenantIsolationError,
+);
 
 console.log('correlation lib: all tests passed');
