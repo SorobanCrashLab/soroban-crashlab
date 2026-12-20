@@ -1,29 +1,25 @@
 /**
- * Next-run calculator for a parsed cron expression (#1422).
+ * Next-run calculator for a parsed cron expression (#1422, #2532 / HRD-072).
  *
- * All arithmetic is done with the UTC `Date` accessors, so results are stable
- * regardless of the host machine's timezone and never land on a skipped or
- * repeated wall-clock hour. Documented v1 limitation: there is no DST /
- * wall-clock semantics — every field is interpreted in UTC.
- *
- * Day matching follows standard cron: when BOTH day-of-month and day-of-week
- * are restricted (neither is `*`), a day matches if EITHER field matches. When
- * only one is restricted, only that field must match.
+ * Uses the explicit `expr.timezone` on `CronExpression`:
+ * - For `UTC`, performs fast direct UTC Date arithmetic.
+ * - For any explicit IANA timezone (e.g. `America/New_York`, `Europe/London`,
+ *   `Asia/Tokyo`), evaluates wall-clock fields deterministically via
+ *   `Intl.DateTimeFormat`, skipping nonexistent spring-forward DST minutes and
+ *   deduplicating fall-back repeated wall-clock instants so next-run times are
+ *   always predictable and host-timezone-independent.
  */
 
-import type { CronExpression } from './parser';
+import type { CronExpression, ValidatedCronSchedule } from './parser';
 
-// The loop advances by month/day/hour/minute jumps, not raw minutes, so a few
-// hundred iterations covers any satisfiable expression (the worst realistic
-// case, `0 0 29 2 *`, resolves in well under 300). The ceiling — roughly a
-// 300-year horizon at ~30 iterations/year — only exists to turn an
-// unsatisfiable expression (e.g. `0 0 30 2 *`) into a throw instead of a hang.
 const MAX_ITERATIONS = 10_000;
+const MAX_ZONES_ITERATIONS = 525_600 * 4; // Up to 4 years of minutes in rare leap-year TZ cases
 
-function dayMatches(expr: CronExpression, date: Date): boolean {
-  const dom = date.getUTCDate();
-  const dow = date.getUTCDay();
-
+function dayMatchesValues(
+  expr: CronExpression,
+  dom: number,
+  dow: number,
+): boolean {
   if (expr.dayOfMonthRestricted && expr.dayOfWeekRestricted) {
     return expr.dayOfMonth.includes(dom) || expr.dayOfWeek.includes(dow);
   }
@@ -36,15 +32,87 @@ function dayMatches(expr: CronExpression, date: Date): boolean {
   return true;
 }
 
-/**
- * Returns the first instant strictly after `after` that satisfies `expr`,
- * aligned to the start of a minute (seconds and milliseconds zeroed).
- *
- * @throws {RangeError} when no matching instant exists within the search horizon
- *   (an unsatisfiable expression such as `0 0 30 2 *`).
- */
-export function nextRun(expr: CronExpression, after: Date): Date {
-  // Start from the next whole minute strictly after `after`.
+function dayMatchesUTC(expr: CronExpression, date: Date): boolean {
+  return dayMatchesValues(expr, date.getUTCDate(), date.getUTCDay());
+}
+
+const WEEKDAY_TO_INDEX: Readonly<Record<string, number>> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+};
+
+interface ZonedWallParts {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  dayOfWeek: number;
+}
+
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getZonedFormatter(timezone: string): Intl.DateTimeFormat {
+  let fmt = formatterCache.get(timezone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      weekday: 'short',
+      hourCycle: 'h23',
+    });
+    formatterCache.set(timezone, fmt);
+  }
+  return fmt;
+}
+
+export function getZonedParts(date: Date, timezone: string): ZonedWallParts {
+  const parts = getZonedFormatter(timezone).formatToParts(date);
+  let year = 0;
+  let month = 0;
+  let day = 0;
+  let hour = 0;
+  let minute = 0;
+  let dayOfWeek = 0;
+
+  for (const part of parts) {
+    switch (part.type) {
+      case 'year':
+        year = Number(part.value);
+        break;
+      case 'month':
+        month = Number(part.value);
+        break;
+      case 'day':
+        day = Number(part.value);
+        break;
+      case 'hour':
+        hour = Number(part.value) % 24;
+        break;
+      case 'minute':
+        minute = Number(part.value);
+        break;
+      case 'weekday':
+        dayOfWeek = WEEKDAY_TO_INDEX[part.value] ?? 0;
+        break;
+      default:
+        break;
+    }
+  }
+
+  return { year, month, day, hour, minute, dayOfWeek };
+}
+
+function nextRunUTC(expr: CronExpression, after: Date): Date {
   const cursor = new Date(
     Date.UTC(
       after.getUTCFullYear(),
@@ -59,12 +127,11 @@ export function nextRun(expr: CronExpression, after: Date): Date {
 
   for (let i = 0; i < MAX_ITERATIONS; i++) {
     if (!expr.month.includes(cursor.getUTCMonth() + 1)) {
-      // Jump to 00:00 on the first day of the next month.
       cursor.setUTCMonth(cursor.getUTCMonth() + 1, 1);
       cursor.setUTCHours(0, 0, 0, 0);
       continue;
     }
-    if (!dayMatches(expr, cursor)) {
+    if (!dayMatchesUTC(expr, cursor)) {
       cursor.setUTCDate(cursor.getUTCDate() + 1);
       cursor.setUTCHours(0, 0, 0, 0);
       continue;
@@ -85,16 +152,111 @@ export function nextRun(expr: CronExpression, after: Date): Date {
   );
 }
 
+function wallClockKey(p: ZonedWallParts): string {
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+function nextRunInTimezone(expr: CronExpression, after: Date, timezone: string): Date {
+  // Start at the next whole UTC minute strictly after `after`.
+  let cursorMs = Math.floor(after.getTime() / 60_000) * 60_000 + 60_000;
+  // Record the wall-clock key at `after` so a fall-back DST repeated hour does
+  // not re-fire for the exact same local minute as `after`.
+  const afterWallKey = wallClockKey(getZonedParts(after, timezone));
+
+  for (let i = 0; i < MAX_ZONES_ITERATIONS; i++) {
+    const candidate = new Date(cursorMs);
+    const p = getZonedParts(candidate, timezone);
+
+    if (!expr.month.includes(p.month)) {
+      // Snap to an exact 15-minute boundary first so we never skip :00 of the
+      // next month, then advance by up to 12 hours when safely away from month end.
+      const rem = p.minute % 15;
+      if (rem !== 0) {
+        cursorMs += (15 - rem) * 60_000;
+      } else if (p.day < 27) {
+        cursorMs += 12 * 60 * 60_000;
+      } else {
+        cursorMs += 15 * 60_000;
+      }
+      continue;
+    }
+
+    if (!dayMatchesValues(expr, p.day, p.dayOfWeek)) {
+      // Snap to a 15-minute boundary, then advance safely without skipping midnight
+      // across any timezone offset or DST boundary.
+      const rem = p.minute % 15;
+      if (rem !== 0) {
+        cursorMs += (15 - rem) * 60_000;
+      } else if (p.hour < 22) {
+        cursorMs += 60 * 60_000;
+      } else {
+        cursorMs += 15 * 60_000;
+      }
+      continue;
+    }
+
+    if (!expr.hour.includes(p.hour)) {
+      // Every IANA timezone offset is a multiple of 15 minutes; stepping to the
+      // next 15-minute mark never skips minute 0 of the next local hour.
+      const stepMin = 15 - (p.minute % 15);
+      cursorMs += stepMin * 60_000;
+      continue;
+    }
+
+    if (!expr.minute.includes(p.minute)) {
+      cursorMs += 60_000;
+      continue;
+    }
+
+    // Deduplicate fall-back DST repeated wall-clock minute if `after` was already
+    // on the first occurrence of this same local wall time.
+    if (wallClockKey(p) === afterWallKey) {
+      cursorMs += 60_000;
+      continue;
+    }
+
+    return candidate;
+  }
+
+  throw new RangeError(
+    `Cron expression "${expr.source}" (${timezone}) has no matching run within the search horizon.`,
+  );
+}
+
+function unwrapExpression(target: CronExpression | ValidatedCronSchedule): CronExpression {
+  return 'expression' in target ? target.expression : target;
+}
+
+/**
+ * Returns the first instant strictly after `after` that satisfies `target`,
+ * aligned to the start of a minute in `target.timezone`.
+ *
+ * @throws {RangeError} when no matching instant exists within the search horizon
+ *   (an unsatisfiable expression such as `0 0 30 2 *`).
+ */
+export function nextRun(target: CronExpression | ValidatedCronSchedule, after: Date): Date {
+  const expr = unwrapExpression(target);
+  const timezone = expr.timezone || 'UTC';
+  if (timezone === 'UTC' || timezone === 'Etc/UTC') {
+    return nextRunUTC(expr, after);
+  }
+  return nextRunInTimezone(expr, after, timezone);
+}
+
 /**
  * Returns up to `limit` successive run times after `after`, oldest first.
  * Stops early if the expression becomes unsatisfiable.
  */
-export function nextRuns(expr: CronExpression, after: Date, limit: number): Date[] {
+export function nextRuns(
+  target: CronExpression | ValidatedCronSchedule,
+  after: Date,
+  limit: number,
+): Date[] {
   const out: Date[] = [];
   let cursor = after;
   for (let i = 0; i < limit; i++) {
     try {
-      cursor = nextRun(expr, cursor);
+      cursor = nextRun(target, cursor);
     } catch {
       break;
     }

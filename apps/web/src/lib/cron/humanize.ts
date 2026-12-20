@@ -6,7 +6,14 @@
  * Times are always described in UTC to match the next-run calculator.
  */
 
-import { parseCron, type CronExpression, CronParseError } from './parser';
+import {
+  parseCron,
+  parseStrictSchedule,
+  type CronExpression,
+  type ParseCronOptions,
+  type ValidatedCronSchedule,
+  CronParseError,
+} from './parser';
 
 const DOW_NAMES = [
   'Sunday',
@@ -110,7 +117,8 @@ export function humanizeCronExpression(expr: CronExpression): string {
   }
 
   if (minute.length === 1 && hour.length === 1) {
-    const time = `${pad(hour[0])}:${pad(minute[0])} UTC`;
+    const tz = expr.timezone || 'UTC';
+    const time = `${pad(hour[0])}:${pad(minute[0])} ${tz}`;
     if (unrestrictedDate) return `every day at ${time}`;
     return `at ${time}${dayClause(expr)}${monthClause(expr)}`;
   }
@@ -127,9 +135,22 @@ export function humanizeCronExpression(expr: CronExpression): string {
  * Parses and humanizes `source`. Returns a `"Invalid: …"` string rather than
  * throwing, so it is safe to call directly from a live-preview input handler.
  */
-export function humanizeCron(source: string): string {
+export function humanizeCron(source: string, options?: ParseCronOptions): string {
   try {
-    return humanizeCronExpression(parseCron(source));
+    return humanizeCronExpression(parseCron(source, options));
+  } catch (error) {
+    const detail = error instanceof CronParseError ? error.message : 'not a valid cron expression.';
+    return `Invalid: ${detail}`;
+  }
+}
+
+/**
+ * Strictly parses and humanizes a cron schedule with a mandatory explicit timezone.
+ */
+export function humanizeStrictSchedule(expression: string, timezone: string): string {
+  try {
+    const schedule: ValidatedCronSchedule = parseStrictSchedule(expression, timezone);
+    return humanizeCronExpression(schedule.expression);
   } catch (error) {
     const detail = error instanceof CronParseError ? error.message : 'not a valid cron expression.';
     return `Invalid: ${detail}`;

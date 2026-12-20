@@ -1,13 +1,23 @@
 export {
   parseCron,
+  parseStrictSchedule,
+  validateTimezone,
   cronErrorMessage,
   CronParseError,
   CRON_FIELDS,
   type CronExpression,
   type CronFieldSpec,
+  type ParseCronOptions,
+  type ValidatedCronSchedule,
 } from './parser';
-export { nextRun, nextRuns } from './next-run';
-export { humanizeCron, humanizeCronExpression } from './humanize';
+export { nextRun, nextRuns, getZonedParts } from './next-run';
+export { humanizeCron, humanizeCronExpression, humanizeStrictSchedule } from './humanize';
+export {
+  getDigestSchedule,
+  getNextDigestRun,
+  shouldRunDigestJob,
+  type DigestJobContext,
+} from './digest-job';
 export {
   SCHEDULED_RUN_TAG,
   DEFAULT_SCHEDULE_CLASS,

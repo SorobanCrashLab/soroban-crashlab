@@ -6,29 +6,69 @@ import {
   markDigestAsSent,
 } from '../storage/notification-store';
 import { DigestFrequency, NotificationEventType } from '../storage/notification-store';
+import { parseStrictSchedule, validateTimezone, type ValidatedCronSchedule } from './parser';
+import { getZonedParts, nextRun } from './next-run';
 
-interface DigestJobContext {
+export interface DigestJobContext {
   userId: string;
   now: Date;
   frequency: DigestFrequency;
+  /** Explicit IANA timezone (defaults to "UTC"; invalid/ambiguous zones throw). */
+  timezone?: string;
+}
+
+const DIGEST_CRON_BY_FREQUENCY: Readonly<Record<Exclude<DigestFrequency, 'immediate'>, string>> = {
+  daily: '0 0 * * *',
+  weekly: '0 0 * * 1',
+};
+
+export function getDigestSchedule(
+  frequency: DigestFrequency,
+  timezone = 'UTC',
+): Readonly<ValidatedCronSchedule> | null {
+  const validatedTz = validateTimezone(timezone);
+  if (frequency === 'immediate') {
+    return null;
+  }
+  const cron = DIGEST_CRON_BY_FREQUENCY[frequency];
+  if (!cron) {
+    return null;
+  }
+  return parseStrictSchedule(cron, validatedTz);
+}
+
+export function getNextDigestRun(
+  frequency: DigestFrequency,
+  after: Date,
+  timezone = 'UTC',
+): Date | null {
+  const schedule = getDigestSchedule(frequency, timezone);
+  if (!schedule) {
+    return null;
+  }
+  return nextRun(schedule, after);
 }
 
 export function shouldRunDigestJob(context: DigestJobContext): boolean {
-  if (context.frequency === 'immediate') {
+  const schedule = getDigestSchedule(context.frequency, context.timezone ?? 'UTC');
+  if (!schedule) {
     return false;
   }
 
-  if (context.frequency === 'daily') {
-    return context.now.getUTCHours() === 0;
-  }
+  const parts = getZonedParts(context.now, schedule.timezone);
+  const expr = schedule.expression;
+  const dayMatches = expr.dayOfWeekRestricted
+    ? expr.dayOfWeek.includes(parts.dayOfWeek)
+    : expr.dayOfMonthRestricted
+      ? expr.dayOfMonth.includes(parts.day)
+      : true;
 
-  if (context.frequency === 'weekly') {
-    const dayOfWeek = context.now.getUTCDay();
-    const hour = context.now.getUTCHours();
-    return dayOfWeek === 1 && hour === 0;
-  }
-
-  return false;
+  return (
+    expr.month.includes(parts.month) &&
+    dayMatches &&
+    expr.hour.includes(parts.hour) &&
+    expr.minute.includes(parts.minute)
+  );
 }
 
 export function prepareDigestForUser(userId: string): {

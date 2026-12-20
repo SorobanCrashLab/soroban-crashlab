@@ -1,5 +1,6 @@
 /**
- * Hand-rolled 5-field cron parser — no runtime dependencies (#1422).
+ * 5-field cron parser with strict ambiguity rejection and explicit timezone
+ * validation — zero runtime dependencies (#1422, #2532 / HRD-072).
  *
  * Grammar (whitespace-separated):
  *
@@ -7,20 +8,8 @@
  *   │ ┌───────────── hour         (0-23)
  *   │ │ ┌───────────── day-of-month (1-31)
  *   │ │ │ ┌───────────── month       (1-12)
- *   │ │ │ │ ┌───────────── day-of-week (0-6, Sunday = 0; 7 also accepted as Sunday)
+ *   │ │ │ │ ┌───────────── day-of-week (0-6, Sunday = 0; 7 also accepted as Sunday in non-strict mode)
  *   * * * * *
- *
- * Each field is a comma-separated list of terms. A term is one of:
- *   *        every value in the field's range
- *   a        a single value
- *   a-b      an inclusive range (a <= b)
- *   * /n     every nth value across the whole range
- *   a-b/n    every nth value within a range
- *   a/n      every nth value from a up to the range maximum
- *
- * DST: the next-run calculator (see ./next-run) does all of its arithmetic in
- * UTC. v1 deliberately has NO wall-clock / DST semantics — a `0 9 * * *`
- * schedule fires at 09:00 UTC year-round, never 09:00 local.
  */
 
 export interface CronFieldSpec {
@@ -37,9 +26,60 @@ export const CRON_FIELDS = {
   dayOfWeek: { name: 'day-of-week', min: 0, max: 6 },
 } as const satisfies Record<string, CronFieldSpec>;
 
+/** Maximum valid day-of-month for each calendar month (Feb allows 29 for leap years). */
+const MAX_DAYS_IN_MONTH: Readonly<Record<number, number>> = {
+  1: 31,
+  2: 29,
+  3: 31,
+  4: 30,
+  5: 31,
+  6: 30,
+  7: 31,
+  8: 31,
+  9: 30,
+  10: 31,
+  11: 30,
+  12: 31,
+};
+
+/**
+ * Ambiguous timezone abbreviations (e.g. CST can mean China, Central US, or Cuba;
+ * IST can mean India, Israel, or Ireland) are always rejected.
+ */
+const AMBIGUOUS_TIMEZONE_ABBREVIATIONS = new Set([
+  'EST',
+  'EDT',
+  'CST',
+  'CDT',
+  'MST',
+  'MDT',
+  'PST',
+  'PDT',
+  'IST',
+  'BST',
+  'AST',
+  'ADT',
+  'CET',
+  'CEST',
+  'EET',
+  'EEST',
+  'WET',
+  'WEST',
+  'JST',
+  'KST',
+  'AEST',
+  'AEDT',
+  'ACST',
+  'AWST',
+  'LOCAL',
+  'SYSTEM',
+]);
+
 export interface CronExpression {
   /** The trimmed source expression. */
   readonly source: string;
+  /** Explicit IANA timezone (e.g. "UTC", "America/New_York"). */
+  readonly timezone: string;
   readonly minute: number[];
   readonly hour: number[];
   readonly dayOfMonth: number[];
@@ -51,10 +91,71 @@ export interface CronExpression {
   readonly dayOfWeekRestricted: boolean;
 }
 
+export interface ValidatedCronSchedule {
+  readonly expression: CronExpression;
+  readonly timezone: string;
+  readonly source: string;
+  readonly canonical: string;
+}
+
+export interface ParseCronOptions {
+  /** Explicit IANA timezone (defaults to "UTC" for legacy parseCron callers). */
+  timezone?: string;
+  /**
+   * When true, rejects ambiguous cron constructs:
+   * - simultaneously restricted day-of-month and day-of-week
+   * - non-standard Sunday alias `7`
+   * - redundant/oversized steps (`* /1`, steps exceeding the range)
+   * - duplicate values within a field
+   * - unsatisfiable month/day-of-month combinations (e.g. Feb 30, Apr 31)
+   */
+  strict?: boolean;
+}
+
 export class CronParseError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'CronParseError';
+  }
+}
+
+/**
+ * Strictly validates an explicit IANA timezone identifier (e.g. "UTC",
+ * "America/New_York", "Europe/London"). Rejects missing, empty, or ambiguous
+ * abbreviations such as "EST", "PST", "CST", "IST", or "LOCAL".
+ */
+export function validateTimezone(timezone: string): string {
+  if (typeof timezone !== 'string') {
+    throw new CronParseError('An explicit IANA timezone string is required.');
+  }
+  const trimmed = timezone.trim();
+  if (!trimmed) {
+    throw new CronParseError('Timezone must not be empty; specify an explicit IANA timezone (e.g. "UTC").');
+  }
+
+  const upper = trimmed.toUpperCase();
+  if (AMBIGUOUS_TIMEZONE_ABBREVIATIONS.has(upper)) {
+    throw new CronParseError(
+      `Timezone "${trimmed}" is an ambiguous abbreviation; use an explicit IANA identifier such as "UTC" or "America/New_York".`,
+    );
+  }
+
+  // Only allow "UTC" / "Etc/UTC" or canonical Area/Location IANA names (no bare GMT+5 / legacy aliases)
+  if (trimmed !== 'UTC' && !trimmed.includes('/')) {
+    throw new CronParseError(
+      `Timezone "${trimmed}" must be "UTC" or a canonical IANA Area/Location identifier (e.g. "America/New_York").`,
+    );
+  }
+
+  try {
+    const resolved = new Intl.DateTimeFormat('en-US', { timeZone: trimmed }).resolvedOptions().timeZone;
+    if (!resolved) {
+      throw new CronParseError(`Timezone "${trimmed}" is not a recognized IANA timezone.`);
+    }
+    return trimmed === 'UTC' ? 'UTC' : resolved;
+  } catch (error) {
+    if (error instanceof CronParseError) throw error;
+    throw new CronParseError(`Timezone "${trimmed}" is not a valid IANA timezone.`);
   }
 }
 
@@ -73,7 +174,18 @@ function parseNumber(token: string, spec: CronFieldSpec, term: string): number {
   return n;
 }
 
-function parseTerm(term: string, spec: CronFieldSpec, out: Set<number>): void {
+function parseTerm(
+  term: string,
+  spec: CronFieldSpec,
+  out: Set<number>,
+  strict: boolean,
+): void {
+  if (/[?LW#@]/i.test(term)) {
+    throw new CronParseError(
+      `The ${spec.name} term "${term}" uses non-standard/ambiguous cron syntax.`,
+    );
+  }
+
   const slashParts = term.split('/');
   if (slashParts.length > 2) {
     throw new CronParseError(`The ${spec.name} term "${term}" has more than one step ('/').`);
@@ -81,7 +193,8 @@ function parseTerm(term: string, spec: CronFieldSpec, out: Set<number>): void {
 
   const rangePart = slashParts[0];
   let step = 1;
-  if (slashParts.length === 2) {
+  const hasStep = slashParts.length === 2;
+  if (hasStep) {
     const stepPart = slashParts[1];
     if (!/^\d+$/.test(stepPart)) {
       throw new CronParseError(
@@ -91,6 +204,11 @@ function parseTerm(term: string, spec: CronFieldSpec, out: Set<number>): void {
     step = Number(stepPart);
     if (step === 0) {
       throw new CronParseError(`The ${spec.name} step in "${term}" must be 1 or greater.`);
+    }
+    if (strict && step === 1) {
+      throw new CronParseError(
+        `The ${spec.name} step "/1" in "${term}" is redundant and ambiguous; omit "/1".`,
+      );
     }
   }
 
@@ -116,14 +234,35 @@ function parseTerm(term: string, spec: CronFieldSpec, out: Set<number>): void {
         `The ${spec.name} range "${rangePart}" is inverted (${lo} > ${hi}).`,
       );
     }
+    if (strict && lo === hi) {
+      throw new CronParseError(
+        `The ${spec.name} range "${rangePart}" collapses to a single value (${lo}); write "${lo}" directly.`,
+      );
+    }
   } else {
+    if (strict && hasStep) {
+      throw new CronParseError(
+        `The ${spec.name} term "${term}" uses ambiguous open-ended step syntax "a/n"; use an explicit range "${rangePart}-${spec.max}/${step}".`,
+      );
+    }
     const value = parseNumber(rangePart, spec, term);
     lo = value;
     // "a/n" runs from a to the field maximum; a bare "a" is just that value.
-    hi = slashParts.length === 2 ? spec.max : value;
+    hi = hasStep ? spec.max : value;
+  }
+
+  if (strict && hasStep && step > hi - lo) {
+    throw new CronParseError(
+      `The ${spec.name} step ${step} in "${term}" exceeds the range span (${lo}-${hi}) and would silently collapse to a single value.`,
+    );
   }
 
   for (let v = lo; v <= hi; v += step) {
+    if (strict && out.has(v)) {
+      throw new CronParseError(
+        `The ${spec.name} field contains duplicate/overlapping value ${v} via "${term}".`,
+      );
+    }
     out.add(v);
   }
 }
@@ -131,6 +270,7 @@ function parseTerm(term: string, spec: CronFieldSpec, out: Set<number>): void {
 function parseField(
   raw: string,
   spec: CronFieldSpec,
+  strict: boolean,
 ): { values: number[]; restricted: boolean } {
   const trimmed = raw.trim();
   if (trimmed === '') {
@@ -144,10 +284,22 @@ function parseField(
     if (term === '') {
       throw new CronParseError(`The ${spec.name} field "${raw}" has an empty list item.`);
     }
-    parseTerm(term, spec, set);
+    parseTerm(term, spec, set, strict);
   }
 
   return { values: [...set].sort((a, b) => a - b), restricted };
+}
+
+function assertSatisfiableCalendar(dayOfMonth: number[], month: number[]): void {
+  const hasPossibleDate = month.some((m) => {
+    const maxDay = MAX_DAYS_IN_MONTH[m] ?? 31;
+    return dayOfMonth.some((d) => d <= maxDay);
+  });
+  if (!hasPossibleDate) {
+    throw new CronParseError(
+      `Cron expression specifies an impossible calendar date (day-of-month ${dayOfMonth.join(',')} never occurs in month ${month.join(',')}).`,
+    );
+  }
 }
 
 const FIELD_ORDER = 'minute hour day-of-month month day-of-week';
@@ -157,14 +309,23 @@ const FIELD_ORDER = 'minute hour day-of-month month day-of-week';
  *
  * @throws {CronParseError} with a precise, field-scoped message on any invalid input.
  */
-export function parseCron(source: string): CronExpression {
+export function parseCron(source: string, options: ParseCronOptions = {}): CronExpression {
   if (typeof source !== 'string') {
     throw new CronParseError('A cron expression must be a string.');
   }
 
+  const strict = options.strict === true;
+  const timezone = options.timezone !== undefined ? validateTimezone(options.timezone) : 'UTC';
+
   const trimmed = source.trim();
   if (trimmed === '') {
     throw new CronParseError('A cron expression must not be empty.');
+  }
+
+  if (trimmed.startsWith('@')) {
+    throw new CronParseError(
+      `Cron macro "${trimmed}" is ambiguous/unsupported; use an explicit 5-field cron expression (${FIELD_ORDER}).`,
+    );
   }
 
   const fields = trimmed.split(/\s+/);
@@ -174,19 +335,32 @@ export function parseCron(source: string): CronExpression {
     );
   }
 
-  const minute = parseField(fields[0], CRON_FIELDS.minute);
-  const hour = parseField(fields[1], CRON_FIELDS.hour);
-  const dayOfMonth = parseField(fields[2], CRON_FIELDS.dayOfMonth);
-  const month = parseField(fields[3], CRON_FIELDS.month);
-  // Day-of-week accepts 7 as an alias for Sunday (0); parse with an extended
-  // ceiling, then fold 7 back to 0.
-  const dayOfWeekRaw = parseField(fields[4], { name: 'day-of-week', min: 0, max: 7 });
+  const minute = parseField(fields[0], CRON_FIELDS.minute, strict);
+  const hour = parseField(fields[1], CRON_FIELDS.hour, strict);
+  const dayOfMonth = parseField(fields[2], CRON_FIELDS.dayOfMonth, strict);
+  const month = parseField(fields[3], CRON_FIELDS.month, strict);
+
+  // In strict mode, Sunday must be 0 (not ambiguous 7); in non-strict mode, 7 folds to 0.
+  const dayOfWeekSpec = strict
+    ? CRON_FIELDS.dayOfWeek
+    : { name: 'day-of-week', min: 0, max: 7 };
+  const dayOfWeekRaw = parseField(fields[4], dayOfWeekSpec, strict);
   const dayOfWeek = [
     ...new Set(dayOfWeekRaw.values.map((v) => (v === 7 ? 0 : v))),
   ].sort((a, b) => a - b);
 
-  return {
+  if (strict) {
+    if (dayOfMonth.restricted && dayOfWeekRaw.restricted) {
+      throw new CronParseError(
+        'Ambiguous cron expression: restricting both day-of-month and day-of-week simultaneously is disallowed (set one of them to "*").',
+      );
+    }
+    assertSatisfiableCalendar(dayOfMonth.values, month.values);
+  }
+
+  return Object.freeze({
     source: trimmed,
+    timezone,
     minute: minute.values,
     hour: hour.values,
     dayOfMonth: dayOfMonth.values,
@@ -194,13 +368,31 @@ export function parseCron(source: string): CronExpression {
     dayOfWeek,
     dayOfMonthRestricted: dayOfMonth.restricted,
     dayOfWeekRestricted: dayOfWeekRaw.restricted,
-  };
+  });
+}
+
+/**
+ * Strictly parses a cron expression with a mandatory explicit IANA timezone,
+ * rejecting ambiguous cron syntax and returning an immutable validated schedule object.
+ */
+export function parseStrictSchedule(
+  expression: string,
+  timezone: string,
+): Readonly<ValidatedCronSchedule> {
+  const validatedTimezone = validateTimezone(timezone);
+  const parsed = parseCron(expression, { timezone: validatedTimezone, strict: true });
+  return Object.freeze({
+    expression: parsed,
+    timezone: validatedTimezone,
+    source: parsed.source,
+    canonical: `${parsed.source} [${validatedTimezone}]`,
+  });
 }
 
 /** Parses `source`, returning the error message instead of throwing (null when valid). */
-export function cronErrorMessage(source: string): string | null {
+export function cronErrorMessage(source: string, options: ParseCronOptions = {}): string | null {
   try {
-    parseCron(source);
+    parseCron(source, options);
     return null;
   } catch (error) {
     return error instanceof CronParseError ? error.message : 'Invalid cron expression.';
