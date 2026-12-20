@@ -202,7 +202,8 @@ pub use decimal_precision::{
 
 pub mod bundle_persist;
 pub use bundle_persist::{
-    load_case_bundle_document_json, load_case_bundle_json, load_sequence_bundle_json,
+    bundle_schema_warning, load_case_bundle_document_json, load_case_bundle_json,
+    load_case_bundle_json_with_warnings, load_sequence_bundle_json,
     read_case_bundle_json, save_case_bundle_document_json, save_case_bundle_json,
     save_sequence_bundle_json, write_case_bundle_json, BundlePersistError, CaseBundleDocument,
     SequenceBundleDocument, CASE_BUNDLE_SCHEMA_VERSION, SEQUENCE_BUNDLE_ARTIFACT_CLASS,

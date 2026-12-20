@@ -5,12 +5,12 @@ import { randomUUID } from 'crypto';
 export interface SpanContext { traceId: string; spanId: string; parentSpanId?: string }
 export interface SpanAttributes extends Record<string, string | number | boolean | undefined> {}
 
-function hex32(bytes: number): string { return bytes.toString(16).padStart(32, '0').slice(-32); }
 function hex16(bytes: number): string { return bytes.toString(16).padStart(16, '0').slice(-16); }
 
 export function createTraceContext(attributes: SpanAttributes = {}): SpanContext & { attributes: SpanAttributes } {
-  const traceId = hex32(Math.abs(randomUUID().replace(/-/g, '').slice(0, 8).split('').reduce((n, c) => n * 16 + parseInt(c, 16), 0)));
-  return { traceId: traceId.padEnd(32, '0').slice(0, 32), spanId: hex16(Date.now()), attributes };
+  const traceId = randomUUID().replace(/-/g, '').toLowerCase();
+  const spanId = randomUUID().replace(/-/g, '').slice(0, 16).toLowerCase();
+  return { traceId, spanId, attributes };
 }
 
 export function parseTraceparent(header: string | null): SpanContext | null {

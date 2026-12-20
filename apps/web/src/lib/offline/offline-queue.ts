@@ -54,6 +54,27 @@ export function replayableMutations(queue: readonly QueuedMutation[]): QueuedMut
   return queue.filter((entry) => entry.attempts < MAX_ATTEMPTS);
 }
 
+/**
+ * Marks one replay attempt. Successful entries are removed immediately;
+ * ambiguous failures remain queued with a persisted attempt count, so a
+ * reload/reconnect cannot replay a mutation without the same idempotency key.
+ */
+export function replayMutationQueue(
+  queue: readonly QueuedMutation[],
+  replay: (mutation: QueuedMutation) => 'applied' | 'retry',
+): QueuedMutation[] {
+  let next = [...queue];
+  for (const mutation of replayableMutations(next)) {
+    const outcome = replay(mutation);
+    if (outcome === 'applied') {
+      next = acknowledge(next, mutation.id);
+    } else {
+      next = recordAttempt(next, mutation.id);
+    }
+  }
+  return next;
+}
+
 export function serializeQueue(queue: readonly QueuedMutation[]): string {
   return JSON.stringify(queue);
 }

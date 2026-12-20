@@ -6,6 +6,8 @@ name: Per-route performance harness
 # running production build.
 
 on:
+  pull_request:
+    types: [opened, synchronize, reopened]
   schedule:
     - cron: '41 4 * * *'
   workflow_dispatch:

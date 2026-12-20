@@ -16,6 +16,21 @@ pub const CASE_BUNDLE_SCHEMA_VERSION: u32 = 2;
 /// Maximum JSON bytes accepted from or written to bundle persistence.
 pub const MAX_BUNDLE_JSON_BYTES: usize = 64 * 1024 * 1024;
 
+/// Compatibility warning for a successfully loaded older bundle schema.
+///
+/// The warning is intentionally separate from deserialization: callers can
+/// continue replaying supported N-1 schemas while still surfacing an explicit
+/// migration notice.
+pub fn bundle_schema_warning(schema: u32) -> Option<String> {
+    if SUPPORTED_BUNDLE_SCHEMAS.contains(&schema) && schema < CASE_BUNDLE_SCHEMA_VERSION {
+        Some(format!(
+            "loaded legacy bundle schema v{schema}; current schema is v{CASE_BUNDLE_SCHEMA_VERSION}; migration is recommended"
+        ))
+    } else {
+        None
+    }
+}
+
 /// Schema versions this crate can load.
 pub const SUPPORTED_BUNDLE_SCHEMAS: &[u32] = &[1, CASE_BUNDLE_SCHEMA_VERSION];
 
@@ -240,6 +255,22 @@ pub fn load_case_bundle_json(bytes: &[u8]) -> Result<CaseBundle, BundlePersistEr
     }
     let doc: CaseBundleDocument = serde_json::from_slice(bytes)?;
     doc.into_bundle()
+}
+
+/// Loads a bundle and returns explicit compatibility warnings alongside it.
+/// Unsupported schemas are refused before a partial bundle can be returned.
+pub fn load_case_bundle_json_with_warnings(
+    bytes: &[u8],
+) -> Result<(CaseBundle, Vec<String>), BundlePersistError> {
+    if bytes.len() > MAX_BUNDLE_JSON_BYTES {
+        return Err(BundlePersistError::SizeLimit {
+            limit: MAX_BUNDLE_JSON_BYTES,
+        });
+    }
+    let doc: CaseBundleDocument = serde_json::from_slice(bytes)?;
+    let warning = bundle_schema_warning(doc.schema);
+    let bundle = doc.into_bundle()?;
+    Ok((bundle, warning.into_iter().collect()))
 }
 
 /// Returns the retention artifact class for a serialized bundle document.

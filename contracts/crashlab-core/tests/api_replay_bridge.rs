@@ -1,5 +1,8 @@
 use crashlab_core::bundle_persist::CaseBundleDocument;
-use crashlab_core::{save_case_bundle_json, to_bundle, CaseSeed, CrashSignature};
+use crashlab_core::{
+    load_case_bundle_json, load_case_bundle_json_with_warnings, save_case_bundle_json,
+    to_bundle, BundlePersistError, CaseSeed, CrashSignature,
+};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -129,6 +132,40 @@ fn replay_cli_fails_for_missing_file() {
         "expected non-zero exit for missing file, got status {:?}",
         output.status
     );
+}
+
+#[test]
+fn legacy_v1_fixture_loads_with_explicit_compatibility_warning() {
+    let fixture = include_bytes!("../fixtures/case-bundle-v1.json");
+    let (bundle, warnings) = load_case_bundle_json_with_warnings(fixture)
+        .expect("N-1 schema v1 must load successfully");
+
+    assert_eq!(bundle.seed.id, 138);
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0].contains("legacy bundle schema v1"));
+}
+
+#[test]
+fn unsupported_schema_is_an_explicit_refusal() {
+    let seed = CaseSeed { id: 999, payload: vec![9, 9, 9] };
+    let doc = CaseBundleDocument {
+        schema: 999,
+        seed: seed.clone(),
+        signature: to_bundle(seed).signature,
+        environment: None,
+        failure_payload: vec![],
+        rpc_envelope: None,
+        provenance: None,
+        original_seed: None,
+        shrink_lineage: None,
+        engine_version: crashlab_core::engine_version::ENGINE_VERSION.to_string(),
+    };
+
+    let bytes = serde_json::to_vec(&doc).expect("serialize unsupported fixture");
+    match load_case_bundle_json(&bytes) {
+        Err(BundlePersistError::UnsupportedSchema { found }) => assert_eq!(found, 999),
+        other => panic!("unsupported schema must refuse explicitly, got {other:?}"),
+    }
 }
 
 #[test]
