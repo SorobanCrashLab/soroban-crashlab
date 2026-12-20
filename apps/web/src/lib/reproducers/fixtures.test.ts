@@ -40,9 +40,35 @@ describe('generated reproducers fixtures (HRD-089)', () => {
     expect(failures, failures.map((f) => f.error).join('\n')).toEqual([]);
     expect(report.deterministic).toBe(true);
     expect(report.results).toHaveLength(selected.length);
+    expect(report.results.every((result) => /^[a-f0-9]{64}$/.test(result.executionHash ?? ''))).toBe(
+      true,
+    );
 
     if (requireAll) {
       expect(selected.length).toBe(fixtures.length);
     }
   }, 120000);
+
+  it('names compile and runtime failures and preserves the completed stage', () => {
+    const fixture = buildGeneratedFixtures(DETERMINISTIC_FIXTURE_SEEDS)[0];
+    const compileFailure = validateGeneratedFixtures([
+      { ...fixture, content: 'describe( => {' },
+    ]).results[0];
+    expect(compileFailure.compiled).toBe(false);
+    expect(compileFailure.passed).toBe(false);
+    expect(compileFailure.error).toContain(fixture.id);
+
+    const runtimeFailure = validateGeneratedFixtures([
+      {
+        ...fixture,
+        content: fixture.content.replace(
+          '    expect(result).toEqual(',
+          "    throw new Error('fixture runtime failure');\n    expect(result).toEqual(",
+        ),
+      },
+    ]).results[0];
+    expect(runtimeFailure.compiled).toBe(true);
+    expect(runtimeFailure.passed).toBe(false);
+    expect(runtimeFailure.error).toContain(fixture.id);
+  });
 });
