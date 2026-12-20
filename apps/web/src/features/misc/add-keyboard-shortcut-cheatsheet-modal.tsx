@@ -235,7 +235,7 @@ export default function AddKeyboardShortcutCheatsheetModal() {
                       >
                         <span className="text-sm text-zinc-600 dark:text-zinc-300">
                           {shortcut.description}
-                          <span className="ml-2 hidden text-xs text-zinc-400 sm:inline">
+                          <span className="ml-2 hidden text-xs text-zinc-600 dark:text-zinc-400 sm:inline">
                             {SHORTCUT_CATEGORY_LABELS[shortcut.category]}
                           </span>
                         </span>
@@ -243,7 +243,7 @@ export default function AddKeyboardShortcutCheatsheetModal() {
                           {shortcut.keys.map((keyLabel, index) => (
                             <span key={`${shortcut.id}-${keyLabel}-${index}`} className="flex items-center gap-1">
                               {index > 0 && (
-                                <span className="text-[10px] uppercase text-zinc-400 dark:text-zinc-500">then</span>
+                                <span className="text-[10px] uppercase text-zinc-600 dark:text-zinc-400">then</span>
                               )}
                               <kbd className="inline-flex min-w-[24px] items-center justify-center rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-zinc-700 shadow-sm dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
                                 {keyLabel}
@@ -282,7 +282,7 @@ export default function AddKeyboardShortcutCheatsheetModal() {
                             <span className="text-sm text-zinc-700 dark:text-zinc-200">
                               {item.title}
                               {item.subtitle ? (
-                                <span className="ml-2 text-xs text-zinc-400">{item.subtitle}</span>
+                                <span className="ml-2 text-xs text-zinc-600 dark:text-zinc-400">{item.subtitle}</span>
                               ) : null}
                             </span>
                             {(item.keys?.length ?? 0) > 0 ? (
@@ -290,7 +290,7 @@ export default function AddKeyboardShortcutCheatsheetModal() {
                                 {item.keys!.map((keyLabel, index) => (
                                   <span key={`${item.commandId}-${keyLabel}-${index}`} className="flex items-center gap-1">
                                     {index > 0 && (
-                                      <span className="text-[10px] uppercase text-zinc-400 dark:text-zinc-500">then</span>
+                                      <span className="text-[10px] uppercase text-zinc-600 dark:text-zinc-400">then</span>
                                     )}
                                     <kbd className="inline-flex min-w-[24px] items-center justify-center rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-zinc-700 shadow-sm dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
                                       {keyLabel}
@@ -299,7 +299,7 @@ export default function AddKeyboardShortcutCheatsheetModal() {
                                 ))}
                               </span>
                             ) : (
-                              <span aria-hidden="true" className="text-xs text-zinc-300 dark:text-zinc-600">
+                              <span aria-hidden="true" className="text-xs text-zinc-600 dark:text-zinc-400">
                                 run
                               </span>
                             )}
