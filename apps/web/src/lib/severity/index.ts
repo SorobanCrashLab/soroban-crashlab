@@ -47,6 +47,8 @@ export interface ScoreFactors {
     resourceImpact: number;  // fee anomalies
 }
 
+export const SEVERITY_RULES_VERSION = 1;
+
 export interface ScoredCluster {
     cluster: RunCluster;
     score: number;           // 0-100
@@ -57,6 +59,7 @@ export interface ScoredCluster {
     }[];
     suggestedSeverity: SeverityLevel;
     reasons: string[];
+    rulesVersion: number;
 }
 
 // Weight constants - sum validated at load time
@@ -189,6 +192,7 @@ export function computeSeverityScore(
         factors: factorBreakdown,
         suggestedSeverity: decision.severity,
         reasons: decision.reasons,
+        rulesVersion: decision.rulesVersion,
     };
 }
 
@@ -196,6 +200,7 @@ export interface SeverityDecision {
     severity: SeverityLevel;
     score: number;
     reasons: string[];
+    rulesVersion: number;
 }
 
 const SEVERITY_SCORE: Record<SeverityLevel, number> = {
@@ -221,6 +226,7 @@ export function assessSeverity(cluster: RunCluster): SeverityDecision {
             severity: 'critical',
             score: SEVERITY_SCORE.critical,
             reasons: [`Contract invariant${violatedInvariants.length === 1 ? '' : 's'} violated: ${violatedInvariants.join(', ')}.`],
+            rulesVersion: SEVERITY_RULES_VERSION,
         };
     }
 
@@ -261,7 +267,12 @@ export function assessSeverity(cluster: RunCluster): SeverityDecision {
             break;
     }
 
-    return { severity, score: SEVERITY_SCORE[severity], reasons: [reason] };
+    return {
+        severity,
+        score: SEVERITY_SCORE[severity],
+        reasons: [reason],
+        rulesVersion: SEVERITY_RULES_VERSION,
+    };
 }
 
 /**
