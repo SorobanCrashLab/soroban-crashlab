@@ -80,6 +80,24 @@ jobs:
           cargo test -p crashlab-core --features host-runner --locked \
             --test wasm_execution -- --nocapture
 
+      - name: Build debug wasm32v1-none matrix leg with pinned toolchain
+        working-directory: contracts
+        run: cargo build -p soroban-example --target wasm32v1-none --locked
+
+      - name: Execute compiled WASM matrix suite and record hashes
+        working-directory: contracts
+        env:
+          CRASHLAB_WASM_MATRIX_REQUIRE_BUILT: "1"
+          CRASHLAB_CONTRACT_WASM_MATRIX: "release-stellar@wasm32v1-none=${{ github.workspace }}/contracts/target/wasm32v1-none/release/soroban_example.wasm;debug-cargo@wasm32v1-none=${{ github.workspace }}/contracts/target/wasm32v1-none/debug/soroban_example.wasm"
+          CRASHLAB_WASM_MATRIX_REPORT: ${{ github.workspace }}/wasm-matrix-report.json
+        run: |
+          cargo test -p crashlab-core --features host-runner --locked \
+            --test wasm_matrix -- --nocapture
+          echo "### WASM matrix hashes" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat "$CRASHLAB_WASM_MATRIX_REPORT" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload WASM artifact
         if: always()
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
