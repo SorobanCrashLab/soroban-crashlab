@@ -44,6 +44,7 @@ async function postJson(url: string, body: unknown): Promise<void> {
 export interface AlertTransportEnv {
   PAGERDUTY_INTEGRATION_KEY?: string;
   ALERT_SLACK_WEBHOOK_URL?: string;
+  ALERT_WEBHOOK_URL?: string;
   ALERT_EMAIL_TO?: string;
 }
 
@@ -51,6 +52,7 @@ export function createEnvAlertTransport(
   env: AlertTransportEnv = {
     PAGERDUTY_INTEGRATION_KEY: process.env.PAGERDUTY_INTEGRATION_KEY,
     ALERT_SLACK_WEBHOOK_URL: process.env.ALERT_SLACK_WEBHOOK_URL,
+    ALERT_WEBHOOK_URL: process.env.ALERT_WEBHOOK_URL,
     ALERT_EMAIL_TO: process.env.ALERT_EMAIL_TO,
   },
 ): AlertTransport {
@@ -82,6 +84,17 @@ export function createEnvAlertTransport(
         const webhookUrl = env.ALERT_SLACK_WEBHOOK_URL?.trim();
         if (!webhookUrl) return console.warn('[alerts] ALERT_SLACK_WEBHOOK_URL unset; skipping');
         await postJson(webhookUrl, { text: describe(notification) });
+        return;
+      }
+
+      if (channel === 'webhook') {
+        const webhookUrl = env.ALERT_WEBHOOK_URL?.trim();
+        if (!webhookUrl) return console.warn('[alerts] ALERT_WEBHOOK_URL unset; skipping');
+        await postJson(webhookUrl, {
+          event: action,
+          incident: incident,
+          summary: describe(notification),
+        });
         return;
       }
 

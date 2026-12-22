@@ -83,6 +83,21 @@ export interface DeadLetterEntry {
   failedAt: string;
 }
 
+export type DeliveryAuditOutcome = 'delivered' | 'suppressed' | 'failed';
+
+export interface DeliveryAuditEntry {
+  id: string;
+  dedupeKey: string;
+  incidentId: string;
+  channel: AlertChannel;
+  action: LifecycleAction;
+  outcome: DeliveryAuditOutcome;
+  reason?: 'duplicate-delivery';
+  attempts: number;
+  recordedAt: string;
+  lastError?: string;
+}
+
 export interface AlertDispatcherOptions {
   policy: AlertPolicy;
   transport: AlertTransport;
@@ -114,6 +129,8 @@ export class AlertDispatcher {
   private readonly random: () => number;
   private readonly dlq: DeadLetterEntry[] = [];
   private readonly deliveredKeys = new Set<string>();
+  private readonly inFlightKeys = new Set<string>();
+  private readonly deliveryAuditEntries: DeliveryAuditEntry[] = [];
 
   constructor(options: AlertDispatcherOptions) {
     this.policy = options.policy;
@@ -135,6 +152,7 @@ export class AlertDispatcher {
     if (open && now.getTime() - Date.parse(open.lastSeenAt) < decision.dedupWindowMinutes * MINUTE_MS) {
       open.occurrences += 1;
       open.lastSeenAt = now.toISOString();
+      this.auditSuppressions(decision.route.channels, 'trigger', open);
       return { incident: { ...open }, outcome: 'deduplicated' };
     }
 
@@ -241,6 +259,20 @@ export class AlertDispatcher {
     return this.dlq.map((entry) => ({ ...entry, notification: { ...entry.notification, incident: { ...entry.notification.incident } } }));
   }
 
+  deliveryAudit(): DeliveryAuditEntry[] {
+    return this.deliveryAuditEntries.map((entry) => ({ ...entry }));
+  }
+
+  suppressionAudit(): DeliveryAuditEntry[] {
+    return this.deliveryAuditEntries
+      .filter((entry) => entry.outcome === 'suppressed')
+      .map((entry) => ({ ...entry }));
+  }
+
+  auditLog(): DeliveryAuditEntry[] {
+    return this.deliveryAudit();
+  }
+
   async replayDeadLetter(deadLetterId: string): Promise<boolean> {
     const index = this.dlq.findIndex((entry) => entry.id === deadLetterId);
     if (index === -1) return false;
@@ -321,7 +353,10 @@ export class AlertDispatcher {
     for (const channel of new Set(channels)) {
       const notification = { channel, action, incident: { ...incident } };
       const dedupeKey = this.dedupeKey(notification);
-      if (this.deliveredKeys.has(dedupeKey)) continue;
+      if (this.deliveredKeys.has(dedupeKey) || this.inFlightKeys.has(dedupeKey)) {
+        this.recordAudit(notification, dedupeKey, 'suppressed', 0, 'duplicate-delivery');
+        continue;
+      }
       const delivered = await this.deliver(notification, dedupeKey);
       if (delivered) sent.push(notification);
     }
@@ -329,12 +364,20 @@ export class AlertDispatcher {
   }
 
   private async deliver(notification: AlertNotification, dedupeKey: string): Promise<boolean> {
-    if (this.deliveredKeys.has(dedupeKey)) return false;
+    if (this.deliveredKeys.has(dedupeKey) || this.inFlightKeys.has(dedupeKey)) {
+      this.recordAudit(notification, dedupeKey, 'suppressed', 0, 'duplicate-delivery');
+      return false;
+    }
+    this.inFlightKeys.add(dedupeKey);
     let lastError = 'unknown delivery error';
+    let attempts = 0;
     for (let attempt = 1; attempt <= this.maxDeliveryAttempts; attempt++) {
+      attempts = attempt;
       try {
         await this.transport.send({ ...notification, incident: { ...notification.incident } });
+        this.inFlightKeys.delete(dedupeKey);
         this.deliveredKeys.add(dedupeKey);
+        this.recordAudit(notification, dedupeKey, 'delivered', attempts);
         return true;
       } catch (error) {
         lastError = error instanceof Error ? error.message : String(error);
@@ -346,6 +389,7 @@ export class AlertDispatcher {
       }
     }
 
+    this.inFlightKeys.delete(dedupeKey);
     const existing = this.dlq.find((entry) => entry.dedupeKey === dedupeKey);
     if (existing) {
       existing.attempts = this.maxDeliveryAttempts;
@@ -362,7 +406,42 @@ export class AlertDispatcher {
         failedAt: this.now().toISOString(),
       });
     }
+    this.recordAudit(notification, dedupeKey, 'failed', attempts, undefined, lastError);
     console.warn(`[alert-dispatcher] ${notification.channel} ${notification.action} dead-lettered for ${notification.incident.id}: ${lastError}`);
     return false;
+  }
+
+  private auditSuppressions(
+    channels: readonly AlertChannel[],
+    action: LifecycleAction,
+    incident: Incident,
+  ): void {
+    for (const channel of new Set(channels)) {
+      const notification = { channel, action, incident: { ...incident } };
+      const dedupeKey = this.dedupeKey(notification);
+      this.recordAudit(notification, dedupeKey, 'suppressed', 0, 'duplicate-delivery');
+    }
+  }
+
+  private recordAudit(
+    notification: AlertNotification,
+    dedupeKey: string,
+    outcome: DeliveryAuditOutcome,
+    attempts: number,
+    reason?: 'duplicate-delivery',
+    lastError?: string,
+  ): void {
+    this.deliveryAuditEntries.push({
+      id: `audit_${notification.incident.id}_${notification.channel}_${notification.action}_${this.deliveryAuditEntries.length + 1}`,
+      dedupeKey,
+      incidentId: notification.incident.id,
+      channel: notification.channel,
+      action: notification.action,
+      outcome,
+      reason,
+      attempts,
+      recordedAt: this.now().toISOString(),
+      lastError,
+    });
   }
 }

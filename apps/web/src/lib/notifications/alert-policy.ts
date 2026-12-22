@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { parseYamlLite } from './yaml-lite';
 
 export const ALERT_SEVERITIES = ['critical', 'error', 'warning', 'info'] as const;
-export const ALERT_CHANNELS = ['pagerduty', 'slack', 'email'] as const;
+export const ALERT_CHANNELS = ['pagerduty', 'slack', 'email', 'webhook'] as const;
 export const DEDUP_KEY_FIELDS = ['source', 'severity', 'fingerprint'] as const;
 
 export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];

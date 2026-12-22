@@ -83,6 +83,7 @@ No credentials are committed. Set in Vercel / deployment secrets:
 | `PAGERDUTY_INTEGRATION_KEY` | Events API v2 routing key (trigger/ack/resolve) |
 | `PAGERDUTY_WEBHOOK_SECRET` | Signing secret of the v3 webhook subscription pointed at `/api/integrations/pagerduty/webhook` (events: `incident.acknowledged`, `incident.resolved`) |
 | `ALERT_SLACK_WEBHOOK_URL` | Slack incoming webhook for routed alerts |
+| `ALERT_WEBHOOK_URL` | Generic webhook endpoint for routed alerts |
 | `ALERT_EMAIL_TO` | Escalation recipients (uses the SMTP integration config) |
 | `ALERT_POLICY_PATH` | Optional override of the policy file location |
 
