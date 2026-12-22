@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { buildStaticEntries } from './command-palette-static-entries';
+import { createCommandRegistry } from '../lib/command-palette/registry';
+import {
+  PALETTE_ACTION_COMMANDS,
+  PALETTE_ROUTE_COMMANDS,
+} from '../lib/command-palette/generated-commands';
 
 function makeDeps() {
   return {
@@ -33,5 +38,29 @@ describe('buildStaticEntries', () => {
     const entries = buildStaticEntries(deps);
     entries.find((entry) => entry.id === 'action:clear-recent-commands')?.run();
     expect(deps.onRecentsCleared).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('generated palette registry behaviour', () => {
+  it('finds every route command by its title and runs it to navigate to that route', async () => {
+    for (const command of PALETTE_ROUTE_COMMANDS) {
+      const deps = makeDeps();
+      const registry = createCommandRegistry();
+      registry.registerEntries(buildStaticEntries(deps));
+
+      const results = await registry.search(command.title, { signal: new AbortController().signal });
+      expect(results[0]?.entry.id, `top result for "${command.title}"`).toBe(command.id);
+
+      results[0].entry.run();
+      expect(deps.navigate).toHaveBeenCalledWith(command.route);
+    }
+  });
+
+  it('exposes every generated action as a runnable palette entry', () => {
+    const deps = makeDeps();
+    const entries = buildStaticEntries(deps);
+    for (const command of PALETTE_ACTION_COMMANDS) {
+      expect(entries.find((entry) => entry.id === command.id)?.category).toBe('action');
+    }
   });
 });
