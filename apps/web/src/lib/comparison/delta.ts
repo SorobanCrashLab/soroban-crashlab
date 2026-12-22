@@ -73,11 +73,15 @@ export interface ComparisonDelta {
   };
 }
 
+/** Current version of the comparison side shape. Sides without one are treated as current. */
+export const COMPARISON_SCHEMA_VERSION = 1;
+
 export interface ComparisonSide {
   runId: string;
   label: string;
   signatures: SignatureSample[];
   metrics: ComparisonMetrics;
+  schemaVersion?: number;
 }
 
 export interface ComparisonResult {
@@ -101,6 +105,26 @@ export class ComparisonTooLargeError extends Error {
     this.limit = limit;
     this.guidance =
       'Narrow the comparison with a failure-class or contract filter, or compare one cluster at a time.';
+  }
+}
+
+/**
+ * Thrown when the two sides were produced under different schema versions.
+ * No migration path exists yet, so the comparison is refused rather than
+ * diffed across incompatible shapes.
+ */
+export class ComparisonSchemaMismatchError extends Error {
+  readonly baseVersion: number;
+  readonly candidateVersion: number;
+
+  constructor(baseVersion: number, candidateVersion: number) {
+    super(
+      `These runs use different comparison schema versions (base v${baseVersion}, candidate v${candidateVersion}) ` +
+        'and cannot be compared directly. Re-run the older run on the current engine, then compare again.',
+    );
+    this.name = 'ComparisonSchemaMismatchError';
+    this.baseVersion = baseVersion;
+    this.candidateVersion = candidateVersion;
   }
 }
 
@@ -292,6 +316,11 @@ export function buildRunMetricDeltas(
  * union exceeds the bound; the API turns that into a 422 with guidance.
  */
 export function compareSides(base: ComparisonSide, candidate: ComparisonSide): ComparisonResult {
+  const baseVersion = base.schemaVersion ?? COMPARISON_SCHEMA_VERSION;
+  const candidateVersion = candidate.schemaVersion ?? COMPARISON_SCHEMA_VERSION;
+  if (baseVersion !== candidateVersion) {
+    throw new ComparisonSchemaMismatchError(baseVersion, candidateVersion);
+  }
   return {
     base,
     candidate,
