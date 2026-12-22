@@ -1,0 +1,69 @@
+{
+  "data": {
+    "campaignId": "campaign-fixture",
+    "runCount": 1,
+    "runsWithFeeData": 1,
+    "runsWithoutFeeData": 0,
+    "coverage": { "envelope": 1, "legacy": 0, "absent": 0 },
+    "hasFeeData": true,
+    "thresholds": {
+      "cpuWarning": 900000,
+      "cpuCritical": 5000000,
+      "memoryWarning": 7000000,
+      "memoryCritical": 10000000,
+      "feeWarning": 3000,
+      "feeCritical": 5000
+    },
+    "histograms": {},
+    "thresholdCrossings": {
+      "cpu": {
+        "metric": "cpu",
+        "warningThreshold": 900000,
+        "criticalThreshold": 5000000,
+        "warningCount": 0,
+        "criticalCount": 0,
+        "crossingCount": 0,
+        "total": 1,
+        "crossingRatio": 0
+      },
+      "memory": {
+        "metric": "memory",
+        "warningThreshold": 7000000,
+        "criticalThreshold": 10000000,
+        "warningCount": 0,
+        "criticalCount": 0,
+        "crossingCount": 0,
+        "total": 1,
+        "crossingRatio": 0
+      },
+      "fee": {
+        "metric": "fee",
+        "warningThreshold": 3000,
+        "criticalThreshold": 5000,
+        "warningCount": 0,
+        "criticalCount": 0,
+        "crossingCount": 0,
+        "total": 1,
+        "crossingRatio": 0
+      },
+      "total": 0
+    },
+    "expensiveFixtures": [],
+    "trend": [],
+    "trendDownsampled": false,
+    "trendBucketMs": 3600000,
+    "totals": {
+      "totalCpu": 800000,
+      "avgCpu": 800000,
+      "maxCpu": 800000,
+      "totalMemory": 6000000,
+      "avgMemory": 6000000,
+      "maxMemory": 6000000,
+      "totalFee": 2500,
+      "avgFee": 2500,
+      "maxFee": 2500
+    },
+    "expensiveSuccessCount": 0,
+    "expensiveFailureCount": 0
+  }
+}

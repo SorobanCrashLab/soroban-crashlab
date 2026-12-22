@@ -1,6 +1,6 @@
 /**
  * Version-history registry for the wire schemas covered by the compatibility
- * suite (issue #2551, HRD-091).
+ * suite (issue #2605, HRD-145).
  *
  * Why this exists: adding a required field (or narrowing an enum) to a response
  * or request schema silently breaks every older client that still sends or
@@ -8,10 +8,10 @@
  * fixtures cannot catch that — a schema change and its test fixture tend to be
  * updated in the same commit. This registry pins each covered schema to an
  * ordered list of versions with dated provenance, and the helpers below let the
- * suite verify two invariants against real documents:
+ * suite verify invariants against historical wire documents:
  *
- *   1. every historical document still validates against the *current* schema
- *      (old documents still validate), and
+ *   1. every historical document either validates against the *current*
+ *      schema or has a registered migration that makes it validate, and
  *   2. a change that stops a previously-valid document from parsing is
  *      reported as breaking (breaking changes fail) instead of passing
  *      vacuously.
@@ -59,6 +59,30 @@ export interface SchemaHistoryEntry {
  * (see `./README.md` for the per-fixture mapping).
  */
 export const SCHEMA_HISTORY = {
+  'api.analytics-events-response': {
+    key: 'api.analytics-events-response',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 re-exported the analytics events response contract; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
+  'api.analytics-trends-response': {
+    key: 'api.analytics-trends-response',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 re-exported the analytics trends response contract; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
   'api.artifacts-response': {
     key: 'api.artifacts-response',
     current: 2,
@@ -75,6 +99,45 @@ export const SCHEMA_HISTORY = {
         introduced: '2026-09-24',
         summary:
           '27b6939 removed .passthrough() from ArtifactMetadataSchema: unknown metadata keys are now stripped instead of preserved. Stripping does not reject, so v1 documents still validate.',
+        breaking: false,
+      },
+    ],
+  },
+  'api.artifact-metadata': {
+    key: 'api.artifact-metadata',
+    current: 2,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary:
+          'fdfbca8 introduced ArtifactMetadataSchema with passthrough for stored metadata fields such as runId and type.',
+        breaking: false,
+      },
+      {
+        version: 2,
+        introduced: '2026-09-24',
+        summary:
+          '27b6939 removed passthrough; unknown fields are stripped, while previously valid documents remain accepted.',
+        breaking: false,
+      },
+    ],
+  },
+  'api.campaign-response': {
+    key: 'api.campaign-response',
+    current: 2,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 introduced CampaignResponseSchema with a record-valued campaign.',
+        breaking: false,
+      },
+      {
+        version: 2,
+        introduced: '2026-12-15',
+        summary:
+          '2b8ba84 made the record key type explicit for Zod v4; accepted documents are unchanged.',
         breaking: false,
       },
     ],
@@ -99,6 +162,66 @@ export const SCHEMA_HISTORY = {
       },
     ],
   },
+  'api.run-issues-response': {
+    key: 'api.run-issues-response',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 introduced the run issue-links response contract; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
+  'api.run-tags-response': {
+    key: 'api.run-tags-response',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 introduced the run tags response contract; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
+  'api.run-annotations-response': {
+    key: 'api.run-annotations-response',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 introduced the run annotations response contract; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
+  'api.remove-artifact-response': {
+    key: 'api.remove-artifact-response',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 introduced the remove-artifact response contract; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
+  'api.notification-feed-item': {
+    key: 'api.notification-feed-item',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 introduced the notification feed item contract; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
   'api.notifications-response': {
     key: 'api.notifications-response',
     current: 1,
@@ -108,6 +231,54 @@ export const SCHEMA_HISTORY = {
         introduced: '2026-09-24',
         summary:
           'fdfbca8 introduced NotificationsResponseSchema; unchanged since (severity enum info|success|warning|error).',
+        breaking: false,
+      },
+    ],
+  },
+  'api.webhooks-response': {
+    key: 'api.webhooks-response',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 introduced the webhooks list response contract; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
+  'api.integration': {
+    key: 'api.integration',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 introduced the integration item contract; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
+  'api.integrations-response': {
+    key: 'api.integrations-response',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 introduced the integrations list response contract; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
+  'api.webhook-history-response': {
+    key: 'api.webhook-history-response',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-09-24',
+        summary: 'fdfbca8 re-exported the webhook history response contract; unchanged since.',
         breaking: false,
       },
     ],
@@ -138,6 +309,30 @@ export const SCHEMA_HISTORY = {
       },
     ],
   },
+  'fees.campaign-insight-envelope': {
+    key: 'fees.campaign-insight-envelope',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-10-22',
+        summary: '8dc782d introduced the campaign fee response envelope; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
+  'fees.run-summary-envelope': {
+    key: 'fees.run-summary-envelope',
+    current: 1,
+    versions: [
+      {
+        version: 1,
+        introduced: '2026-10-22',
+        summary: '8dc782d introduced the run fee response envelope; unchanged since.',
+        breaking: false,
+      },
+    ],
+  },
   'jira.create-issue': {
     key: 'jira.create-issue',
     current: 1,
@@ -156,9 +351,54 @@ export const SCHEMA_HISTORY = {
 /** Union of the registered schema keys. */
 export type SchemaKey = keyof typeof SCHEMA_HISTORY;
 
+/** Transform a document from one schema version to the next. */
+export type SchemaMigration = (document: unknown) => unknown;
+
+/** Migrations are keyed by the version they read and advance to version + 1. */
+export type SchemaMigrationRegistry = Partial<
+  Record<SchemaKey, Partial<Record<number, SchemaMigration>>>
+>;
+
+/** Add a migration here whenever a breaking schema version is intentionally introduced. */
+export const SCHEMA_MIGRATIONS: SchemaMigrationRegistry = {};
+
 /** All registered schema keys. */
 export function schemaKeys(): SchemaKey[] {
   return Object.keys(SCHEMA_HISTORY) as SchemaKey[];
+}
+
+/**
+ * Apply the registered migrations from a historical version to the current one.
+ * Breaking versions without a migration are rejected instead of silently
+ * accepting or dropping an old document.
+ */
+export function migrateHistoricalDocument(
+  schemaKey: string,
+  fromVersion: number,
+  document: unknown,
+  migrations: SchemaMigrationRegistry = SCHEMA_MIGRATIONS,
+): unknown {
+  const entry = SCHEMA_HISTORY[schemaKey as SchemaKey];
+  if (!entry || !isRegisteredVersion(schemaKey, fromVersion)) {
+    throw new Error(`cannot migrate unregistered schema version "${schemaKey}" v${fromVersion}`);
+  }
+
+  let migrated = document;
+  for (let version = fromVersion; version < entry.current; version += 1) {
+    const next = entry.versions.find((record) => record.version === version + 1);
+    if (!next) {
+      throw new Error(`missing history for "${schemaKey}" v${version + 1}`);
+    }
+
+    const migration = migrations[schemaKey as SchemaKey]?.[version];
+    if (next.breaking && !migration) {
+      throw new Error(
+        `breaking schema version "${schemaKey}" v${next.version} requires a migration from v${version}`,
+      );
+    }
+    if (migration) migrated = migration(migrated);
+  }
+  return migrated;
 }
 
 /**
@@ -180,7 +420,7 @@ export type CompatibilityReport = { ok: true } | { ok: false; issues: string[] }
 /**
  * Check a document against a covered schema.
  *
- * Two gates, both required by issue #2551:
+ * Two gates, both required by issue #2605:
  *   - the schema key must be registered in {@link SCHEMA_HISTORY}; an unknown
  *     key means the document is *not* registered against a known version and
  *     the suite must not vouch for it (a typo in a fixture name or key would

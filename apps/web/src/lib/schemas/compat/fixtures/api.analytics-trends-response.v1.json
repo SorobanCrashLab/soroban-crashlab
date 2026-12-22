@@ -1,0 +1,17 @@
+{
+  "trends": [
+    {
+      "date": "2026-09-24",
+      "completed": 18,
+      "failed": 3
+    }
+  ],
+  "signatures": [
+    {
+      "signature": "budget-exhaustion:token::transfer",
+      "totalCount": 3,
+      "area": "budget",
+      "severity": "high"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "data": {
+    "runId": "run-1042",
+    "campaignId": "campaign-fixture",
+    "fixture": "token::transfer",
+    "status": "failed",
+    "source": "envelope",
+    "hasFeeData": true,
+    "cpuInstructions": 4200000,
+    "memoryBytes": 9100000,
+    "minResourceFee": 4800,
+    "feeWarnThreshold": 3000,
+    "levels": {
+      "cpu": "warning",
+      "memory": "warning",
+      "fee": "warning",
+      "overall": "warning"
+    },
+    "thresholdCrossings": [],
+    "expensiveSuccess": false,
+    "expensiveFailure": true,
+    "href": "/runs/run-1042",
+    "campaignHref": "/campaigns/campaign-fixture"
+  }
+}

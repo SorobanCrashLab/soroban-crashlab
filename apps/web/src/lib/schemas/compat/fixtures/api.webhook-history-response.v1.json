@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "id": "del_1042",
+      "webhookId": "wh_ops",
+      "url": "https://example.com/hooks/crashlab",
+      "eventType": "run.failed",
+      "status": "delivered",
+      "statusCode": 200,
+      "attempts": 1,
+      "maxAttempts": 3,
+      "createdAt": "2026-09-24T11:03:13.000Z",
+      "payload": {
+        "event": "run.failed",
+        "runId": "run-1042"
+      }
+    }
+  ],
+  "stats": {
+    "totalCount": 1,
+    "deliveredCount": 1,
+    "failedCount": 0,
+    "queuedCount": 0,
+    "parkedCount": 0,
+    "successRate": 100,
+    "averageAttempts": 1
+  },
+  "total": 1
+}

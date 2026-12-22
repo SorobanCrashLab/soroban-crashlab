@@ -1,0 +1,13 @@
+{
+  "webhooks": [
+    {
+      "id": "wh_ops",
+      "url": "https://example.com/hooks/crashlab",
+      "events": ["run.failed", "crash.detected"],
+      "active": true,
+      "maxRetries": 3,
+      "timeoutMs": 5000
+    }
+  ],
+  "total": 1
+}

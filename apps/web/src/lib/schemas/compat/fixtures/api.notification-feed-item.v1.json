@@ -1,0 +1,8 @@
+{
+  "id": "ntf_01JD8ZR4K8M2N6P9Q1S3T5V7W9",
+  "title": "Run failed",
+  "message": "Run run-1042 failed with a budget-exhaustion crash in token::transfer.",
+  "severity": "error",
+  "createdAt": "2026-09-24T11:03:12.000Z",
+  "read": false
+}
