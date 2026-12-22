@@ -10,6 +10,7 @@ export interface SeverityScoreChipProps {
         factors: { key: string; value: number; weighted: number }[];
         suggestedSeverity: 'informational' | 'low' | 'medium' | 'high' | 'critical';
         reasons: string[];
+        rulesVersion: number;
     };
     manualSeverity?: 'low' | 'medium' | 'high' | 'critical';
     onManualChange?: (severity: 'low' | 'medium' | 'high' | 'critical') => void;
@@ -29,6 +30,7 @@ interface SeverityScoreChipProps {
         factors: { key: string; value: number; weighted: number }[];
         suggestedSeverity: 'informational' | 'low' | 'medium' | 'high' | 'critical';
         reasons: string[];
+        rulesVersion: number;
     };
     manualSeverity?: 'low' | 'medium' | 'high' | 'critical';
     onManualChange?: (severity: 'low' | 'medium' | 'high' | 'critical') => void;
@@ -133,6 +135,10 @@ export default function SeverityScoreChip({
                     <ul className="mb-3 list-disc space-y-1 pl-5 text-sm text-zinc-700 dark:text-zinc-300">
                         {scored.reasons.map((reason, idx) => <li key={idx}>{reason}</li>)}
                     </ul>
+
+                    <p className="mb-3 text-xs text-zinc-500">
+                        Rules v{scored.rulesVersion}
+                    </p>
 
                     <h5 className="mb-2 text-xs font-medium text-zinc-500">
                         Context metrics (not used to assign severity)

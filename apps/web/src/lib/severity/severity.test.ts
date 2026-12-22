@@ -10,16 +10,18 @@ import {
     computeSeverityScore,
     assessSeverity,
     batchScoreClusters,
+    createBatchScorer,
     testMonotonicity,
     compareSeverity,
     normalizeFrequency,
     normalizeBlastRadius,
     normalizeNovelty,
     normalizeResourceImpact,
+    SEVERITY_RULES_VERSION,
     SEVERITY_WEIGHTS,
 } from './index';
 
-import { RunCluster } from './index';
+import type { HostOutcome, RunCluster, SeverityLevel } from './index';
 
 const createBaseCluster = (overrides: Partial<RunCluster> = {}): RunCluster => ({
     id: 'test-cluster',
@@ -176,14 +178,21 @@ describe('computeSeverityScore', () => {
         });
         const lowResult = computeSeverityScore(lowCluster, [lowCluster]);
         expect(lowResult.suggestedSeverity).toBe('low');
+        expect(lowResult.score).toBe(25);
+        expect(lowResult.rulesVersion).toBe(SEVERITY_RULES_VERSION);
 
-        const highCluster = createBaseCluster({
+        const rejectedCluster = createBaseCluster({
             count: 1000,
             avgResourceFee: 50000,
             hostOutcome: 'expected_rejection',
         });
-        const highResult = computeSeverityScore(highCluster, [highCluster]);
-        expect(highResult.suggestedSeverity).toBe('high');
+        const rejectedResult = computeSeverityScore(rejectedCluster, [rejectedCluster]);
+        expect(rejectedResult.suggestedSeverity).toBe('informational');
+        expect(rejectedResult.score).toBe(0);
+        expect(rejectedResult.reasons).toEqual([
+            'The host rejected the input as expected; this is not an observed defect.',
+        ]);
+        expect(rejectedResult.rulesVersion).toBe(SEVERITY_RULES_VERSION);
     });
 
     it('includes cluster reference', () => {
@@ -194,6 +203,102 @@ describe('computeSeverityScore', () => {
 });
 
 describe('assessSeverity', () => {
+    const outcomeMatrix: Array<{
+        label: string;
+        hostOutcome: HostOutcome | undefined;
+        expectedSeverity: SeverityLevel;
+        expectedScore: number;
+        expectedReason: string;
+    }> = [
+        {
+            label: 'omitted host outcome',
+            hostOutcome: undefined,
+            expectedSeverity: 'informational',
+            expectedScore: 0,
+            expectedReason: 'No host outcome or violated contract invariant was recorded; impact is unconfirmed.',
+        },
+        {
+            label: 'unknown',
+            hostOutcome: 'unknown',
+            expectedSeverity: 'informational',
+            expectedScore: 0,
+            expectedReason: 'No host outcome or violated contract invariant was recorded; impact is unconfirmed.',
+        },
+        {
+            label: 'expected_rejection',
+            hostOutcome: 'expected_rejection',
+            expectedSeverity: 'informational',
+            expectedScore: 0,
+            expectedReason: 'The host rejected the input as expected; this is not an observed defect.',
+        },
+        {
+            label: 'success',
+            hostOutcome: 'success',
+            expectedSeverity: 'low',
+            expectedScore: 25,
+            expectedReason: 'The host execution completed successfully with no reported invariant violation.',
+        },
+        {
+            label: 'unexpected_rejection',
+            hostOutcome: 'unexpected_rejection',
+            expectedSeverity: 'medium',
+            expectedScore: 50,
+            expectedReason: 'The host rejected an operation that was expected to complete.',
+        },
+        {
+            label: 'trap',
+            hostOutcome: 'trap',
+            expectedSeverity: 'high',
+            expectedScore: 75,
+            expectedReason: 'The host execution trapped unexpectedly.',
+        },
+        {
+            label: 'timeout',
+            hostOutcome: 'timeout',
+            expectedSeverity: 'high',
+            expectedScore: 75,
+            expectedReason: 'The host execution exceeded its time limit.',
+        },
+        {
+            label: 'budget_exceeded',
+            hostOutcome: 'budget_exceeded',
+            expectedSeverity: 'high',
+            expectedScore: 75,
+            expectedReason: 'The host execution exceeded its resource budget.',
+        },
+        {
+            label: 'unexpected_success',
+            hostOutcome: 'unexpected_success',
+            expectedSeverity: 'critical',
+            expectedScore: 100,
+            expectedReason: 'The host accepted an operation that was expected to be rejected.',
+        },
+    ];
+
+    it.each(outcomeMatrix)(
+        'maps $label to $expectedSeverity with exact explainability and rules version',
+        ({ hostOutcome, expectedSeverity, expectedScore, expectedReason }) => {
+            const cluster = createBaseCluster({
+                hostOutcome,
+                contractInvariants: [{ name: 'balance_nonnegative', outcome: 'held' }],
+            });
+
+            const decision = assessSeverity(cluster);
+            expect(decision).toEqual({
+                severity: expectedSeverity,
+                score: expectedScore,
+                reasons: [expectedReason],
+                rulesVersion: SEVERITY_RULES_VERSION,
+            });
+
+            const scored = computeSeverityScore(cluster, [cluster]);
+            expect(scored.suggestedSeverity).toBe(expectedSeverity);
+            expect(scored.score).toBe(expectedScore);
+            expect(scored.reasons).toEqual([expectedReason]);
+            expect(scored.rulesVersion).toBe(SEVERITY_RULES_VERSION);
+        }
+    );
+
     it('treats expected host rejections as informational and explains why', () => {
         const decision = assessSeverity(createBaseCluster({
             hostOutcome: 'expected_rejection',
@@ -205,6 +310,7 @@ describe('assessSeverity', () => {
         expect(decision.reasons).toEqual([
             'The host rejected the input as expected; this is not an observed defect.',
         ]);
+        expect(decision.rulesVersion).toBe(SEVERITY_RULES_VERSION);
     });
 
     it('makes a violated contract invariant critical even after an expected rejection', () => {
@@ -213,32 +319,144 @@ describe('assessSeverity', () => {
             contractInvariants: [{ name: 'balance_nonnegative', outcome: 'violated' }],
         }));
 
-        expect(decision.severity).toBe('critical');
-        expect(decision.reasons[0]).toContain('balance_nonnegative');
+        expect(decision).toEqual({
+            severity: 'critical',
+            score: 100,
+            reasons: ['Contract invariant violated: balance_nonnegative.'],
+            rulesVersion: SEVERITY_RULES_VERSION,
+        });
+    });
+
+    it('lists multiple violated invariants in explainability reasons with plural wording', () => {
+        const decision = assessSeverity(createBaseCluster({
+            hostOutcome: 'success',
+            contractInvariants: [
+                { name: 'balance_nonnegative', outcome: 'violated' },
+                { name: 'auth_required', outcome: 'held' },
+                { name: 'supply_conserved', outcome: 'violated' },
+                { name: 'fee_bounded', outcome: 'not_checked' },
+            ],
+        }));
+
+        expect(decision).toEqual({
+            severity: 'critical',
+            score: 100,
+            reasons: ['Contract invariants violated: balance_nonnegative, supply_conserved.'],
+            rulesVersion: SEVERITY_RULES_VERSION,
+        });
+    });
+
+    it('does not escalate when invariants are only held or not_checked', () => {
+        const decision = assessSeverity(createBaseCluster({
+            hostOutcome: 'expected_rejection',
+            contractInvariants: [
+                { name: 'balance_nonnegative', outcome: 'held' },
+                { name: 'fee_bounded', outcome: 'not_checked' },
+            ],
+        }));
+
+        expect(decision.severity).toBe('informational');
+        expect(decision.score).toBe(0);
+        expect(decision.reasons).toEqual([
+            'The host rejected the input as expected; this is not an observed defect.',
+        ]);
     });
 
     it('uses the observed outcome instead of frequency, resource estimates, or input classification', () => {
         const cluster = createBaseCluster({
             count: 100_000,
+            severity: 'critical',
             failureCategory: 'InvariantViolation',
             avgResourceFee: 1_000_000,
+            cpuInstructions: 100_000_000,
+            memoryBytes: 100_000_000,
+            firstSeen: new Date().toISOString(),
             hostOutcome: 'unexpected_rejection',
         });
 
+        const allClusters = [
+            cluster,
+            { ...cluster, id: 'c-auth', area: 'auth' },
+            { ...cluster, id: 'c-budget', area: 'budget' },
+            { ...cluster, id: 'c-xdr', area: 'xdr' },
+        ];
+
         const decision = assessSeverity(cluster);
-        expect(decision.severity).toBe('medium');
-        expect(decision.reasons[0]).toContain('host rejected');
+        expect(decision).toEqual({
+            severity: 'medium',
+            score: 50,
+            reasons: ['The host rejected an operation that was expected to complete.'],
+            rulesVersion: SEVERITY_RULES_VERSION,
+        });
+
+        const scored = computeSeverityScore(cluster, allClusters);
+        expect(scored.suggestedSeverity).toBe('medium');
+        expect(scored.score).toBe(50);
+        expect(scored.reasons).toEqual(decision.reasons);
+    });
+
+    it('never escalates expected rejection to critical regardless of context metrics', () => {
+        const cluster = createBaseCluster({
+            count: 1_000_000,
+            severity: 'critical',
+            failureCategory: 'Panic',
+            avgResourceFee: 10_000_000,
+            cpuInstructions: 100_000_000,
+            memoryBytes: 100_000_000,
+            firstSeen: new Date().toISOString(),
+            hostOutcome: 'expected_rejection',
+        });
+        const allClusters = [
+            cluster,
+            { ...cluster, id: 'c-auth', area: 'auth' },
+            { ...cluster, id: 'c-budget', area: 'budget' },
+            { ...cluster, id: 'c-xdr', area: 'xdr' },
+        ];
+
+        const scored = computeSeverityScore(cluster, allClusters);
+        expect(scored.suggestedSeverity).toBe('informational');
+        expect(scored.score).toBe(0);
+        expect(scored.reasons).toEqual([
+            'The host rejected the input as expected; this is not an observed defect.',
+        ]);
+        expect(scored.rulesVersion).toBe(SEVERITY_RULES_VERSION);
     });
 
     it('does not infer impact when host outcome and invariant evidence are absent', () => {
         const decision = assessSeverity(createBaseCluster({
             count: 100_000,
+            severity: 'critical',
             failureCategory: 'Panic',
             avgResourceFee: 1_000_000,
+            cpuInstructions: 100_000_000,
+            memoryBytes: 100_000_000,
         }));
 
-        expect(decision.severity).toBe('informational');
-        expect(decision.reasons[0]).toContain('impact is unconfirmed');
+        expect(decision).toEqual({
+            severity: 'informational',
+            score: 0,
+            reasons: ['No host outcome or violated contract invariant was recorded; impact is unconfirmed.'],
+            rulesVersion: SEVERITY_RULES_VERSION,
+        });
+    });
+
+    it('versions decisions consistently across single and batch scoring APIs', () => {
+        expect(Number.isInteger(SEVERITY_RULES_VERSION)).toBe(true);
+        expect(SEVERITY_RULES_VERSION).toBeGreaterThan(0);
+
+        const clusters = [
+            createBaseCluster({ id: 'c1', hostOutcome: 'expected_rejection' }),
+            createBaseCluster({ id: 'c2', hostOutcome: 'trap' }),
+        ];
+
+        for (const scored of batchScoreClusters(clusters, clusters)) {
+            expect(scored.rulesVersion).toBe(SEVERITY_RULES_VERSION);
+        }
+
+        const scorer = createBatchScorer(clusters);
+        for (const scored of scorer(clusters)) {
+            expect(scored.rulesVersion).toBe(SEVERITY_RULES_VERSION);
+        }
     });
 });
 
