@@ -5,6 +5,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -25,6 +26,7 @@ export interface FixtureValidationResult {
   compiled: boolean;
   passed: boolean;
   deterministic: boolean;
+  executionHash?: string;
   error?: string;
 }
 
@@ -33,20 +35,29 @@ export interface FixtureValidationReport {
   results: FixtureValidationResult[];
 }
 
-function fail(fixture: GeneratedFixture, error: unknown): FixtureValidationResult {
+function fail(
+  fixture: GeneratedFixture,
+  error: unknown,
+  compiled = false,
+): FixtureValidationResult {
   const message = error instanceof Error ? error.message : String(error);
   return {
     fixtureId: fixture.id,
     format: fixture.format,
-    compiled: false,
+    compiled,
     passed: false,
     deterministic: false,
     error: `${fixture.id}: ${message}`,
   };
 }
 
+function hashExecution(output: string): string {
+  return createHash('sha256').update(output).digest('hex');
+}
+
 function validateTsFixture(fixture: GeneratedFixture): FixtureValidationResult {
   const dir = mkdtempSync(path.join(tmpdir(), 'crashlab-ts-fixture-'));
+  let compiled = false;
   try {
     const file = path.join(dir, 'fixture.mjs');
     // The generated snippet is a reproducer template with a placeholder call.
@@ -61,10 +72,22 @@ function validateTsFixture(fixture: GeneratedFixture): FixtureValidationResult {
     const harness = `function describe(name,fn){fn();}\nfunction it(name,fn,_t){ if(typeof fn==='function') fn(); }\nfunction expect(v){return {toEqual(e){const a=JSON.stringify(v),b=JSON.stringify(e); if(a!==b) throw new Error('assertion failed: '+a+' !== '+b);}};}\n${runnable}\nprocess.stdout.write('ok');`;
     writeFileSync(file, harness, 'utf8');
     execFileSync(process.execPath, ['--check', file], { stdio: 'pipe', timeout: 10000 });
-    execFileSync(process.execPath, [file], { stdio: 'pipe', timeout: 10000 });
-    return { fixtureId: fixture.id, format: fixture.format, compiled: true, passed: true, deterministic: true };
+    compiled = true;
+    const output = execFileSync(process.execPath, [file], {
+      encoding: 'utf8',
+      stdio: 'pipe',
+      timeout: 10000,
+    });
+    return {
+      fixtureId: fixture.id,
+      format: fixture.format,
+      compiled,
+      passed: true,
+      deterministic: true,
+      executionHash: hashExecution(output),
+    };
   } catch (error) {
-    return fail(fixture, error);
+    return fail(fixture, error, compiled);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -72,6 +95,7 @@ function validateTsFixture(fixture: GeneratedFixture): FixtureValidationResult {
 
 function validateRustFixture(fixture: GeneratedFixture): FixtureValidationResult {
   const dir = mkdtempSync(path.join(tmpdir(), 'crashlab-rs-fixture-'));
+  let compiled = false;
   try {
     const file = path.join(dir, 'fixture.rs');
     // Compile as a standalone Rust test harness with a minimal soroban-sdk shim.
@@ -100,10 +124,22 @@ macro_rules! vec { ($($x:expr),* $(,)?) => { soroban_sdk::Vec::<u8>(std::vec![$(
       stdio: 'pipe',
       timeout: 120000,
     });
-    execFileSync(path.join(dir, 'fixture_test'), [], { stdio: 'pipe', timeout: 30000 });
-    return { fixtureId: fixture.id, format: fixture.format, compiled: true, passed: true, deterministic: true };
+    compiled = true;
+    const output = execFileSync(path.join(dir, 'fixture_test'), [], {
+      encoding: 'utf8',
+      stdio: 'pipe',
+      timeout: 30000,
+    });
+    return {
+      fixtureId: fixture.id,
+      format: fixture.format,
+      compiled,
+      passed: true,
+      deterministic: true,
+      executionHash: hashExecution(output),
+    };
   } catch (error) {
-    return fail(fixture, error);
+    return fail(fixture, error, compiled);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -111,6 +147,7 @@ macro_rules! vec { ($($x:expr),* $(,)?) => { soroban_sdk::Vec::<u8>(std::vec![$(
 
 function validatePythonFixture(fixture: GeneratedFixture): FixtureValidationResult {
   const dir = mkdtempSync(path.join(tmpdir(), 'crashlab-py-fixture-'));
+  let compiled = false;
   try {
     const shim = `class SorobanRpc:\n    def __init__(self,*a,**k):\n        pass\nclass Contract:\n    def __init__(self,*a,**k):\n        pass\nclass xdr:\n    pass\n`;
     writeFileSync(path.join(dir, 'stellar_sdk.py'), shim, 'utf8');
@@ -141,15 +178,24 @@ if __name__ == "__main__":`,
       cwd: dir,
       env: { ...process.env, PYTHONPATH: dir },
     });
-    execFileSync('python3', [file], {
+    compiled = true;
+    const output = execFileSync('python3', [file], {
+      encoding: 'utf8',
       stdio: 'pipe',
       timeout: 15000,
       cwd: dir,
       env: { ...process.env, PYTHONPATH: dir },
     });
-    return { fixtureId: fixture.id, format: fixture.format, compiled: true, passed: true, deterministic: true };
+    return {
+      fixtureId: fixture.id,
+      format: fixture.format,
+      compiled,
+      passed: true,
+      deterministic: true,
+      executionHash: hashExecution(output),
+    };
   } catch (error) {
-    return fail(fixture, error);
+    return fail(fixture, error, compiled);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -168,6 +214,17 @@ export function validateGeneratedFixtures(fixtures: GeneratedFixture[]): Fixture
     const second = validateGeneratedFixture(fixture);
     if (!second.passed) {
       return { ...second, deterministic: false, error: second.error ?? `${fixture.id}: non-deterministic validation failure` };
+    }
+    if (
+      first.compiled !== second.compiled ||
+      first.passed !== second.passed ||
+      first.executionHash !== second.executionHash
+    ) {
+      return {
+        ...first,
+        deterministic: false,
+        error: `${fixture.id}: repeated execution produced different results`,
+      };
     }
     return first;
   });

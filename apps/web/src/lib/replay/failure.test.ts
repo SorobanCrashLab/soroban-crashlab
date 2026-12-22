@@ -120,6 +120,22 @@ describe('replay context failures', () => {
     expect(legacy.message).toContain('schema 2');
   });
 
+  it('preserves host-reported artifact drift in the failure presented to users', () => {
+    const failure = describeReplayContextError({
+      code: 'artifact-changed',
+      field: 'artifact.wasmHash',
+      expected: 'sha256:pinned',
+      actual: 'sha256:host-result',
+      message: 'host executed another artifact',
+      guidance: 'restore the pinned artifact',
+    });
+
+    expect(failure.reason).toBe('artifact-changed');
+    expect(failure.retryable).toBe(false);
+    expect(failure.message).toContain('sha256:pinned');
+    expect(failure.message).toContain('sha256:host-result');
+  });
+
   it('classifies context signals before runner availability', () => {
     expect(
       classifyReplayFailure({

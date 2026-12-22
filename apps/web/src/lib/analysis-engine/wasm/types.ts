@@ -318,6 +318,7 @@ export interface AnalysisTelemetryEvent {
   type:
     | 'task_completed'
     | 'task_cancelled'
+    | 'task_timeout'
     | 'task_failed'
     | 'fallback_triggered'
     | 'oom_guard_tripped'
@@ -332,12 +333,15 @@ export interface AnalysisTelemetryEvent {
   timestamp: number;
 }
 
-/** Explicit error codes for memory safety, cancellation, and validation. */
+/** Explicit error codes for memory safety, cancellation, timeouts, and WASM sandboxing. */
 export type AnalysisErrorCode =
   | 'OOM_LIMIT_EXCEEDED'
   | 'TASK_CANCELLED'
+  | 'TASK_TIMEOUT'
   | 'SCHEMA_VALIDATION_FAILED'
   | 'WASM_UNAVAILABLE'
+  | 'WASM_MALFORMED'
+  | 'WASM_TRAP'
   | 'WORKER_CRASHED';
 
 export class AnalysisEngineError extends Error {

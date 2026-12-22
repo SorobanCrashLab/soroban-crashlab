@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 interface OnboardingWizardProps {
   isOpen: boolean;
@@ -75,32 +76,14 @@ const WIZARD_STEPS: WizardStep[] = [
 
 export default function OnboardingWizard({ isOpen, onClose }: OnboardingWizardProps) {
   const [currentStep, setCurrentStep] = useState(0);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    // Focus trap - simplified version
-    const handleTab = (event: KeyboardEvent) => {
-      if (event.key === 'Tab') {
-        // Focus management would go here in production
-        // For now, Escape to close is sufficient
-      }
-    };
-
-    window.addEventListener('keydown', handleEscape);
-    window.addEventListener('keydown', handleTab);
-
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-      window.removeEventListener('keydown', handleTab);
-    };
-  }, [isOpen, onClose]);
+  useFocusTrap({
+    containerRef: dialogRef,
+    active: isOpen,
+    onClose,
+    role: 'dialog',
+  });
 
   if (!isOpen) return null;
 
@@ -137,6 +120,7 @@ export default function OnboardingWizard({ isOpen, onClose }: OnboardingWizardPr
 
       {/* Wizard Modal */}
       <div
+        ref={dialogRef}
         className="relative w-full max-w-3xl max-h-full overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950"
         role="dialog"
         aria-modal="true"

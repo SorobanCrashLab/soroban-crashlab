@@ -9,7 +9,7 @@
  * Reports are written to test-results/a11y/ and uploaded as CI artifacts.
  */
 import { test, expect } from './fixtures';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -253,5 +253,230 @@ test.describe('Landing page decorative SVGs', () => {
         (text && text.trim().length > 0) || Boolean(hasAriaLabel) || Boolean(hasAssociatedLabel);
       expect(hasAscessibleLabel).toBe(true);
     }
+  });
+});
+
+/**
+ * Verifies WCAG 2.1/2.2 dialog semantics, keyboard focus trapping (Tab and
+ * Shift+Tab cycling strictly inside the dialog), axe compliance while open,
+ * and Escape dismissal + focus restoration.
+ */
+async function assertDialogFocusTrapAndEscape(
+  page: Page,
+  dialog: Locator,
+  scope: string,
+  expectedRestoreFocus?: Locator,
+): Promise<void> {
+  await expect(dialog).toBeVisible({ timeout: 10_000 });
+
+  const role = await dialog.getAttribute('role');
+  expect(role === 'dialog' || role === 'alertdialog', `${scope}: expected role="dialog" or "alertdialog"`).toBe(true);
+
+  const ariaLabel = await dialog.getAttribute('aria-label');
+  const ariaLabelledBy = await dialog.getAttribute('aria-labelledby');
+  expect(
+    Boolean(ariaLabel?.trim()) || Boolean(ariaLabelledBy?.trim()),
+    `${scope}: dialog must have an accessible name via aria-label or aria-labelledby`,
+  ).toBe(true);
+
+  // Focus must move inside the dialog when opened.
+  await expect(async () => {
+    const inside = await dialog.evaluate((el) => el.contains(document.activeElement));
+    expect(inside).toBe(true);
+  }).toPass({ timeout: 5_000 });
+
+  // Axe scan while dialog is open.
+  await scanAndEnforce(page, scope);
+
+  // Forward Tab cycling must keep focus strictly trapped inside the dialog.
+  for (let step = 0; step < 12; step += 1) {
+    await page.keyboard.press('Tab');
+    const stillInside = await dialog.evaluate((el) => el.contains(document.activeElement));
+    expect(stillInside, `${scope}: focus escaped dialog on forward Tab #${step + 1}`).toBe(true);
+  }
+
+  // Backward Shift+Tab cycling must also stay strictly trapped inside the dialog.
+  for (let step = 0; step < 6; step += 1) {
+    await page.keyboard.press('Shift+Tab');
+    const stillInside = await dialog.evaluate((el) => el.contains(document.activeElement));
+    expect(stillInside, `${scope}: focus escaped dialog on Shift+Tab #${step + 1}`).toBe(true);
+  }
+
+  // Pressing Escape must dismiss the dialog.
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden({ timeout: 5_000 });
+
+  // Focus must return to the triggering control when provided.
+  if (expectedRestoreFocus) {
+    await expect(expectedRestoreFocus).toBeFocused({ timeout: 5_000 });
+  }
+}
+
+/**
+ * Verifies WAI-ARIA Tabs pattern: labeled tablist, single roving tab stop,
+ * `aria-selected` / `aria-controls` / `aria-labelledby` pairing, Arrow/Home/End
+ * keyboard navigation, and zero axe violations.
+ */
+async function assertTablistAriaPattern(
+  page: Page,
+  tablist: Locator,
+  scope: string,
+): Promise<void> {
+  await expect(tablist).toBeVisible({ timeout: 10_000 });
+
+  const ariaLabel = await tablist.getAttribute('aria-label');
+  const ariaLabelledBy = await tablist.getAttribute('aria-labelledby');
+  expect(
+    Boolean(ariaLabel?.trim()) || Boolean(ariaLabelledBy?.trim()),
+    `${scope}: tablist must have an accessible name`,
+  ).toBe(true);
+
+  const tabs = tablist.getByRole('tab');
+  const tabCount = await tabs.count();
+  expect(tabCount, `${scope}: tablist must contain at least 2 tabs`).toBeGreaterThanOrEqual(2);
+
+  // Exactly one tab selected initially with roving tabindex (0 for selected, -1 for others).
+  await expect(tablist.getByRole('tab', { selected: true })).toHaveCount(1);
+  for (let i = 0; i < tabCount; i += 1) {
+    const tab = tabs.nth(i);
+    const isSelected = (await tab.getAttribute('aria-selected')) === 'true';
+    const tabIndex = await tab.getAttribute('tabindex');
+    expect(tabIndex, `${scope}: tab #${i} roving tabindex`).toBe(isSelected ? '0' : '-1');
+
+    const controlsId = await tab.getAttribute('aria-controls');
+    const tabId = await tab.getAttribute('id');
+    expect(controlsId, `${scope}: tab #${i} must declare aria-controls`).toBeTruthy();
+    if (isSelected && controlsId) {
+      const panel = page.locator(`[id="${controlsId}"]`);
+      await expect(panel).toHaveAttribute('role', 'tabpanel');
+      if (tabId) {
+        await expect(panel).toHaveAttribute('aria-labelledby', tabId);
+      }
+      await expect(panel).toBeVisible();
+    }
+  }
+
+  // Exercise keyboard navigation: focus first tab -> ArrowRight -> End -> Home -> ArrowLeft (wrap).
+  const firstTab = tabs.first();
+  await firstTab.focus();
+  await expect(firstTab).toBeFocused();
+
+  await page.keyboard.press('ArrowRight');
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.nth(1)).toBeFocused();
+  await expect(tabs.nth(1)).toHaveAttribute('tabindex', '0');
+  await expect(firstTab).toHaveAttribute('tabindex', '-1');
+
+  // Verify the newly selected tab's controlled tabpanel is visible and properly paired.
+  const secondControlsId = await tabs.nth(1).getAttribute('aria-controls');
+  const secondTabId = await tabs.nth(1).getAttribute('id');
+  if (secondControlsId) {
+    const secondPanel = page.locator(`[id="${secondControlsId}"]`);
+    await expect(secondPanel).toHaveAttribute('role', 'tabpanel');
+    if (secondTabId) {
+      await expect(secondPanel).toHaveAttribute('aria-labelledby', secondTabId);
+    }
+    await expect(secondPanel).toBeVisible();
+  }
+
+  await page.keyboard.press('End');
+  await expect(tabs.nth(tabCount - 1)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.nth(tabCount - 1)).toBeFocused();
+
+  await page.keyboard.press('Home');
+  await expect(firstTab).toHaveAttribute('aria-selected', 'true');
+  await expect(firstTab).toBeFocused();
+
+  await page.keyboard.press('ArrowLeft');
+  await expect(tabs.nth(tabCount - 1)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.nth(tabCount - 1)).toBeFocused();
+
+  await scanAndEnforce(page, scope);
+}
+
+test.describe('Dialog, tab, and live-region a11y regression suite (#2579)', () => {
+  test('Command Palette dialog traps focus, passes axe, and restores focus on Escape', async ({ page }) => {
+    await page.goto('/runs');
+    await page.waitForLoadState('load');
+
+    const trigger = page.getByRole('button').first();
+    await expect(trigger).toBeVisible();
+    await trigger.focus();
+    await expect(trigger).toBeFocused();
+
+    // CommandPalette is dynamically imported in DeferredAppChrome; retry Ctrl+K until hydrated.
+    const dialog = page.getByRole('dialog').first();
+    await expect(async () => {
+      await trigger.focus();
+      await page.keyboard.press('Control+k');
+      await expect(dialog).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 15_000 });
+
+    await assertDialogFocusTrapAndEscape(page, dialog, 'dialog-command-palette', trigger);
+  });
+
+  test('Keyboard Shortcut Cheatsheet dialog traps focus, passes axe, and restores focus on Escape', async ({ page }) => {
+    await page.goto('/runs');
+    await page.waitForLoadState('load');
+
+    const trigger = page.getByRole('button').first();
+    await expect(trigger).toBeVisible();
+    await trigger.focus();
+    await expect(trigger).toBeFocused();
+
+    // Cheatsheet modal is dynamically imported in DeferredAppChrome; retry "?" until hydrated.
+    const dialog = page.getByRole('dialog').first();
+    await expect(async () => {
+      await trigger.focus();
+      await page.keyboard.press('Shift+?');
+      await expect(dialog).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 15_000 });
+
+    await assertDialogFocusTrapAndEscape(page, dialog, 'dialog-shortcut-cheatsheet', trigger);
+  });
+
+  test('Onboarding Wizard dialog traps focus, passes axe, and closes on Escape', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.removeItem('crashlab:onboarding-wizard-complete:v1');
+    });
+    await page.goto('/dashboard');
+    await page.waitForLoadState('load');
+
+    const dialog = page.getByRole('dialog', { name: /Welcome to CrashLab/i });
+    await assertDialogFocusTrapAndEscape(page, dialog, 'dialog-onboarding-wizard');
+  });
+
+  test('Run Workspace tabs follow full WAI-ARIA tab pattern and pass axe', async ({ page }) => {
+    await page.goto('/runs/run-1000');
+    await page.waitForLoadState('load');
+
+    const tablist = page.getByRole('tablist', { name: 'Investigation panels' });
+    await assertTablistAriaPattern(page, tablist, 'tabs-run-workspace');
+  });
+
+  test('Campaign Console tabs follow full WAI-ARIA tab pattern and pass axe', async ({ page }) => {
+    await page.goto('/campaigns/campaign-1');
+    await page.waitForLoadState('load');
+
+    const tablists = page.getByRole('tablist');
+    const count = await tablists.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i += 1) {
+      await assertTablistAriaPattern(page, tablists.nth(i), `tabs-campaign-console-${i}`);
+    }
+  });
+
+  test('persistent polite and assertive screen-reader live regions are mounted in the app shell', async ({ page }) => {
+    await page.goto('/runs');
+    await page.waitForLoadState('load');
+
+    const polite = page.getByTestId('sr-announcer-polite');
+    const assertive = page.getByTestId('sr-announcer-assertive');
+
+    await expect(polite).toHaveAttribute('aria-live', 'polite');
+    await expect(polite).toHaveAttribute('aria-atomic', 'true');
+    await expect(assertive).toHaveAttribute('role', 'alert');
+    await expect(assertive).toHaveAttribute('aria-live', 'assertive');
+    await expect(assertive).toHaveAttribute('aria-atomic', 'true');
   });
 });

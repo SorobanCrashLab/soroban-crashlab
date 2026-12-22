@@ -12,6 +12,7 @@ import {
   type LoaderFeatureFlags,
 } from '../wasm/loader';
 import {
+  AnalysisEngineError,
   type AnalysisRequestPayload,
   type AnalysisStreamChunk,
   type TaskPriority,
@@ -39,6 +40,7 @@ export interface PoolSubmitOptions {
   taskId?: string;
   priority?: TaskPriority;
   chunkSize?: number;
+  timeoutMs?: number;
   signal?: AbortSignal;
   onProgress?: (chunk: AnalysisStreamChunk) => void;
   flags?: LoaderFeatureFlags;
@@ -50,6 +52,7 @@ export interface PoolMetricsSnapshot {
   queuedTasks: number;
   completedTasks: number;
   cancelledTasks: number;
+  timedOutTasks: number;
   failedTasks: number;
 }
 
@@ -64,6 +67,7 @@ export class AnalysisWorkerPool {
   private activeWorkers = 0;
   private completedTasks = 0;
   private cancelledTasks = 0;
+  private timedOutTasks = 0;
   private failedTasks = 0;
   private taskSeq = 0;
 
@@ -165,6 +169,7 @@ export class AnalysisWorkerPool {
       queuedTasks: this.scheduler.size,
       completedTasks: this.completedTasks,
       cancelledTasks: this.cancelledTasks,
+      timedOutTasks: this.timedOutTasks,
       failedTasks: this.failedTasks,
     };
   }
@@ -198,10 +203,24 @@ export class AnalysisWorkerPool {
       controller: AbortController;
     };
 
+    const timeoutMs =
+      typeof options.timeoutMs === 'number' && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
+        ? options.timeoutMs
+        : undefined;
+    let timedOut = false;
+    const timeoutHandle =
+      timeoutMs !== undefined
+        ? setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+          }, timeoutMs)
+        : null;
+
     try {
       const output = await executeAnalysisTaskChunked(request, {
         taskId: descriptor.id,
         chunkSize: options.chunkSize ?? this.defaultChunkSize,
+        timeoutMs,
         signal: controller.signal,
         isCancelled: (id) => this.scheduler.isCancelled(id) || controller.signal.aborted,
         onProgress: descriptor.onProgress,
@@ -219,6 +238,33 @@ export class AnalysisWorkerPool {
       });
       descriptor.resolve(output);
     } catch (error) {
+      const isTimeout =
+        timedOut ||
+        (error instanceof Error &&
+          'code' in error &&
+          (error as { code?: string }).code === 'TASK_TIMEOUT');
+
+      if (isTimeout) {
+        const timeoutErr =
+          error instanceof AnalysisEngineError && error.code === 'TASK_TIMEOUT'
+            ? error
+            : new AnalysisEngineError(
+                'TASK_TIMEOUT',
+                `Analysis task "${descriptor.id}" exceeded hard timeout (${timeoutMs ?? 0}ms).`,
+                { taskId: descriptor.id, timeoutMs },
+              );
+        this.timedOutTasks += 1;
+        this.failedTasks += 1;
+        emitAnalysisTelemetry({
+          type: 'task_timeout',
+          operation: descriptor.operation,
+          durationMs: Math.max(0, Date.now() - startedAt),
+          reason: timeoutErr.message,
+        });
+        descriptor.reject(timeoutErr);
+        return;
+      }
+
       const isCancelled =
         controller.signal.aborted ||
         this.scheduler.isCancelled(descriptor.id) ||
@@ -243,6 +289,7 @@ export class AnalysisWorkerPool {
       }
       descriptor.reject(error);
     } finally {
+      if (timeoutHandle !== null) clearTimeout(timeoutHandle);
       this.activeAbortControllers.delete(descriptor.id);
       this.activeWorkers = Math.max(0, this.activeWorkers - 1);
       this.pumpQueue();

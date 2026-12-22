@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildMockRuns } from '../../../mockRuns';
-import { ComparisonTooLargeError, compareSides } from '@/lib/comparison/delta';
+import {
+  ComparisonSchemaMismatchError,
+  ComparisonTooLargeError,
+  compareSides,
+} from '@/lib/comparison/delta';
 import { toComparisonSide } from '@/lib/comparison/from-run';
 import { matchesComparisonFilter, decodeComparisonSearch } from '@/lib/comparison/url-state';
 import { errorResponse, status, successResponse } from '@/lib/api-response-utils';
@@ -96,6 +100,17 @@ export async function GET(request: NextRequest) {
           limit: error.limit,
         },
         { status: status.unprocessableEntity },
+      );
+    }
+    if (error instanceof ComparisonSchemaMismatchError) {
+      return NextResponse.json(
+        {
+          error: safeErrorMessage(error),
+          code: 'COMPARISON_SCHEMA_MISMATCH',
+          baseVersion: error.baseVersion,
+          candidateVersion: error.candidateVersion,
+        },
+        { status: status.conflict },
       );
     }
     throw error;

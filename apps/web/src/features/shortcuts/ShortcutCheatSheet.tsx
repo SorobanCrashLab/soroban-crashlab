@@ -7,7 +7,8 @@
  * non-keyboard UI alternatives and audit-safety indicators (#2315).
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import {
   formatShortcutForPlatform,
   type EffectiveShortcutBinding,
@@ -40,6 +41,14 @@ export function ShortcutCheatSheet({
   const [query, setQuery] = useState('');
   const [surfaceFilter, setSurfaceFilter] = useState<ShortcutSurface | 'all'>('all');
   const [platformFormat, setPlatformFormat] = useState<'standard' | 'mac'>('standard');
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap({
+    containerRef: dialogRef,
+    active: isOpen,
+    onClose,
+    role: 'dialog',
+  });
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -72,6 +81,7 @@ export function ShortcutCheatSheet({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="shortcut-cheatsheet-title"

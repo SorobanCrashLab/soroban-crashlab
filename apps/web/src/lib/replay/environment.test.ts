@@ -228,6 +228,48 @@ describe('host-backed replay context', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('rejects a host result that reports a different artifact after execution', () => {
+    const { host, calls } = createToyHost();
+    const execute = host.execute.bind(host);
+    host.execute = (input) => ({
+      ...execute(input),
+      artifactHash: 'sha256:wasm-other',
+    });
+
+    const execution = replayAgainstContext(createBundle(), host);
+
+    expect(execution.ok).toBe(false);
+    if (execution.ok) return;
+    expect(execution.error).toMatchObject({
+      code: 'artifact-changed',
+      field: 'artifact.wasmHash',
+      expected: ARTIFACT.wasmHash,
+      actual: 'sha256:wasm-other',
+    });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('rejects a host result that reports a different ledger after execution', () => {
+    const { host, calls } = createToyHost();
+    const execute = host.execute.bind(host);
+    host.execute = (input) => ({
+      ...execute(input),
+      ledgerRoot: 'sha256:ledger-other',
+    });
+
+    const execution = replayAgainstContext(createBundle(), host);
+
+    expect(execution.ok).toBe(false);
+    if (execution.ok) return;
+    expect(execution.error).toMatchObject({
+      code: 'ledger-changed',
+      field: 'ledger.ledgerRoot',
+      expected: LEDGER.ledgerRoot,
+      actual: 'sha256:ledger-other',
+    });
+    expect(calls).toHaveLength(1);
+  });
+
   it('detects a changed ledger snapshot root or entry count', () => {
     const changedRoot = createToyHost({
       ledger: { ledgerRoot: 'sha256:ledger-b', entryCount: LEDGER.entryCount },

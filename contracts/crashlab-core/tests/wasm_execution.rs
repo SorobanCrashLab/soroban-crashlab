@@ -18,9 +18,12 @@
 #![cfg(feature = "host-runner")]
 
 use crashlab_core::{CaseSeed, ContractRunner, HostContractRunner};
+use sha2::{Digest, Sha256};
 
 /// Bundled fixture, independent of `CRASHLAB_CONTRACT_WASM`.
 const BUNDLED_WASM: &[u8] = include_bytes!("../fixtures/soroban-example.wasm");
+const BUNDLED_WASM_SHA256: &str =
+    "5d67f5d74527129a4f3d13076f60911d5d66b42af15c726950f9d4e830c7500b";
 
 fn seed(id: u64, payload: Vec<u8>) -> CaseSeed {
     CaseSeed { id, payload }
@@ -63,6 +66,26 @@ fn bundled_fixture_executes_real_host_entrypoints() {
         .expect("uninitialized total_supply must execute in the host");
     assert_real_host_failure(&failure.signature.category, &failure.diagnostics);
     assert_ne!(success.signature_hash, failure.signature.signature_hash);
+}
+
+#[test]
+fn pinned_wasm_replays_with_identical_host_diagnostics() {
+    assert_eq!(
+        hex::encode(Sha256::digest(BUNDLED_WASM)),
+        BUNDLED_WASM_SHA256,
+        "the host replay matrix must execute the pinned WASM artifact"
+    );
+
+    let replay_seed = seed(2603, vec![0x00]);
+    let first = HostContractRunner::with_wasm(BUNDLED_WASM.to_vec())
+        .run_seed_with_diagnostics(&replay_seed)
+        .expect("first host execution must run the pinned WASM");
+    let replay = HostContractRunner::with_wasm(BUNDLED_WASM.to_vec())
+        .run_seed_with_diagnostics(&replay_seed)
+        .expect("replay must run the same pinned WASM");
+
+    assert_eq!(first, replay, "host diagnostics drifted on replay");
+    assert_real_host_failure(&first.signature.category, &first.diagnostics);
 }
 
 #[test]
