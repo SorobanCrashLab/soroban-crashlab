@@ -263,7 +263,7 @@ export default function CommandPalette() {
               ← {commandStack[commandStack.length - 1].title}
             </button>
           ) : (
-            <span aria-hidden="true" className="text-zinc-400">⌘K</span>
+            <span aria-hidden="true" className="text-zinc-600 dark:text-zinc-400">⌘K</span>
           )}
           <input
             ref={inputRef}
@@ -289,7 +289,7 @@ export default function CommandPalette() {
             type="button"
             onClick={closePalette}
             aria-label="Close command palette"
-            className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:hover:bg-zinc-800"
+            className="rounded-lg p-1 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-800 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-zinc-400 dark:hover:bg-zinc-800"
           >
             <span aria-hidden="true">Esc</span>
           </button>

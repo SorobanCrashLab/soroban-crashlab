@@ -5,7 +5,7 @@
  * are properly documented and accessible according to Wave 4 requirements.
  */
 
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 

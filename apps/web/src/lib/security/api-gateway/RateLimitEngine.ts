@@ -27,6 +27,8 @@ export interface IdentityContext {
   tenantId?: string;
 }
 
+import { buildRateLimitHeaders } from './rate-limit-headers';
+
 export interface RateLimitCheckResult {
   allowed: boolean;
   tier: IdentityTier;
@@ -241,16 +243,19 @@ export class RateLimitEngine {
     const policy = this.policies[policyClass] ?? this.policies.default;
     const now = Date.now();
 
-    // Check tiers in order of specificity: IP -> User -> API Key -> Tenant
+    // Check tiers in order of specificity: IP -> User -> API Key -> Tenant.
+    // When a tenant is known, namespace every bucket by tenant so one tenant
+    // cannot exhaust a shared bucket and starve others (fair per-tenant isolation).
+    const tenantScope = identity.tenantId ? `tenant:${identity.tenantId}:` : '';
     const tiers: Array<{ tier: IdentityTier; config: TieredRateLimitConfig; key: string }> = [
-      { tier: 'ip', config: policy.ip, key: `ip:${identity.ip}` },
+      { tier: 'ip', config: policy.ip, key: `${tenantScope}ip:${identity.ip}` },
     ];
 
     if (identity.userId) {
-      tiers.push({ tier: 'user', config: policy.user, key: `user:${identity.userId}` });
+      tiers.push({ tier: 'user', config: policy.user, key: `${tenantScope}user:${identity.userId}` });
     }
     if (identity.apiKeyId) {
-      tiers.push({ tier: 'apiKey', config: policy.apiKey, key: `apikey:${identity.apiKeyId}` });
+      tiers.push({ tier: 'apiKey', config: policy.apiKey, key: `${tenantScope}apikey:${identity.apiKeyId}` });
     }
     if (identity.tenantId) {
       tiers.push({ tier: 'tenant', config: policy.tenant, key: `tenant:${identity.tenantId}` });
@@ -450,19 +455,29 @@ export class RateLimitEngine {
   }
 
   /**
+   * Fairness snapshot across tenants. Each tenant has an isolated bucket,
+   * so usage/remaining is measured independently (no shared starvation).
+   */
+  async getTenantFairness(
+    tenantIds: string[],
+    policyClass: string = 'default'
+  ): Promise<Record<string, { used: number; remaining: number; limit: number }>> {
+    const policy = this.policies[policyClass] ?? this.policies.default;
+    const out: Record<string, { used: number; remaining: number; limit: number }> = {};
+    for (const tenantId of tenantIds) {
+      const usage = await this.getUsage({ ip: '0.0.0.0', tenantId }, policyClass);
+      const limit = policy.tenant.burstLimit;
+      const used = usage.tenant?.used ?? 0;
+      out[tenantId] = { used, remaining: Math.max(limit - used, 0), limit };
+    }
+    return out;
+  }
+
+  /**
    * Build standardized rate limit response headers
    */
   buildHeaders(result: RateLimitCheckResult): Record<string, string> {
-    const resetSeconds = Math.max(Math.ceil((result.resetAt - Date.now()) / 1000), 0);
-    
-    return {
-      'RateLimit-Limit': String(result.limit),
-      'RateLimit-Remaining': String(Math.max(result.remaining, 0)),
-      'RateLimit-Reset': String(resetSeconds),
-      'Retry-After': String(result.retryAfter),
-      'X-RateLimit-Policy': result.policyName,
-      'X-RateLimit-Tier': result.tier,
-    };
+    return buildRateLimitHeaders(result);
   }
 
   /**
@@ -491,12 +506,13 @@ export class RateLimitEngine {
     const now = Date.now();
     const usage: Record<string, any> = {};
 
+    const tenantScope = identity.tenantId ? `tenant:${identity.tenantId}:` : '';
     const tiers: Array<{ tier: IdentityTier; config: TieredRateLimitConfig; key: string }> = [
-      { tier: 'ip', config: policy.ip, key: `ip:${identity.ip}` },
+      { tier: 'ip', config: policy.ip, key: `${tenantScope}ip:${identity.ip}` },
     ];
 
-    if (identity.userId) tiers.push({ tier: 'user', config: policy.user, key: `user:${identity.userId}` });
-    if (identity.apiKeyId) tiers.push({ tier: 'apiKey', config: policy.apiKey, key: `apikey:${identity.apiKeyId}` });
+    if (identity.userId) tiers.push({ tier: 'user', config: policy.user, key: `${tenantScope}user:${identity.userId}` });
+    if (identity.apiKeyId) tiers.push({ tier: 'apiKey', config: policy.apiKey, key: `${tenantScope}apikey:${identity.apiKeyId}` });
     if (identity.tenantId) tiers.push({ tier: 'tenant', config: policy.tenant, key: `tenant:${identity.tenantId}` });
 
     for (const { tier, config, key } of tiers) {

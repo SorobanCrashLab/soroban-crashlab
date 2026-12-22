@@ -5,6 +5,7 @@ import {
   buildKeyspaceTree,
   decodeValue,
   diffSnapshots,
+  previewStorageValue,
   redactEntry,
   summarizeKeyspace,
   type AccessEvent,
@@ -51,6 +52,23 @@ describe('decodeValue', () => {
 
   it('honours a schema hint', () => {
     expect(decodeValue('anything', 'i128')).toMatchObject({ type: 'i128', confidence: 0.95 });
+  });
+});
+
+describe('previewStorageValue', () => {
+  it('truncates large values until the user explicitly expands them', () => {
+    const value = 'x'.repeat(5000);
+    expect(previewStorageValue(value)).toMatchObject({ text: `${'x'.repeat(512)}…`, truncated: true });
+    expect(previewStorageValue(value, true)).toEqual({
+      text: 'x'.repeat(4096),
+      truncated: true,
+      nextOffset: 4096,
+    });
+    expect(previewStorageValue(value, true, 4096)).toEqual({
+      text: 'x'.repeat(904),
+      truncated: false,
+      nextOffset: 5000,
+    });
   });
 });
 

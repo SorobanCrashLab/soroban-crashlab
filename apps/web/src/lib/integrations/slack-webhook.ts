@@ -274,7 +274,7 @@ export interface SlackAdapterOptions {
 
 export function createSlackAdapter(options: SlackAdapterOptions = {}) {
   const fetchImpl = options.fetchImpl ?? fetch;
-  const signal = createAbortSignal(options.timeoutMs);
+  const timeoutMs = options.timeoutMs; // one fresh deadline per request, not per adapter
 
   return {
     async sendNotification(
@@ -299,7 +299,7 @@ export function createSlackAdapter(options: SlackAdapterOptions = {}) {
           headers: {
             "Content-Type": "application/json",
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
           body: JSON.stringify(payload),
         });
 
@@ -338,7 +338,7 @@ export function createSlackAdapter(options: SlackAdapterOptions = {}) {
             "Content-Type": "application/json; charset=utf-8",
             Authorization: `Bearer ${config.botToken}`,
           },
-          signal,
+          signal: createAbortSignal(timeoutMs),
           body: JSON.stringify({
             channel: config.channel,
             text: fallbackText,

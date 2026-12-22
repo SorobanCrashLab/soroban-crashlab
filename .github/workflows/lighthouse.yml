@@ -44,11 +44,11 @@ jobs:
           echo "is_nightly=true" >> "$GITHUB_OUTPUT"
           echo "workflow=lighthouse" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.0
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.1.0
         with:
           node-version: 22
           cache: pnpm
@@ -77,6 +77,17 @@ jobs:
       # Pre-warm so Next's first-hit cost (dynamic segment render, the
       # dashboard's API fetch) lands outside the measured samples. This was the
       # largest single source of variance in the baseline study.
+      # The replay result page is keyed by a live job id, so create one now and
+      # hand its URL to both Lighthouse configs (#2625).
+      - name: Create a replay job to audit
+        run: |
+          job=$(curl -sf -X POST -H 'content-type: application/json' \
+            -d '{"runner":"mock"}' http://127.0.0.1:3210/api/runs/run-1024/replay \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write(String(j.jobId??""))})')
+          if [ -z "$job" ]; then echo "::error::could not create a replay job"; exit 1; fi
+          echo "LH_REPLAY_URL=http://127.0.0.1:3210/replay/$job" >> "$GITHUB_ENV"
+          curl -sf -o /dev/null "http://127.0.0.1:3210/replay/$job"
+
       - name: Pre-warm audited routes
         run: |
           for r in / /runs /runs/run-1024 /analytics /api/runs; do
@@ -129,6 +140,13 @@ jobs:
             echo "::error::Lighthouse budgets failed on retry — escalating to nightly health."
             exit 1
           fi
+
+      # #2625: per-route LCP/INP against the reviewed baselines in
+      # apps/web/lighthouse-baselines.json (budget breach, regression beyond
+      # tolerance, or a route that was not measured all fail the job).
+      - name: Check LCP/INP baselines
+        if: always() && steps.lhci.outcome != 'skipped'
+        run: node scripts/lighthouse-budgets.mjs
 
       - name: Build score table
         if: always()

@@ -34,6 +34,21 @@ npm run test:e2e:debug
 npx playwright test e2e/home.spec.ts
 ```
 
+## Browser Memory Budget
+
+`memory-budget.spec.ts` uses Chromium's documented Chrome DevTools Protocol
+`HeapProfiler.collectGarbage` and `Runtime.getHeapUsage` commands to measure
+the retained V8 JavaScript heap after 24 repetitions of the dashboard, triage,
+and runs routes. After warming those routes, the retained heap must be at most
+96 MiB and its increase from the warmed baseline must be at most 16 MiB. The
+test runs in Chromium because these metrics are provided through CDP.
+
+Run this memory regression suite with:
+
+```bash
+pnpm --dir apps/web exec playwright test e2e/memory-budget.spec.ts --project=chromium
+```
+
 ## Visual Regression
 
 `e2e/visual.spec.ts` captures the landing page (`/`) and Start flow (`/start`)

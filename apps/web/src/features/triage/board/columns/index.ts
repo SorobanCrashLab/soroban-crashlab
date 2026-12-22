@@ -1,13 +1,11 @@
-// WIP scaffold for issue #2282.
-
-import { TRIAGE_STATES, type TriageState } from "../workflow/stateMachine";
+import { TRIAGE_STATUSES, TRIAGE_STATUS_LABELS, type TriageStatus } from "@/lib/triage/types";
 
 export interface BoardColumn {
-  state: TriageState;
+  state: TriageStatus;
   label: string;
 }
 
-export const BOARD_COLUMNS: readonly BoardColumn[] = TRIAGE_STATES.map((state) => ({
+export const BOARD_COLUMNS: readonly BoardColumn[] = TRIAGE_STATUSES.map((state) => ({
   state,
-  label: state.charAt(0).toUpperCase() + state.slice(1),
+  label: TRIAGE_STATUS_LABELS[state],
 }));

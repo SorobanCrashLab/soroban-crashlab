@@ -35,12 +35,37 @@ export interface InvocationStep {
   condition?: string;
 }
 
+export interface LedgerContext {
+  /** Ledger sequence the invocation was recorded against. */
+  sequence: number;
+  /** ISO-8601 close time for the recorded ledger. */
+  timestamp: string;
+  /** Network passphrase (e.g. "Test SDF Network ; September 2015"). */
+  networkPassphrase: string;
+}
+
+export type AuthMode = 'none' | 'source_account' | 'simulate' | 'wallet';
+
+export interface InvocationAuthContext {
+  mode: AuthMode;
+  /** Optional secret material. Never exported; stripped by redactScenario(). */
+  secret?: string;
+}
+
+/**
+ * Versioned, replay-complete invocation record. Version 2 includes the full
+ * execution context (ledger, auth, artifact hash) required to replay.
+ */
 export interface InvocationScenario {
-  version: 1;
+  version: 2;
   name: string;
   network: string;
   invoker: string;
   budget: number;
+  ledger: LedgerContext;
+  auth: InvocationAuthContext;
+  /** Hash of the contract artifact/WASM the invocation targets. */
+  artifactHash: string;
   steps: InvocationStep[];
 }
 
@@ -102,6 +127,11 @@ export function validateScenario(scenario: InvocationScenario, specs: ContractSp
   if (!scenario.name.trim()) errors.push('Scenario name is required.');
   if (!scenario.steps.length) errors.push('Add at least one call.');
   if (!Number.isSafeInteger(scenario.budget) || scenario.budget < 1 || scenario.budget > 100_000_000) errors.push('Budget must be between 1 and 100,000,000 instructions.');
+  if (!Number.isSafeInteger(scenario.ledger.sequence) || scenario.ledger.sequence < 0) errors.push('Ledger sequence must be a non-negative integer.');
+  if (!scenario.ledger.timestamp || Number.isNaN(Date.parse(scenario.ledger.timestamp))) errors.push('Ledger timestamp must be a valid ISO-8601 timestamp.');
+  if (!scenario.ledger.networkPassphrase.trim()) errors.push('Ledger network passphrase is required.');
+  if (!['none', 'source_account', 'simulate', 'wallet'].includes(scenario.auth.mode)) errors.push('Auth mode is invalid.');
+  if (!/^[0-9a-fA-F]{64}$/.test(scenario.artifactHash)) errors.push('Artifact hash must be a 64-char hex SHA-256.');
   const ids = new Set<string>();
   scenario.steps.forEach((step, index) => {
     const prefix = `Step ${index + 1}`;
@@ -121,4 +151,61 @@ export function isContractSpec(value: unknown): value is ContractSpec {
   const spec = value as ContractSpec;
   return typeof spec.contractId === 'string' && typeof spec.name === 'string' && typeof spec.network === 'string'
     && Array.isArray(spec.functions) && spec.functions.every((fn) => typeof fn.name === 'string' && Array.isArray(fn.args));
+}
+
+export class LegacyScenarioError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'LegacyScenarioError';
+  }
+}
+
+/** Strip sensitive auth material before sharing/exporting a scenario. */
+export function redactScenario(scenario: InvocationScenario): InvocationScenario {
+  const { secret: _secret, ...safeAuth } = scenario.auth;
+  return { ...scenario, auth: safeAuth };
+}
+
+function isLedgerContext(value: unknown): value is LedgerContext {
+  if (!value || typeof value !== 'object') return false;
+  const l = value as Partial<LedgerContext>;
+  return typeof l.sequence === 'number' && Number.isSafeInteger(l.sequence) && l.sequence >= 0
+    && typeof l.timestamp === 'string' && l.timestamp.length > 0
+    && typeof l.networkPassphrase === 'string' && l.networkPassphrase.length > 0;
+}
+
+function isAuthContext(value: unknown): value is InvocationAuthContext {
+  if (!value || typeof value !== 'object') return false;
+  const a = value as Partial<InvocationAuthContext>;
+  return a.mode === 'none' || a.mode === 'source_account' || a.mode === 'simulate' || a.mode === 'wallet';
+}
+
+/**
+ * Parses a persisted scenario bundle. Bundles without the current `version`
+ * (legacy exports) fail with an explicit error instead of being half-read, so
+ * a replay never runs with silently dropped ledger/auth context.
+ */
+export function parseScenarioBundle(text: string): InvocationScenario {
+  let value: unknown;
+  try { value = JSON.parse(text); } catch { throw new LegacyScenarioError('Scenario bundle is not valid JSON.'); }
+  if (!value || typeof value !== 'object') throw new LegacyScenarioError('Scenario bundle must be a JSON object.');
+  const s = value as Record<string, unknown>;
+  if (s.version !== 2) {
+    if (s.version === undefined || s.version === 1) {
+      throw new LegacyScenarioError(
+        s.version === undefined
+          ? 'Legacy scenario bundle: missing "version". Re-export it with the current composer.'
+          : 'Legacy scenario bundle version 1 is missing ledger/auth/artifact context. Re-export it with the current composer.',
+      );
+    }
+    throw new LegacyScenarioError(`Unsupported scenario bundle version ${String(s.version)} (expected 2).`);
+  }
+  if (typeof s.name !== 'string' || typeof s.network !== 'string' || typeof s.invoker !== 'string'
+    || typeof s.budget !== 'number' || !Array.isArray(s.steps)
+    || typeof s.artifactHash !== 'string' || !isLedgerContext(s.ledger) || !isAuthContext(s.auth)) {
+    throw new LegacyScenarioError('Scenario bundle is missing required context (name, network, invoker, budget, ledger, auth, artifactHash, steps).');
+  }
+  // Always return a redacted/clean object (never carry secrets forward).
+  const base = s as unknown as InvocationScenario;
+  return redactScenario(base);
 }

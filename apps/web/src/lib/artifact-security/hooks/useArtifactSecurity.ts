@@ -35,14 +35,15 @@ export interface UseArtifactSecurityReturn {
   verifyReproducer: (reproducer: any, context: any) => Promise<ReproducerVerificationResult>;
   
   // Quarantine management
-  quarantineArtifact: (artifactId: string, artifactName: string, artifactType: string, artifactBuffer: Buffer, originalPath: string, reason: any, scanResults: any[]) => Promise<QuarantineEntry>;
+  quarantineArtifact: (artifactId: string, artifactName: string, artifactType: string, artifactBuffer: Buffer, originalPath: string, reason: any, scanResults: any[], actor?: { actorId: string; actorName: string; decisionReason?: string }) => Promise<QuarantineEntry>;
   getQuarantineEntry: (id: string) => QuarantineEntry | undefined;
   getQuarantineEntries: (filter?: QuarantineFilter) => QuarantineEntry[];
   getQuarantineStats: () => QuarantineStats;
-  startReview: (entryId: string, reviewerId: string, reviewerName: string) => Promise<QuarantineEntry | null>;
+  getDecisionHistory: (entryId: string) => import('../quarantine/QuarantineManager.js').QuarantineDecisionRecord[];
+  startReview: (entryId: string, reviewerId: string, reviewerName: string, reason?: string) => Promise<QuarantineEntry | null>;
   addApproval: (entryId: string, userId: string, userName: string, action: 'approve' | 'reject', notes?: string) => Promise<QuarantineEntry | null>;
-  releaseEntry: (entryId: string, releasePath?: string) => Promise<{ success: boolean; path?: string; error?: string }>;
-  deleteEntry: (entryId: string, deleteArtifact?: boolean) => Promise<boolean>;
+  releaseEntry: (entryId: string, releasePath?: string, actor?: { actorId: string; actorName: string; reason: string }) => Promise<{ success: boolean; path?: string; error?: string }>;
+  deleteEntry: (entryId: string, deleteArtifact?: boolean, actor?: { actorId: string; actorName: string; reason?: string }) => Promise<boolean>;
   getArtifactBuffer: (entryId: string) => Promise<Buffer | null>;
   getArtifactBase64: (entryId: string) => Promise<string | null>;
   runRetentionCleanup: () => Promise<{ deleted: number; errors: number }>;
@@ -146,25 +147,28 @@ export function useArtifactSecurity(options: UseArtifactSecurityOptions = {}): U
     artifactBuffer: Buffer,
     originalPath: string,
     reason: any,
-    scanResults: any[]
+    scanResults: any[],
+    actor?: { actorId: string; actorName: string; decisionReason?: string }
   ) => {
     if (!isInitialized) await initialize();
     return quarantineManager.quarantineArtifact(
-      artifactId, artifactName, artifactType, artifactBuffer, originalPath, reason, scanResults
+      artifactId, artifactName, artifactType, artifactBuffer, originalPath, reason, scanResults,
+      2, 90, actor
     );
   }, [isInitialized, initialize, quarantineManager]);
 
   const getQuarantineEntry = useCallback((id: string) => quarantineManager.getEntry(id), [quarantineManager]);
   const getQuarantineEntries = useCallback((filter?: QuarantineFilter) => quarantineManager.getEntries(filter), [quarantineManager]);
   const getQuarantineStats = useCallback(() => quarantineManager.getStats(), [quarantineManager]);
-  const startReview = useCallback((entryId: string, reviewerId: string, reviewerName: string) => 
-    quarantineManager.startReview(entryId, reviewerId, reviewerName), [quarantineManager]);
+  const getDecisionHistory = useCallback((entryId: string) => quarantineManager.getDecisionHistory(entryId), [quarantineManager]);
+  const startReview = useCallback((entryId: string, reviewerId: string, reviewerName: string, reason?: string) =>
+    quarantineManager.startReview(entryId, reviewerId, reviewerName, reason), [quarantineManager]);
   const addApproval = useCallback((entryId: string, userId: string, userName: string, action: 'approve' | 'reject', notes?: string) =>
     quarantineManager.addApproval(entryId, userId, userName, action, notes), [quarantineManager]);
-  const releaseEntry = useCallback((entryId: string, releasePath?: string) =>
-    quarantineManager.releaseEntry(entryId, releasePath), [quarantineManager]);
-  const deleteEntry = useCallback((entryId: string, deleteArtifact?: boolean) =>
-    quarantineManager.deleteEntry(entryId, deleteArtifact), [quarantineManager]);
+  const releaseEntry = useCallback((entryId: string, releasePath?: string, actor?: { actorId: string; actorName: string; reason: string }) =>
+    quarantineManager.releaseEntry(entryId, releasePath, actor), [quarantineManager]);
+  const deleteEntry = useCallback((entryId: string, deleteArtifact?: boolean, actor?: { actorId: string; actorName: string; reason?: string }) =>
+    quarantineManager.deleteEntry(entryId, deleteArtifact, actor), [quarantineManager]);
   const getArtifactBuffer = useCallback((entryId: string) => quarantineManager.getArtifactBuffer(entryId), [quarantineManager]);
   const getArtifactBase64 = useCallback((entryId: string) => quarantineManager.getArtifactBase64(entryId), [quarantineManager]);
   const runRetentionCleanup = useCallback(() => quarantineManager.runRetentionCleanup(), [quarantineManager]);
@@ -227,6 +231,7 @@ export function useArtifactSecurity(options: UseArtifactSecurityOptions = {}): U
     getQuarantineEntry,
     getQuarantineEntries,
     getQuarantineStats,
+    getDecisionHistory,
     startReview,
     addApproval,
     releaseEntry,

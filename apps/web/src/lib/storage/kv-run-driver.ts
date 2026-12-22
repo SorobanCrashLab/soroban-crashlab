@@ -88,16 +88,21 @@ export class KVRunDriver implements RunStorageDriver {
 
   async putArtifact(runId: string, artifact: Artifact, _bytes: Uint8Array): Promise<Artifact> {
     const existing = await this.redis.get(`artifact:${artifact.id}`);
+    const previous: Partial<KVArtifactRecord> = existing
+      ? typeof existing === 'string'
+        ? JSON.parse(existing)
+        : existing
+      : {};
     const record: KVArtifactRecord = {
+      ...previous,
       id: artifact.id,
       name: artifact.name,
       type: artifact.type,
       size: artifact.size,
       updatedAt: artifact.updatedAt,
       runId,
-      utKey: '',
-      utUrl: '',
-      ...(existing ? (typeof existing === 'string' ? JSON.parse(existing) : existing) : {}),
+      utKey: previous.utKey ?? '',
+      utUrl: previous.utUrl ?? '',
     };
     await this.redis.set(`artifact:${artifact.id}`, JSON.stringify(record));
     await this.redis.sadd('artifact:index', artifact.id);

@@ -8,6 +8,7 @@
  * - GET /api/admin/abuse/stats - Get abuse detection statistics
  */
 
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAbuseDetector } from '@/lib/security/api-gateway/AbuseDetector';
 import { getIPReputation } from '@/lib/security/api-gateway/IPReputation';
@@ -56,6 +57,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const abuseDetector = getAbuseDetector();
   const { searchParams } = new URL(request.url);
   const action = searchParams.get('action');

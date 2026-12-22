@@ -15,6 +15,7 @@ import {
   parseQueue,
   recordAttempt,
   replayableMutations,
+  replayMutationQueue,
   serializeQueue,
 } from './offline-queue';
 
@@ -65,9 +66,88 @@ describe('offline mutation queue', () => {
     expect(acknowledge(queue, 'm1')).toEqual([]);
   });
 
+  it('survives reload and reconnect without replaying an acknowledged mutation twice', () => {
+    let queue = enqueue([], { ...base, id: 'm1' });
+    const applied = new Set<string>();
+
+    queue = replayMutationQueue(queue, (mutation) => {
+      if (applied.has(mutation.idempotencyKey)) return 'applied';
+      applied.add(mutation.idempotencyKey);
+      return 'retry';
+    });
+    expect(queue).toHaveLength(1);
+    expect(queue[0].attempts).toBe(1);
+
+    // Simulate process restart: serialize, reload, and reconnect.
+    queue = parseQueue(serializeQueue(queue));
+    queue = replayMutationQueue(queue, (mutation) => {
+      // The server already observed the idempotency key; replay is acknowledged once.
+      applied.add(mutation.idempotencyKey);
+      return 'applied';
+    });
+
+    expect(queue).toEqual([]);
+    expect([...applied]).toEqual(['k1']);
+  });
+
   it('ignores malformed persisted queues', () => {
     expect(parseQueue('not json')).toEqual([]);
     expect(parseQueue('{"not":"an array"}')).toEqual([]);
     expect(parseQueue(null)).toEqual([]);
+  });
+});
+
+describe('offline queue reconciliation (#2543)', () => {
+  const base = { method: 'POST' as const, url: '/api/campaigns', body: '{"name":"x"}', now: 100 };
+
+  it('replays exactly once after reconnect and does not duplicate on second reconcile', async () => {
+    const { enqueueState, reconcileQueueState, serializeQueueState, parseQueueState } = await import('./offline-queue');
+    let state = enqueueState({ entries: [], ackedKeys: [], conflicts: [] }, { ...base, id: 'm1', idempotencyKey: 'k1' });
+    const calls: string[] = [];
+    const sender = async (entry: { id: string }) => { calls.push(entry.id); return new Response('{}', { status: 201 }); };
+
+    const first = await reconcileQueueState(state, sender);
+    expect(calls).toEqual(['m1']);
+    expect(first.state.entries).toHaveLength(0);
+    expect(first.state.ackedKeys).toContain('k1');
+
+    // Simulate reload: persisted acked keys survive.
+    const reloaded = parseQueueState(serializeQueueState(first.state));
+    const second = await reconcileQueueState(reloaded, sender);
+    expect(calls).toEqual(['m1']); // no second send
+    expect(second.state.entries).toHaveLength(0);
+
+    // Re-enqueue same idempotency key after reload is ignored (no duplicate effect).
+    const afterReloadEnqueue = enqueueState(reloaded, { ...base, id: 'm2', idempotencyKey: 'k1' });
+    expect(afterReloadEnqueue.entries).toHaveLength(0);
+  });
+
+  it('surfaces conflicts and does not replay conflicted mutations', async () => {
+    const { enqueueState, reconcileQueueState } = await import('./offline-queue');
+    let state = enqueueState({ entries: [], ackedKeys: [], conflicts: [] }, { ...base, id: 'm1', idempotencyKey: 'k1' });
+    const sender = async () => new Response('{"error":"already exists"}', { status: 409, headers: { 'content-type': 'application/json' } });
+
+    const first = await reconcileQueueState(state, sender);
+    expect(first.results[0]).toMatchObject({ id: 'm1', ok: false, conflict: true, status: 409 });
+    expect(first.state.entries).toHaveLength(0);
+    expect(first.state.conflicts).toHaveLength(1);
+    expect(first.state.conflicts[0]).toMatchObject({ idempotencyKey: 'k1', status: 409 });
+
+    // No replay after conflict.
+    let calls = 0;
+    const second = await reconcileQueueState(first.state, async () => { calls++; return new Response('{}', { status: 200 }); });
+    expect(calls).toBe(0);
+    expect(second.state.conflicts).toHaveLength(1);
+  });
+
+  it('retries transient failures but stops after max attempts', async () => {
+    const { enqueueState, reconcileQueueState, replayableMutations: replayable } = await import('./offline-queue');
+    let state = enqueueState({ entries: [], ackedKeys: [], conflicts: [] }, { ...base, id: 'm1', idempotencyKey: 'k1' });
+    for (let i = 0; i < 5; i++) {
+      const r = await reconcileQueueState(state, async () => { throw new Error('offline'); });
+      state = r.state;
+    }
+    expect(replayable(state)).toHaveLength(0);
+    expect(state.entries[0].attempts).toBe(5);
   });
 });

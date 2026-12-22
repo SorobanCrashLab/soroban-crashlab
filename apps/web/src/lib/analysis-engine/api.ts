@@ -56,6 +56,7 @@ export * from './cache';
 export interface AnalysisInvokeOptions {
   priority?: TaskPriority;
   chunkSize?: number;
+  timeoutMs?: number;
   signal?: AbortSignal;
   onProgress?: (chunk: AnalysisStreamChunk) => void;
   bypassCache?: boolean;
@@ -110,6 +111,7 @@ export async function runAnalysisTask<TReq extends AnalysisRequestPayload>(
   const submission = pool.submit(request, {
     priority: options.priority,
     chunkSize: options.chunkSize,
+    timeoutMs: options.timeoutMs,
     signal: options.signal,
     onProgress: options.onProgress,
     flags,
@@ -433,6 +435,277 @@ export async function runGoldenParityHarness(
     passedCases,
     cases,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Sandboxed Adversarial WASM Module Execution & Guardrails (#2581 / HRD-121)
+// ---------------------------------------------------------------------------
+
+export const DEFAULT_MAX_WASM_MODULE_BYTES = 1024 * 1024; // 1 MiB
+export const DEFAULT_MAX_WASM_MEMORY_PAGES = 32; // 32 * 64 KiB = 2 MiB
+export const DEFAULT_WASM_EXECUTION_TIMEOUT_MS = 500;
+
+export type SandboxedWasmOutcomeKind =
+  | 'ok'
+  | 'malformed'
+  | 'oversized'
+  | 'resource_limit'
+  | 'trap'
+  | 'timeout';
+
+export interface SandboxedWasmRunOptions {
+  /** Exported function name to invoke (defaults to `run`). */
+  exportName?: string;
+  /** Numeric arguments passed to the exported function. */
+  args?: readonly number[];
+  /** Hard cap on input WASM binary size in bytes. */
+  maxModuleBytes?: number;
+  /** Hard cap on declared initial linear memory pages (64 KiB each). */
+  maxMemoryPages?: number;
+  /** Hard execution timeout in milliseconds. */
+  timeoutMs?: number;
+  /**
+   * Optional isolated runner (e.g., Worker / worker_threads) capable of
+   * forcefully terminating non-yielding infinite loops on hard timeout.
+   */
+  isolatedRunner?: (params: {
+    bytes: Uint8Array;
+    exportName: string;
+    args: readonly number[];
+    timeoutMs: number;
+  }) => Promise<number>;
+}
+
+export interface SandboxedWasmOutcome {
+  status: SandboxedWasmOutcomeKind;
+  errorCode?: AnalysisEngineError['code'];
+  errorMessage?: string;
+  value?: number;
+  moduleBytes: number;
+  declaredInitialPages: number;
+  durationMs: number;
+}
+
+function readUleb128(bytes: Uint8Array, startOffset: number): { value: number; nextOffset: number } | null {
+  let result = 0;
+  let shift = 0;
+  let offset = startOffset;
+  while (offset < bytes.length && shift < 35) {
+    const byte = bytes[offset];
+    offset += 1;
+    result |= (byte & 0x7f) << shift;
+    if ((byte & 0x80) === 0) {
+      return { value: result >>> 0, nextOffset: offset };
+    }
+    shift += 7;
+  }
+  return null;
+}
+
+/**
+ * Inspects a WASM binary's Memory section (section id 5) before instantiation
+ * and returns the maximum declared initial memory pages across memories.
+ * Returns `null` if the binary header or section framing is malformed.
+ */
+export function inspectWasmDeclaredMemoryPages(bytes: Uint8Array): number | null {
+  if (bytes.byteLength < 8) return null;
+  if (
+    bytes[0] !== 0x00 ||
+    bytes[1] !== 0x61 ||
+    bytes[2] !== 0x73 ||
+    bytes[3] !== 0x6d ||
+    bytes[4] !== 0x01 ||
+    bytes[5] !== 0x00 ||
+    bytes[6] !== 0x00 ||
+    bytes[7] !== 0x00
+  ) {
+    return null;
+  }
+
+  let offset = 8;
+  let maxInitialPages = 0;
+  while (offset < bytes.byteLength) {
+    const sectionId = bytes[offset];
+    offset += 1;
+    const size = readUleb128(bytes, offset);
+    if (!size) return null;
+    offset = size.nextOffset;
+    const sectionEnd = offset + size.value;
+    if (sectionEnd > bytes.byteLength) return null;
+
+    if (sectionId === 5) {
+      const count = readUleb128(bytes, offset);
+      if (!count) return null;
+      let cursor = count.nextOffset;
+      for (let i = 0; i < count.value; i += 1) {
+        if (cursor >= sectionEnd) return null;
+        const flags = bytes[cursor];
+        cursor += 1;
+        const initial = readUleb128(bytes, cursor);
+        if (!initial) return null;
+        cursor = initial.nextOffset;
+        if (initial.value > maxInitialPages) maxInitialPages = initial.value;
+        if ((flags & 0x01) !== 0) {
+          const max = readUleb128(bytes, cursor);
+          if (!max) return null;
+          cursor = max.nextOffset;
+        }
+      }
+    }
+    offset = sectionEnd;
+  }
+
+  return maxInitialPages;
+}
+
+/**
+ * Validates, resource-guards, instantiates, and executes an untrusted WASM
+ * module without crashing the analysis worker. Every adversarial failure mode
+ * (oversized binary, excessive memory declaration, malformed bytecode, runtime
+ * trap, or hard timeout) is explicitly classified.
+ */
+export async function executeSandboxedWasmModule(
+  bytes: Uint8Array,
+  options: SandboxedWasmRunOptions = {},
+): Promise<SandboxedWasmOutcome> {
+  const startedAt = Date.now();
+  const maxModuleBytes = Math.max(8, options.maxModuleBytes ?? DEFAULT_MAX_WASM_MODULE_BYTES);
+  const maxMemoryPages = Math.max(1, options.maxMemoryPages ?? DEFAULT_MAX_WASM_MEMORY_PAGES);
+  const timeoutMs = Math.max(10, options.timeoutMs ?? DEFAULT_WASM_EXECUTION_TIMEOUT_MS);
+  const exportName = options.exportName ?? 'run';
+  const args = options.args ?? [];
+
+  if (bytes.byteLength > maxModuleBytes) {
+    emitAnalysisTelemetry({
+      type: 'oom_guard_tripped',
+      reason: `WASM module (${bytes.byteLength} bytes) exceeds maxModuleBytes (${maxModuleBytes})`,
+    });
+    return {
+      status: 'oversized',
+      errorCode: 'OOM_LIMIT_EXCEEDED',
+      errorMessage: `WASM module size (${bytes.byteLength} bytes) exceeds limit (${maxModuleBytes} bytes).`,
+      moduleBytes: bytes.byteLength,
+      declaredInitialPages: 0,
+      durationMs: Math.max(0, Date.now() - startedAt),
+    };
+  }
+
+  const declaredInitialPages = inspectWasmDeclaredMemoryPages(bytes);
+  if (declaredInitialPages === null || !WebAssembly.validate(bytes as BufferSource)) {
+    return {
+      status: 'malformed',
+      errorCode: 'WASM_MALFORMED',
+      errorMessage: 'WebAssembly binary failed header or bytecode validation.',
+      moduleBytes: bytes.byteLength,
+      declaredInitialPages: declaredInitialPages ?? 0,
+      durationMs: Math.max(0, Date.now() - startedAt),
+    };
+  }
+
+  if (declaredInitialPages > maxMemoryPages) {
+    emitAnalysisTelemetry({
+      type: 'oom_guard_tripped',
+      reason: `WASM module declares ${declaredInitialPages} initial memory pages (limit ${maxMemoryPages})`,
+    });
+    return {
+      status: 'resource_limit',
+      errorCode: 'OOM_LIMIT_EXCEEDED',
+      errorMessage: `WASM module declares ${declaredInitialPages} initial memory pages, exceeding cap of ${maxMemoryPages}.`,
+      moduleBytes: bytes.byteLength,
+      declaredInitialPages,
+      durationMs: Math.max(0, Date.now() - startedAt),
+    };
+  }
+
+  try {
+    let value: number;
+    if (options.isolatedRunner) {
+      value = await options.isolatedRunner({ bytes, exportName, args, timeoutMs });
+    } else {
+      const instantiated = await WebAssembly.instantiate(bytes as BufferSource, {});
+      const instance = 'instance' in instantiated ? instantiated.instance : instantiated;
+      const fn = (instance as WebAssembly.Instance).exports[exportName];
+      if (typeof fn !== 'function') {
+        return {
+          status: 'malformed',
+          errorCode: 'WASM_MALFORMED',
+          errorMessage: `Expected exported function "${exportName}" was not found.`,
+          moduleBytes: bytes.byteLength,
+          declaredInitialPages,
+          durationMs: Math.max(0, Date.now() - startedAt),
+        };
+      }
+      value = Number((fn as (...fnArgs: number[]) => unknown)(...args));
+    }
+
+    return {
+      status: 'ok',
+      value,
+      moduleBytes: bytes.byteLength,
+      declaredInitialPages,
+      durationMs: Math.max(0, Date.now() - startedAt),
+    };
+  } catch (error) {
+    if (error instanceof AnalysisEngineError && error.code === 'TASK_TIMEOUT') {
+      emitAnalysisTelemetry({
+        type: 'task_timeout',
+        durationMs: Math.max(0, Date.now() - startedAt),
+        reason: error.message,
+      });
+      return {
+        status: 'timeout',
+        errorCode: 'TASK_TIMEOUT',
+        errorMessage: error.message,
+        moduleBytes: bytes.byteLength,
+        declaredInitialPages,
+        durationMs: Math.max(0, Date.now() - startedAt),
+      };
+    }
+
+    if (
+      error instanceof WebAssembly.CompileError ||
+      error instanceof WebAssembly.LinkError
+    ) {
+      return {
+        status: 'malformed',
+        errorCode: 'WASM_MALFORMED',
+        errorMessage: error.message,
+        moduleBytes: bytes.byteLength,
+        declaredInitialPages,
+        durationMs: Math.max(0, Date.now() - startedAt),
+      };
+    }
+
+    const isTrap =
+      error instanceof WebAssembly.RuntimeError ||
+      error instanceof RangeError ||
+      (error instanceof Error &&
+        (error.name === 'RuntimeError' ||
+          error.name === 'RangeError' ||
+          /unreachable|divide by zero|out of bounds|stack size exceeded|memory access/i.test(
+            error.message,
+          )));
+
+    if (isTrap) {
+      return {
+        status: 'trap',
+        errorCode: 'WASM_TRAP',
+        errorMessage: error instanceof Error ? error.message : String(error),
+        moduleBytes: bytes.byteLength,
+        declaredInitialPages,
+        durationMs: Math.max(0, Date.now() - startedAt),
+      };
+    }
+
+    return {
+      status: 'malformed',
+      errorCode: 'WASM_MALFORMED',
+      errorMessage: error instanceof Error ? error.message : String(error),
+      moduleBytes: bytes.byteLength,
+      declaredInitialPages,
+      durationMs: Math.max(0, Date.now() - startedAt),
+    };
+  }
 }
 
 export {

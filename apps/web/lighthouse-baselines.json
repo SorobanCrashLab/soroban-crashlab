@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "description": "Reviewed LCP/INP baselines and budgets for the dashboard, runs list and replay routes (#2625). Checked by scripts/lighthouse-budgets.mjs against the LHRs from .github/workflows/lighthouse.yml. Process: docs/performance/lighthouse-baselines.md.",
+  "tolerances": {
+    "lcp": {
+      "regressionPct": 10
+    },
+    "inp": {
+      "regressionPct": 25
+    }
+  },
+  "formFactors": {
+    "desktop": {
+      "/": {
+        "lcp": {
+          "baselineMs": 5000,
+          "budgetMs": 6000
+        },
+        "inp": {
+          "baselineMs": null,
+          "budgetMs": 500
+        }
+      },
+      "/runs": {
+        "lcp": {
+          "baselineMs": 11700,
+          "budgetMs": 14000
+        },
+        "inp": {
+          "baselineMs": null,
+          "budgetMs": 500
+        }
+      },
+      "/replay/[id]": {
+        "lcp": {
+          "baselineMs": null,
+          "budgetMs": 10500
+        },
+        "inp": {
+          "baselineMs": null,
+          "budgetMs": 500
+        }
+      }
+    },
+    "mobile": {
+      "/": {
+        "lcp": {
+          "baselineMs": 7900,
+          "budgetMs": 9500
+        },
+        "inp": {
+          "baselineMs": null,
+          "budgetMs": 500
+        }
+      },
+      "/runs": {
+        "lcp": {
+          "baselineMs": 7900,
+          "budgetMs": 9500
+        },
+        "inp": {
+          "baselineMs": null,
+          "budgetMs": 500
+        }
+      },
+      "/replay/[id]": {
+        "lcp": {
+          "baselineMs": null,
+          "budgetMs": 11000
+        },
+        "inp": {
+          "baselineMs": null,
+          "budgetMs": 500
+        }
+      }
+    }
+  },
+  "history": [
+    {
+      "date": "2026-12-19",
+      "reason": "Initial baselines. LCP baselines are the documented three-run medians behind lighthouserc*.js (ceiling / 1.2). INP baselines are unset until the first CI measurement; only the 500ms budget applies. Replay (/replay/[id], audited via a job the workflow creates) baselines are unset until its first measurement.",
+      "changes": []
+    }
+  ]
+}

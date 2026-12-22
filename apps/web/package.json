@@ -35,9 +35,12 @@
     "test:e2e:settings-persistence": "playwright test e2e/settings-persistence.spec.ts",
     "test:e2e:integrations": "playwright test e2e/integrations.spec.ts",
     "test:e2e:maintainer": "playwright test e2e/maintainer.spec.ts",
+    "test:e2e:log-viewer-perf": "playwright test e2e/log-viewer-performance.spec.ts",
     "test:error-boundary": "npx tsc src/components/error-boundary-utils.ts src/components/error-boundary-utils.test.ts --skipLibCheck --module commonjs --target es2020 --rootDir src --outDir build/test-tmp --esModuleInterop --jsx react && node build/test-tmp/components/error-boundary-utils.test.js",
     "test:features": "npx tsc src/components/charts/transforms/charts.test.ts src/features/runbooks/engine.test.ts src/lib/topology/topology.test.ts src/lib/correlation/correlation.test.ts --module commonjs --target es2020 --outDir build/test-features --esModuleInterop --skipLibCheck && node build/test-features/components/charts/transforms/charts.test.js && node build/test-features/features/runbooks/engine.test.js && node build/test-features/lib/topology/topology.test.js && node build/test-features/lib/correlation/correlation.test.js",
-    "test:rate-limit": "vitest run src/lib/rate-limit.test.ts src/rate-limit.test.ts"
+    "test:rate-limit": "vitest run src/lib/rate-limit.test.ts src/rate-limit.test.ts",
+    "test:reproducer-fixtures": "vitest run src/lib/reproducers/fixtures.test.ts",
+    "test:utils-boundary": "node scripts/check-utils-boundary.mjs"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -47,6 +50,7 @@
     "@upstash/redis": "^1.38.4",
     "@vercel/kv": "^3.0.0",
     "buffer": "6.0.3",
+    "graphql": "^16.11.0",
     "next": "16.4.5",
     "nodemailer": "^10.1.4",
     "react": "19.2.3",
@@ -65,6 +69,7 @@
     "@playwright/test": "1.61.1",
     "@size-limit/file": "^14.0.0",
     "@tailwindcss/postcss": "^4.3.3",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "16.3.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^26",
@@ -75,6 +80,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "jsdom": "^31.3.0",
     "size-limit": "^11.2.0",
     "tailwindcss": "^4",
     "typescript": "^5.9.3",

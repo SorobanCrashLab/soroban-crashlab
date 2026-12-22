@@ -16,9 +16,9 @@ use crashlab_core::{
     apply_minimization, cancel_marker_path, cancel_requested, create_runner,
     current_engine_version, default_state_dir, drive_run, drive_run_from_checkpoint,
     drive_run_partitioned_from_checkpoint, import_corpus_json, import_seeds,
-    load_case_bundle_document_json, load_run_checkpoint_json, plan_minimization,
+    load_case_bundle_document_json, load_case_bundle_json_with_warnings, load_run_checkpoint_json, plan_minimization,
     read_health_snapshot_log, read_latest_health_snapshot_line, replay_mismatch_message,
-    replay_seed_bundle_path, replay_success_message, request_cancel_run,
+    replay_seed_bundle_checked, replay_success_message, request_cancel_run,
     run_regression_suite_from_json, save_run_checkpoint_json, seed_content_hash,
     verify_corpus_integrity, ArtifactStore, CampaignPreset, CancelSignal, CaseBundleDocument,
     CaseSeed, CorpusRecord, CorpusStore, EngineVersionPolicy, FixtureManifest, HealthMonitor,
@@ -117,7 +117,24 @@ fn main() {
                 std::process::exit(1);
             }
 
-            match replay_seed_bundle_path(path) {
+            let bytes = match fs::read(path) {
+                Ok(bytes) => bytes,
+                Err(err) => {
+                    eprintln!("failed to read replay bundle {path}: {err}");
+                    std::process::exit(1);
+                }
+            };
+            let (bundle, warnings) = match load_case_bundle_json_with_warnings(&bytes) {
+                Ok(loaded) => loaded,
+                Err(err) => {
+                    eprintln!("failed to decode replay bundle {path}: {err}");
+                    std::process::exit(1);
+                }
+            };
+            for warning in warnings {
+                eprintln!("warning: {warning}");
+            }
+            match replay_seed_bundle_checked(&bundle, true) {
                 Ok(result) if result.matches => {
                     println!("{}", replay_success_message(&result));
                 }
@@ -251,6 +268,11 @@ fn main() {
         {
             fixture_verify_command(path, flag, &rest);
         }
+        (Some("fixture"), Some("lifecycle"), Some(path), flag)
+            if flag.is_none() || flag == Some("--fixtures-dir") =>
+        {
+            fixture_lifecycle_command(path, flag, &rest);
+        }
         (Some("fixture"), Some("show"), Some(path), flag)
             if flag.is_none() || flag == Some("--json") =>
         {
@@ -298,6 +320,7 @@ fn print_usage() {
                 crashlab shrink <bundle-json-path> <out-bundle-json-path>\n\
                 crashlab fixture verify <manifest-or-bundle-json> [--policy <require|warn|off>]\n\
                 crashlab fixture show <manifest-or-bundle-json> [--json]\n\
+                crashlab fixture lifecycle <manifest.json> [--fixtures-dir <dir>]\n\
                 crashlab corpus export <corpus-json> --out <archive.json> [--tag <t>]... [--coverage <text>]\n\
                 crashlab corpus import <archive.json> [--into <corpus.json>] [--engine <require|skip|ignore>] [--dry-run]\n\
                 crashlab retention sweep [--dry-run] [--heartbeat-ttl <secs>] [--grace-period <secs>]\n\
@@ -317,6 +340,34 @@ fn print_usage() {
                 \x20 --seed-quota <n>               seeds left in the scope's daily quota (default: unlimited)\n\
                 \x20 --help                         print this message"
     );
+}
+
+/// `crashlab fixture lifecycle <manifest.json> [--fixtures-dir <dir>]` (#2636).
+///
+/// Verifies every fixture the manifest lists: present, unchanged, replays on the
+/// current engine, and not drifted from the engine version it was captured with.
+/// Exit code 0 = ok (warnings allowed), 1 = at least one error, 2 = unusable input.
+fn fixture_lifecycle_command(path: &str, flag: Option<&str>, rest: &[String]) {
+    let dir_override = match (flag, rest) {
+        (None, []) => None,
+        (Some("--fixtures-dir"), [dir]) => Some(PathBuf::from(dir)),
+        _ => {
+            print_usage();
+            std::process::exit(2);
+        }
+    };
+    match crashlab_core::verify_manifest_file(Path::new(path), dir_override.as_deref()) {
+        Ok(report) => {
+            print!("{}", report.render());
+            if !report.is_ok() {
+                std::process::exit(1);
+            }
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            std::process::exit(2);
+        }
+    }
 }
 
 /// Either a fixture manifest (many fixtures) or a single bundle document.

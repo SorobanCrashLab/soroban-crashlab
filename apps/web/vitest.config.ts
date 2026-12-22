@@ -16,6 +16,8 @@ const scriptStyleTests = findScriptStyleTests(__dirname);
 export default defineConfig({
   test: {
     environment: 'node',
+    // Legacy script-style suites rely on the global describe/it/expect API.
+    globals: true,
     alias: {
       '@': path.resolve(__dirname, './src'),
     },

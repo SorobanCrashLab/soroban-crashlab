@@ -154,6 +154,12 @@ pub use scheduler::{
     Mutator, MutatorRegistry, MutatorStats, SchedulerError, SchedulerStatEntry, WeightedScheduler,
 };
 
+pub mod mutation_effectiveness;
+pub use mutation_effectiveness::{
+    generate_mutator_corpus, generate_mutator_corpora, EffectivenessThresholds,
+    MutationEffectivenessReport, StrategyCorpus, StrategyCoverage,
+};
+
 pub mod campaign_presets;
 pub use campaign_presets::{
     CampaignClass, CampaignParameters, CampaignPreset, ParseCampaignPresetError,
@@ -196,7 +202,8 @@ pub use decimal_precision::{
 
 pub mod bundle_persist;
 pub use bundle_persist::{
-    load_case_bundle_document_json, load_case_bundle_json, load_sequence_bundle_json,
+    bundle_schema_warning, load_case_bundle_document_json, load_case_bundle_json,
+    load_case_bundle_json_with_warnings, load_sequence_bundle_json,
     read_case_bundle_json, save_case_bundle_document_json, save_case_bundle_json,
     save_sequence_bundle_json, write_case_bundle_json, BundlePersistError, CaseBundleDocument,
     SequenceBundleDocument, CASE_BUNDLE_SCHEMA_VERSION, SEQUENCE_BUNDLE_ARTIFACT_CLASS,
@@ -220,6 +227,12 @@ pub mod fixture_compat;
 pub use fixture_compat::{
     check_bundle_fixtures, check_bundle_signature_hashes, check_manifest_engine_schema,
     check_seed_fixtures, check_seed_sanitization, CompatReport, CompatWarning,
+};
+
+pub mod fixture_lifecycle;
+pub use fixture_lifecycle::{
+    verify_fixture_lifecycle, verify_manifest_file, FixtureIssue, LifecycleReport,
+    FIXTURE_MANIFEST_FILE,
 };
 
 pub mod fixture_manifest;

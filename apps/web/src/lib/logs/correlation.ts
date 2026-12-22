@@ -6,6 +6,7 @@
  * client-side navigation dependency.
  */
 
+import type { LogGap } from './client';
 import type { LogEvent } from './types';
 
 export type CorrelationKind = 'run' | 'campaign' | 'trace' | 'span' | 'incident' | 'artifact' | 'state' | 'contract';
@@ -96,6 +97,7 @@ export function buildCorrelationLinks(event: LogEvent): CorrelationLink[] {
 
 /** Deduplicated links for a set of selected events. */
 export function buildCorrelationLinksForEvents(events: LogEvent[]): CorrelationLink[] {
+  if (events.length === 0) return [];
   const byHref = new Map<string, CorrelationLink>();
   for (const event of events) {
     for (const link of buildCorrelationLinks(event)) {
@@ -111,4 +113,22 @@ export function relatedLogsLink(
   value: string,
 ): string {
   return `/logs?query=${encode(`${field}:${value}`)}`;
+}
+
+
+export interface LogGapMarker {
+  kind: 'gap';
+  dropped: number;
+  afterCursor: string | number | null;
+  message: string;
+}
+
+/** Convert ingestion gaps into explicit markers so consumers can render/see loss. */
+export function gapsToMarkers(gaps: readonly LogGap[]): LogGapMarker[] {
+  return gaps.map((gap) => ({
+    kind: 'gap',
+    dropped: gap.dropped,
+    afterCursor: gap.afterCursor,
+    message: `Gap: ${gap.dropped} log event(s) dropped${gap.afterCursor != null ? ` after cursor ${String(gap.afterCursor)}` : ''}.`,
+  }));
 }

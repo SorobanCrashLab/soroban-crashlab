@@ -12,6 +12,7 @@ import type {
   LogTailResponse,
   QueryState,
   SavedQuery,
+  TailNotice,
 } from './types';
 import type { LogViewerRole } from './redaction';
 
@@ -228,4 +229,150 @@ export function downloadLogExport(
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+}
+
+// ---------------------------------------------------------------------------
+// Bounded ingestion buffer (ring buffer) for live log streams (#2539).
+// ---------------------------------------------------------------------------
+
+export interface LogGap {
+  /** Number of events dropped before this gap marker. */
+  dropped: number;
+  /** Sequence/cursor after which the drop happened. */
+  afterCursor: string | number | null;
+}
+
+export interface LogIngestionBufferOptions {
+  /** Maximum number of events kept in memory. Must be >= 1. */
+  capacity: number;
+  /** When true, reject new events once full (backpressure) instead of evicting oldest. */
+  backpressure?: boolean;
+}
+
+export interface LogIngestionSnapshot<T> {
+  events: T[];
+  dropped: number;
+  gaps: LogGap[];
+  capacity: number;
+  size: number;
+  /** True when the buffer is at capacity and applying backpressure. */
+  saturated: boolean;
+}
+
+const MAX_GAP_ENTRIES = 256;
+
+/**
+ * Fixed-capacity ring buffer for log ingestion.
+ * - Memory stays bounded to `capacity` with O(1) amortized eviction.
+ * - Overflows increment `dropped` and record a bounded gap summary so consumers can see loss.
+ * - In backpressure mode, new events are rejected (counted as dropped) instead of evicting.
+ */
+export class LogIngestionBuffer<T extends { id?: string }> {
+  readonly capacity: number;
+  readonly backpressure: boolean;
+  private readonly _ring: (T | undefined)[];
+  private _head = 0;
+  private _size = 0;
+  private _dropped = 0;
+  private readonly _gaps: LogGap[] = [];
+  private _lastCursor: string | number | null = null;
+
+  constructor(options: LogIngestionBufferOptions) {
+    if (!Number.isInteger(options.capacity) || options.capacity < 1) {
+      throw new RangeError('LogIngestionBuffer capacity must be an integer >= 1');
+    }
+    this.capacity = options.capacity;
+    this.backpressure = options.backpressure ?? false;
+    this._ring = new Array<T | undefined>(options.capacity);
+  }
+
+  get dropped(): number { return this._dropped; }
+  get size(): number { return this._size; }
+  get gaps(): readonly LogGap[] { return this._gaps; }
+  get saturated(): boolean { return this._size >= this.capacity; }
+
+  /**
+   * Ingest a batch of events. Returns the number accepted.
+   * Dropped events are counted and a gap marker is recorded.
+   */
+  ingest(events: T[], cursor?: string | number | null): number {
+    let accepted = 0;
+    const gapCursor = cursor ?? this._lastCursor;
+    for (const event of events) {
+      if (this._size >= this.capacity) {
+        if (this.backpressure) {
+          // Reject incoming event; count as dropped.
+          this._dropped += 1;
+          this._recordGap(1, gapCursor);
+          continue;
+        }
+        // Overwrite oldest slot in O(1) to keep memory and CPU bounded.
+        this._ring[this._head] = event;
+        this._head = (this._head + 1) % this.capacity;
+        this._dropped += 1;
+        this._recordGap(1, gapCursor);
+        accepted += 1;
+        continue;
+      }
+      const tail = (this._head + this._size) % this.capacity;
+      this._ring[tail] = event;
+      this._size += 1;
+      accepted += 1;
+    }
+    if (cursor !== undefined) this._lastCursor = cursor;
+    return accepted;
+  }
+
+  push(event: T, cursor?: string | number | null): boolean {
+    return this.ingest([event], cursor) === 1;
+  }
+
+  private _recordGap(count: number, afterCursor: string | number | null): void {
+    const last = this._gaps[this._gaps.length - 1];
+    if (last && last.afterCursor === afterCursor) {
+      last.dropped += count;
+      return;
+    }
+    if (this._gaps.length >= MAX_GAP_ENTRIES) {
+      // Coalesce the two oldest entries so gap metadata stays bounded while preserving total drops.
+      this._gaps[0].dropped += this._gaps[1].dropped;
+      this._gaps.splice(1, 1);
+    }
+    this._gaps.push({ dropped: count, afterCursor });
+  }
+
+  /** Snapshot for consumers. Includes gap metadata so consumers see drops. */
+  snapshot(): LogIngestionSnapshot<T> {
+    const events = new Array<T>(this._size);
+    for (let i = 0; i < this._size; i += 1) {
+      events[i] = this._ring[(this._head + i) % this.capacity] as T;
+    }
+    return {
+      events,
+      dropped: this._dropped,
+      gaps: this._gaps.map((g) => ({ ...g })),
+      capacity: this.capacity,
+      size: this._size,
+      saturated: this.saturated,
+    };
+  }
+
+  clear(): void {
+    this._ring.fill(undefined);
+    this._head = 0;
+    this._size = 0;
+    this._dropped = 0;
+    this._gaps.length = 0;
+    this._lastCursor = null;
+  }
+}
+
+/** Convert ingestion buffer state into tail notices so consumers see drops/gaps. */
+export function noticesFromIngestion(snapshot: LogIngestionSnapshot<unknown>): TailNotice[] {
+  if (snapshot.dropped <= 0) return [];
+  return snapshot.gaps.map((gap) => ({
+    kind: 'dropped' as const,
+    count: gap.dropped,
+    message: `Dropped ${gap.dropped} log event(s) due to bounded buffer overflow${gap.afterCursor != null ? ` (after cursor ${String(gap.afterCursor)})` : ''}.`,
+  }));
 }

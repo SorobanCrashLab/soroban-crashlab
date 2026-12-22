@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   compareExperiments,
+  campaignConfigurationFingerprint,
   diffStrategies,
   evaluateRolloutGuard,
   normalizeWeights,
@@ -28,6 +29,8 @@ const experiment: Experiment = {
   id: 'e1',
   baselineId: 's1',
   candidateId: 's2',
+  baselineConfiguration: { seed: 'seed-42', presetId: 'campaign-default', network: 'testnet' },
+  candidateConfiguration: { seed: 'seed-42', presetId: 'campaign-default', network: 'testnet' },
   baseline: { coveragePct: 60, uniqueCrashes: 4, timeToFirstCrashSec: 120, execPerSec: 900, costUsd: 10 },
   candidate: { coveragePct: 66, uniqueCrashes: 7, timeToFirstCrashSec: 90, execPerSec: 1000, costUsd: 12 },
   createdAt: '2026-01-01T00:00:00Z',
@@ -106,6 +109,23 @@ describe('compareExperiments', () => {
       crashesPerDollar: 0.58,
       timeToFirstCrashDelta: -30,
     });
+  });
+
+  it('refuses comparisons when campaign fingerprints differ', () => {
+    const mismatched: Experiment = {
+      ...experiment,
+      candidateConfiguration: { ...experiment.candidateConfiguration, seed: 'seed-43' },
+    };
+    expect(campaignConfigurationFingerprint(mismatched.baselineConfiguration))
+      .not.toBe(campaignConfigurationFingerprint(mismatched.candidateConfiguration));
+    expect(compareExperiments(mismatched)).toBeNull();
+    expect(recommend(mismatched, baseStrategy)).toContainEqual(expect.objectContaining({
+      kind: 'configuration-mismatch',
+      severity: 'warning',
+    }));
+    expect(evaluateRolloutGuard(baseStrategy, mismatched, {
+      approvals: 2, requiredApprovals: 2, canApply: true,
+    }).reasons).toContain('Baseline and candidate campaign configurations do not match');
   });
 });
 

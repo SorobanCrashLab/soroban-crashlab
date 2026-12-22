@@ -4,6 +4,7 @@
  * GET   list versioned strategy presets (or one by id) with validation results.
  * POST  create a preset, or compute a deterministic diff between two presets.
  */
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   diffStrategies,
@@ -38,6 +39,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const body = await request.json().catch(() => null) as {
     kind?: string; strategy?: Strategy; leftId?: string; rightId?: string;
   } | null;

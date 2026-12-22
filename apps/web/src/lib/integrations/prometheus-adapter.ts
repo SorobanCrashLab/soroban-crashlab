@@ -203,7 +203,7 @@ export function createPrometheusMetricsExportDependencies(
 ): MetricsExportDependencies {
   const fetchImpl = options.fetchImpl ?? fetch;
   const defaultHeaders = options.headers ?? {};
-  const signal = createAbortSignal(options.timeoutMs);
+  const timeoutMs = options.timeoutMs; // one fresh deadline per request, not per adapter
 
   return {
     async resolveConfig() {
@@ -227,7 +227,7 @@ export function createPrometheusMetricsExportDependencies(
           'Content-Type': 'application/json',
           ...defaultHeaders,
         },
-        signal,
+        signal: createAbortSignal(timeoutMs),
         body: JSON.stringify({
           endpoint: config.endpoint,
           interval: config.interval,
@@ -249,7 +249,7 @@ export function createPrometheusMetricsExportDependencies(
           Accept: 'application/json',
           ...defaultHeaders,
         },
-        signal,
+        signal: createAbortSignal(timeoutMs),
       });
 
       return {

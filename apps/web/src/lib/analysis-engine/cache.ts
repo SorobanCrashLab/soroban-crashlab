@@ -17,6 +17,7 @@ export interface AnalysisCacheEntry<TValue = unknown> {
   contentHash: string;
   schemaVersion: string;
   value: TValue;
+  byteSize?: number;
   createdAt: number;
   expiresAt: number;
 }
@@ -24,6 +25,10 @@ export interface AnalysisCacheEntry<TValue = unknown> {
 export interface AnalysisCacheOptions {
   /** Max items retained in the synchronous in-memory LRU tier. Defaults to 128. */
   maxEntries?: number;
+  /** Max size in bytes for a single cached artifact. Defaults to 4 MiB. */
+  maxEntryBytes?: number;
+  /** Max aggregate size in bytes retained in memory. Defaults to 32 MiB. */
+  maxTotalBytes?: number;
   /** Time-to-live in milliseconds. Defaults to 30 minutes. */
   ttlMs?: number;
   /** Schema version token; bumping invalidates stale entries automatically. */
@@ -34,9 +39,11 @@ export interface AnalysisCacheOptions {
 
 export interface AnalysisCacheStats {
   memoryEntries: number;
+  memoryBytes: number;
   hits: number;
   misses: number;
   invalidations: number;
+  rejectedOversized: number;
 }
 
 /** Builds a deterministic cache key from operation name, schema version, and content hash. */
@@ -48,19 +55,39 @@ export function buildAnalysisCacheKey(
   return `${schemaVersion}:${operation}:${contentHash}`;
 }
 
+const DEFAULT_MAX_ENTRY_BYTES = 4 * 1024 * 1024;
+const DEFAULT_MAX_TOTAL_BYTES = 32 * 1024 * 1024;
+
+function estimateValueBytes(value: unknown): number {
+  if (value === null || value === undefined) return 8;
+  if (typeof value === 'string') return value.length * 2;
+  if (value instanceof Uint8Array) return value.byteLength;
+  try {
+    return JSON.stringify(value).length * 2;
+  } catch {
+    return DEFAULT_MAX_ENTRY_BYTES + 1;
+  }
+}
+
 export class AnalysisArtifactCache {
   private readonly maxEntries: number;
+  private readonly maxEntryBytes: number;
+  private readonly maxTotalBytes: number;
   private readonly ttlMs: number;
   private readonly schemaVersion: string;
   private readonly enableIndexedDb: boolean;
   private readonly memoryStore = new Map<string, AnalysisCacheEntry>();
 
+  private memoryBytes = 0;
   private hits = 0;
   private misses = 0;
   private invalidations = 0;
+  private rejectedOversized = 0;
 
   constructor(options: AnalysisCacheOptions = {}) {
     this.maxEntries = Math.max(1, options.maxEntries ?? 128);
+    this.maxEntryBytes = Math.max(64, options.maxEntryBytes ?? DEFAULT_MAX_ENTRY_BYTES);
+    this.maxTotalBytes = Math.max(this.maxEntryBytes, options.maxTotalBytes ?? DEFAULT_MAX_TOTAL_BYTES);
     this.ttlMs = Math.max(1000, options.ttlMs ?? 30 * 60 * 1000);
     this.schemaVersion = options.schemaVersion ?? ANALYSIS_CACHE_SCHEMA_VERSION;
     this.enableIndexedDb = options.enableIndexedDb ?? true;
@@ -97,7 +124,7 @@ export class AnalysisArtifactCache {
         });
         return memEntry.value as TValue;
       }
-      this.memoryStore.delete(key);
+      this.deleteMemoryKey(key);
       this.invalidations += 1;
     }
 
@@ -135,6 +162,18 @@ export class AnalysisArtifactCache {
     contentHash: string,
     value: TValue,
   ): Promise<void> {
+    const byteSize = estimateValueBytes(value);
+    if (byteSize > this.maxEntryBytes) {
+      this.rejectedOversized += 1;
+      emitAnalysisTelemetry({
+        type: 'oom_guard_tripped',
+        operation,
+        contentHash,
+        reason: `Cache entry (${byteSize} bytes) exceeds maxEntryBytes (${this.maxEntryBytes})`,
+      });
+      return;
+    }
+
     const key = buildAnalysisCacheKey(operation, contentHash, this.schemaVersion);
     const now = Date.now();
     const entry: AnalysisCacheEntry<TValue> = {
@@ -143,6 +182,7 @@ export class AnalysisArtifactCache {
       contentHash,
       schemaVersion: this.schemaVersion,
       value,
+      byteSize,
       createdAt: now,
       expiresAt: now + this.ttlMs,
     };
@@ -159,7 +199,7 @@ export class AnalysisArtifactCache {
     let removed = 0;
     for (const [key, entry] of this.memoryStore.entries()) {
       if (entry.contentHash === contentHash) {
-        this.memoryStore.delete(key);
+        this.deleteMemoryKey(key);
         removed += 1;
       }
     }
@@ -172,7 +212,7 @@ export class AnalysisArtifactCache {
     let removed = 0;
     for (const [key, entry] of this.memoryStore.entries()) {
       if (entry.operation === operation) {
-        this.memoryStore.delete(key);
+        this.deleteMemoryKey(key);
         removed += 1;
       }
     }
@@ -184,28 +224,45 @@ export class AnalysisArtifactCache {
   public async clear(): Promise<void> {
     this.invalidations += this.memoryStore.size;
     this.memoryStore.clear();
+    this.memoryBytes = 0;
   }
 
   /** Returns cache hit/miss and entry count statistics. */
   public getStats(): AnalysisCacheStats {
     return {
       memoryEntries: this.memoryStore.size,
+      memoryBytes: this.memoryBytes,
       hits: this.hits,
       misses: this.misses,
       invalidations: this.invalidations,
+      rejectedOversized: this.rejectedOversized,
     };
   }
 
+  private deleteMemoryKey(key: string): void {
+    const existing = this.memoryStore.get(key);
+    if (!existing) return;
+    this.memoryStore.delete(key);
+    this.memoryBytes = Math.max(0, this.memoryBytes - (existing.byteSize ?? 0));
+  }
+
   private promoteToMemory<TValue>(entry: AnalysisCacheEntry<TValue>): void {
-    if (this.memoryStore.has(entry.key)) {
-      this.memoryStore.delete(entry.key);
-    } else if (this.memoryStore.size >= this.maxEntries) {
-      const oldestKey = this.memoryStore.keys().next().value;
-      if (oldestKey !== undefined) {
-        this.memoryStore.delete(oldestKey);
-      }
+    const entryBytes = entry.byteSize ?? estimateValueBytes(entry.value);
+    const normalized: AnalysisCacheEntry<TValue> = { ...entry, byteSize: entryBytes };
+    if (this.memoryStore.has(normalized.key)) {
+      this.deleteMemoryKey(normalized.key);
     }
-    this.memoryStore.set(entry.key, entry);
+    while (
+      this.memoryStore.size > 0 &&
+      (this.memoryStore.size >= this.maxEntries ||
+        this.memoryBytes + entryBytes > this.maxTotalBytes)
+    ) {
+      const oldestKey = this.memoryStore.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.deleteMemoryKey(oldestKey);
+    }
+    this.memoryStore.set(normalized.key, normalized);
+    this.memoryBytes += entryBytes;
   }
 
   private async openDatabase(): Promise<IDBDatabase | null> {

@@ -4,6 +4,7 @@
  * GET  list snapshots (filter: contractId, campaignId) or a snapshot's entries.
  * POST ingest a snapshot and return deterministic decoding + analytics.
  */
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   analyzeAccessPatterns,
@@ -61,6 +62,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const body = await request.json().catch(() => null) as {
     contractId?: string;
     campaignId?: string | null;

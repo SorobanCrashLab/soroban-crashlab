@@ -30,6 +30,12 @@ const ROUTES = [
   "http://127.0.0.1:3210/analytics",
 ];
 
+// #2625: the replay result page needs a live job (`/replay/<job-id>`), so the
+// workflow creates one and passes its URL here. Without it the replay route is
+// simply not collected and `scripts/lighthouse-budgets.mjs` fails the run on the
+// missing measurement instead of letting the route rot unaudited.
+if (process.env.LH_REPLAY_URL) ROUTES.push(process.env.LH_REPLAY_URL);
+
 /**
  * Pinned throttling. Lighthouse's own `mobileSlow4G` preset is a moving target
  * across releases; stating the numbers keeps a Lighthouse upgrade from silently
@@ -161,6 +167,19 @@ module.exports = {
             "categories:accessibility": ["error", { minScore: 0.82 }],
             // Re-ratcheted after upstream dashboard work pushed median LCP to
             // ~8.0s locally; 10500 leaves >25% headroom on the slowest sample.
+            "largest-contentful-paint": ["error", { maxNumericValue: 10500 }],
+            "cumulative-layout-shift": ["error", { maxNumericValue: 0.1 }],
+            "categories:best-practices": "off",
+            "categories:seo": "off",
+          },
+        },
+        {
+          // Replay result (#2625). Provisional budgets: no measured baseline yet;
+          // docs/performance/lighthouse-baselines.md describes the ratchet.
+          matchingUrlPattern: "^http://127\\.0\\.0\\.1:3210/replay/[^/]+$",
+          assertions: {
+            "categories:performance": ["error", { minScore: 0.2 }],
+            "categories:accessibility": ["error", { minScore: 0.7 }],
             "largest-contentful-paint": ["error", { maxNumericValue: 10500 }],
             "cumulative-layout-shift": ["error", { maxNumericValue: 0.1 }],
             "categories:best-practices": "off",

@@ -1,3 +1,4 @@
+import { Worker } from 'node:worker_threads';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   AnalysisArtifactCache,
@@ -14,6 +15,8 @@ import {
   computeContentHash,
   configureAnalysisLoaderFlags,
   detectWasmCapabilities,
+  executeSandboxedWasmModule,
+  inspectWasmDeclaredMemoryPages,
   jsFnv1a32,
   loadWasmAnalysisCore,
   onAnalysisTelemetry,
@@ -24,6 +27,7 @@ import {
   runGoldenParityHarness,
   type AnalysisStreamChunk,
   type AnalysisTelemetryEvent,
+  type SandboxedWasmOutcomeKind,
   type WorkerRequestMessage,
   type WorkerResponseMessage,
 } from './api';
@@ -471,6 +475,489 @@ describe('Client-Side WASM Analysis Engine (#2318)', () => {
       const b = { a: 'soroban', z: [1, { c: 3, d: 4 }] };
       expect(canonicalizeJson(a)).toBe(canonicalizeJson(b));
       expect(computeContentHash(a)).toBe(computeContentHash(b));
+    });
+  });
+
+  describe('Adversarial WASM Corpus, Hard Timeouts & Resource Limits (#2581 / HRD-121)', () => {
+    const WASM_HEADER = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
+
+    function uleb(value: number): number[] {
+      const out: number[] = [];
+      let v = value >>> 0;
+      do {
+        let byte = v & 0x7f;
+        v >>>= 7;
+        if (v !== 0) byte |= 0x80;
+        out.push(byte);
+      } while (v !== 0);
+      return out;
+    }
+
+    function sleb(value: number): number[] {
+      const out: number[] = [];
+      let v = value | 0;
+      let more = true;
+      while (more) {
+        let byte = v & 0x7f;
+        v >>= 7;
+        if ((v === 0 && (byte & 0x40) === 0) || (v === -1 && (byte & 0x40) !== 0)) {
+          more = false;
+        } else {
+          byte |= 0x80;
+        }
+        out.push(byte);
+      }
+      return out;
+    }
+
+    function section(id: number, payload: readonly number[]): number[] {
+      return [id, ...uleb(payload.length), ...payload];
+    }
+
+    function str(text: string): number[] {
+      const bytes = Array.from(new TextEncoder().encode(text));
+      return [...uleb(bytes.length), ...bytes];
+    }
+
+    /** Build a minimal valid WASM module exporting `run` with the given body & signature. */
+    function buildSingleFuncWasm(opts: {
+      params?: readonly number[];
+      results?: readonly number[];
+      body: readonly number[];
+      memoryPages?: { initial: number; max?: number };
+      extraSections?: readonly number[];
+    }): Uint8Array {
+      const params = opts.params ?? [];
+      const results = opts.results ?? [0x7f];
+      const typeSec = section(1, [0x01, 0x60, ...uleb(params.length), ...params, ...uleb(results.length), ...results]);
+      const funcSec = section(3, [0x01, 0x00]);
+      const memSec = opts.memoryPages
+        ? section(5, [
+            0x01,
+            opts.memoryPages.max !== undefined ? 0x01 : 0x00,
+            ...uleb(opts.memoryPages.initial),
+            ...(opts.memoryPages.max !== undefined ? uleb(opts.memoryPages.max) : []),
+          ])
+        : [];
+      const exportSec = section(7, [0x01, ...str('run'), 0x00, 0x00]);
+      const fullBody = [0x00, ...opts.body, 0x0b]; // 0 locals + body + end
+      const codeSec = section(10, [0x01, ...uleb(fullBody.length), ...fullBody]);
+      return new Uint8Array([
+        ...WASM_HEADER,
+        ...typeSec,
+        ...funcSec,
+        ...memSec,
+        ...exportSec,
+        ...codeSec,
+        ...(opts.extraSections ?? []),
+      ]);
+    }
+
+    /**
+     * Runs an untrusted WASM module in an isolated Node `worker_threads` Worker
+     * with a hard wall-clock timeout that forcefully terminates infinite loops.
+     */
+    function runWasmInIsolatedWorker(params: {
+      bytes: Uint8Array;
+      exportName: string;
+      args: readonly number[];
+      timeoutMs: number;
+    }): Promise<number> {
+      const workerScript = `
+        const { parentPort, workerData } = require('node:worker_threads');
+        (async () => {
+          try {
+            const mod = await WebAssembly.compile(workerData.bytes);
+            const instance = await WebAssembly.instantiate(mod, {});
+            const fn = instance.exports[workerData.exportName];
+            if (typeof fn !== 'function') {
+              parentPort.postMessage({ ok: false, name: 'CompileError', message: 'Missing export' });
+              return;
+            }
+            const value = Number(fn(...workerData.args));
+            parentPort.postMessage({ ok: true, value });
+          } catch (err) {
+            parentPort.postMessage({
+              ok: false,
+              name: err && err.name ? err.name : 'Error',
+              message: err && err.message ? err.message : String(err),
+            });
+          }
+        })();
+      `;
+
+      return new Promise<number>((resolve, reject) => {
+        const worker = new Worker(workerScript, {
+          eval: true,
+          workerData: {
+            bytes: params.bytes,
+            exportName: params.exportName,
+            args: [...params.args],
+          },
+        });
+
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          void worker.terminate();
+          reject(
+            new AnalysisEngineError(
+              'TASK_TIMEOUT',
+              `Isolated WASM worker exceeded hard timeout (${params.timeoutMs}ms).`,
+              { timeoutMs: params.timeoutMs },
+            ),
+          );
+        }, params.timeoutMs);
+
+        worker.on('message', (msg: { ok: boolean; value?: number; name?: string; message?: string }) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          void worker.terminate();
+          if (msg.ok) {
+            resolve(msg.value ?? 0);
+            return;
+          }
+          if (msg.name === 'RuntimeError') {
+            reject(new WebAssembly.RuntimeError(msg.message ?? 'WASM runtime trap'));
+          } else if (msg.name === 'RangeError') {
+            reject(new RangeError(msg.message ?? 'Call stack exhausted'));
+          } else if (msg.name === 'LinkError') {
+            reject(new WebAssembly.LinkError(msg.message ?? 'WASM link error'));
+          } else {
+            reject(new WebAssembly.CompileError(msg.message ?? 'WASM compile error'));
+          }
+        });
+
+        worker.on('error', (err) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          void worker.terminate();
+          reject(err);
+        });
+      });
+    }
+
+    interface AdversarialWasmCase {
+      name: string;
+      bytes: Uint8Array;
+      args?: readonly number[];
+      expectedStatus: SandboxedWasmOutcomeKind;
+      expectedErrorCode?: AnalysisEngineError['code'];
+      expectedValue?: number;
+      useIsolatedWorker?: boolean;
+    }
+
+    const benignAddModule = buildSingleFuncWasm({
+      params: [0x7f, 0x7f],
+      results: [0x7f],
+      body: [0x20, 0x00, 0x20, 0x01, 0x6a], // local.get 0; local.get 1; i32.add
+    });
+
+    const malformedUnsatisfiedImport = new Uint8Array([
+      ...WASM_HEADER,
+      ...section(1, [0x01, 0x60, 0x00, 0x00]),
+      ...section(2, [0x01, ...str('env'), ...str('missing_host_fn'), 0x00, 0x00]),
+      ...section(3, [0x01, 0x00]),
+      ...section(7, [0x01, ...str('run'), 0x00, 0x01]),
+      ...section(10, [0x01, 0x04, 0x00, 0x10, 0x00, 0x0b]),
+    ]);
+
+    const oversizedModule = buildSingleFuncWasm({
+      body: [0x41, 0x01],
+      extraSections: section(0, [...str('pad'), ...new Array<number>(70_000).fill(0x41)]),
+    });
+
+    const excessiveMemoryModule = buildSingleFuncWasm({
+      body: [0x41, 0x01],
+      memoryPages: { initial: 2048 }, // 2048 * 64 KiB = 128 MiB > 32-page cap
+    });
+
+    const trapUnreachableModule = buildSingleFuncWasm({
+      body: [0x00], // unreachable
+    });
+
+    const trapDivByZeroModule = buildSingleFuncWasm({
+      body: [0x41, 0x01, 0x41, 0x00, 0x6d], // i32.const 1; i32.const 0; i32.div_s
+    });
+
+    const trapOobMemoryModule = buildSingleFuncWasm({
+      memoryPages: { initial: 1, max: 1 },
+      body: [0x41, ...sleb(0x100000), 0x28, 0x02, 0x00], // i32.const 1 MiB; i32.load
+    });
+
+    const trapStackOverflowModule = buildSingleFuncWasm({
+      body: [0x10, 0x00, 0x41, 0x01, 0x6a], // call 0; i32.const 1; i32.add
+    });
+
+    const timeoutInfiniteLoopModule = buildSingleFuncWasm({
+      body: [0x03, 0x40, 0x0c, 0x00, 0x0b, 0x41, 0x00], // loop; br 0; end; i32.const 0
+    });
+
+    const ADVERSARIAL_WASM_CORPUS: readonly AdversarialWasmCase[] = [
+      {
+        name: 'benign-add-module',
+        bytes: benignAddModule,
+        args: [19, 23],
+        expectedStatus: 'ok',
+        expectedValue: 42,
+      },
+      {
+        name: 'malformed-empty-buffer',
+        bytes: new Uint8Array(0),
+        expectedStatus: 'malformed',
+        expectedErrorCode: 'WASM_MALFORMED',
+      },
+      {
+        name: 'malformed-bad-magic-header',
+        bytes: new Uint8Array([0xde, 0xad, 0xbe, 0xef, 0x01, 0x00, 0x00, 0x00]),
+        expectedStatus: 'malformed',
+        expectedErrorCode: 'WASM_MALFORMED',
+      },
+      {
+        name: 'malformed-unsupported-version',
+        bytes: new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x99, 0x00, 0x00, 0x00]),
+        expectedStatus: 'malformed',
+        expectedErrorCode: 'WASM_MALFORMED',
+      },
+      {
+        name: 'malformed-truncated-section',
+        bytes: new Uint8Array([...WASM_HEADER, 0x01, 0x10, 0x01, 0x60]),
+        expectedStatus: 'malformed',
+        expectedErrorCode: 'WASM_MALFORMED',
+      },
+      {
+        name: 'malformed-invalid-opcode',
+        bytes: buildSingleFuncWasm({ body: [0xff, 0xff] }),
+        expectedStatus: 'malformed',
+        expectedErrorCode: 'WASM_MALFORMED',
+      },
+      {
+        name: 'malformed-unsatisfied-import',
+        bytes: malformedUnsatisfiedImport,
+        expectedStatus: 'malformed',
+        expectedErrorCode: 'WASM_MALFORMED',
+      },
+      {
+        name: 'oversized-module-binary',
+        bytes: oversizedModule,
+        expectedStatus: 'oversized',
+        expectedErrorCode: 'OOM_LIMIT_EXCEEDED',
+      },
+      {
+        name: 'resource-limit-excessive-memory-pages',
+        bytes: excessiveMemoryModule,
+        expectedStatus: 'resource_limit',
+        expectedErrorCode: 'OOM_LIMIT_EXCEEDED',
+      },
+      {
+        name: 'trap-unreachable-instruction',
+        bytes: trapUnreachableModule,
+        expectedStatus: 'trap',
+        expectedErrorCode: 'WASM_TRAP',
+      },
+      {
+        name: 'trap-integer-div-by-zero',
+        bytes: trapDivByZeroModule,
+        expectedStatus: 'trap',
+        expectedErrorCode: 'WASM_TRAP',
+      },
+      {
+        name: 'trap-out-of-bounds-memory-load',
+        bytes: trapOobMemoryModule,
+        expectedStatus: 'trap',
+        expectedErrorCode: 'WASM_TRAP',
+      },
+      {
+        name: 'trap-unbounded-recursion-stack-overflow',
+        bytes: trapStackOverflowModule,
+        expectedStatus: 'trap',
+        expectedErrorCode: 'WASM_TRAP',
+      },
+      {
+        name: 'timeout-infinite-loop-hard-termination',
+        bytes: timeoutInfiniteLoopModule,
+        expectedStatus: 'timeout',
+        expectedErrorCode: 'TASK_TIMEOUT',
+        useIsolatedWorker: true,
+      },
+    ];
+
+    it('classifies every module in the adversarial WASM corpus without crashing the worker', async () => {
+      expect(inspectWasmDeclaredMemoryPages(excessiveMemoryModule)).toBe(2048);
+
+      for (const entry of ADVERSARIAL_WASM_CORPUS) {
+        const outcome = await executeSandboxedWasmModule(entry.bytes, {
+          exportName: 'run',
+          args: entry.args ?? [],
+          maxModuleBytes: 64 * 1024,
+          maxMemoryPages: 32,
+          timeoutMs: 150,
+          isolatedRunner: entry.useIsolatedWorker ? runWasmInIsolatedWorker : undefined,
+        });
+
+        expect(outcome.status, `corpus case "${entry.name}" status`).toBe(entry.expectedStatus);
+        if (entry.expectedErrorCode) {
+          expect(outcome.errorCode, `corpus case "${entry.name}" errorCode`).toBe(entry.expectedErrorCode);
+        }
+        if (entry.expectedValue !== undefined) {
+          expect(outcome.value, `corpus case "${entry.name}" value`).toBe(entry.expectedValue);
+        }
+      }
+
+      // Worker remains healthy after running the entire adversarial corpus.
+      const followUp = await executeSandboxedWasmModule(benignAddModule, {
+        exportName: 'run',
+        args: [100, 23],
+      });
+      expect(followUp.status).toBe('ok');
+      expect(followUp.value).toBe(123);
+    }, 15_000);
+
+    it('classifies hard timeouts distinctly in AnalysisWorkerPool and survives subsequent tasks', async () => {
+      const telemetry: AnalysisTelemetryEvent[] = [];
+      const unsub = onAnalysisTelemetry((e) => telemetry.push(e));
+      const pool = new AnalysisWorkerPool({
+        concurrency: 2,
+        defaultChunkSize: 1,
+        yieldBetweenChunks: true,
+      });
+
+      try {
+        // Large yielded collection with an aggressive 1ms timeout must be classified as TASK_TIMEOUT.
+        const values = Array.from({ length: 500 }, (_, i) => i + 1);
+        await expect(
+          analyzeSummaryStatistics(values, {
+            pool,
+            chunkSize: 1,
+            timeoutMs: 1,
+            bypassCache: true,
+          }),
+        ).rejects.toMatchObject({
+          code: 'TASK_TIMEOUT',
+        });
+
+        const metricsAfterTimeout = pool.getMetrics();
+        expect(metricsAfterTimeout.timedOutTasks).toBe(1);
+        expect(metricsAfterTimeout.activeWorkers).toBe(0);
+        expect(telemetry.some((e) => e.type === 'task_timeout')).toBe(true);
+
+        // Pool must continue serving benign tasks cleanly after a hard timeout.
+        const healthy = await analyzeSummaryStatistics([10, 20, 30], {
+          pool,
+          timeoutMs: 5_000,
+          bypassCache: true,
+        });
+        expect(healthy.result.mean).toBe(20);
+      } finally {
+        unsub();
+        pool.shutdown();
+      }
+    });
+
+    it('keeps the Web Worker host alive across malformed, OOM, and timed-out messages', async () => {
+      const messages: WorkerResponseMessage[] = [];
+      let listener: ((event: MessageEvent<WorkerRequestMessage>) => void) | null = null;
+
+      registerAnalysisWorkerHost({
+        addEventListener: (_type, cb) => {
+          listener = cb;
+        },
+        postMessage: (msg) => {
+          messages.push(msg);
+        },
+      });
+
+      expect(listener).not.toBeNull();
+
+      // 1. Malformed payload (NaN fails Zod schema)
+      await listener!({
+        data: {
+          type: 'EXECUTE_TASK',
+          taskId: 'adv-malformed',
+          payload: { operation: 'compute_summary', values: [Number.NaN] },
+        },
+      } as MessageEvent<WorkerRequestMessage>);
+
+      // 2. Oversized payload tripping OOM budget
+      await listener!({
+        data: {
+          type: 'EXECUTE_TASK',
+          taskId: 'adv-oom',
+          flags: { maxMemoryBytes: 64 },
+          payload: { operation: 'scan_entropy', payload: new Uint8Array(512) },
+        },
+      } as MessageEvent<WorkerRequestMessage>);
+
+      // 3. Hard timeout on yielded chunked task
+      await listener!({
+        data: {
+          type: 'EXECUTE_TASK',
+          taskId: 'adv-timeout',
+          chunkSize: 1,
+          timeoutMs: 1,
+          payload: {
+            operation: 'compute_summary',
+            values: Array.from({ length: 400 }, (_, i) => i),
+          },
+        },
+      } as MessageEvent<WorkerRequestMessage>);
+
+      // 4. Benign follow-up proves the worker host did not crash
+      await listener!({
+        data: {
+          type: 'EXECUTE_TASK',
+          taskId: 'benign-after-adversarial',
+          chunkSize: 2,
+          payload: { operation: 'compute_summary', values: [4, 8, 12] },
+        },
+      } as MessageEvent<WorkerRequestMessage>);
+
+      await new Promise((r) => setTimeout(r, 40));
+
+      expect(messages.find((m) => m.taskId === 'adv-malformed' && m.type === 'TASK_ERROR')).toMatchObject({
+        type: 'TASK_ERROR',
+        errorCode: 'SCHEMA_VALIDATION_FAILED',
+      });
+      expect(messages.find((m) => m.taskId === 'adv-oom' && m.type === 'TASK_ERROR')).toMatchObject({
+        type: 'TASK_ERROR',
+        errorCode: 'OOM_LIMIT_EXCEEDED',
+      });
+      expect(messages.find((m) => m.taskId === 'adv-timeout' && m.type === 'TASK_ERROR')).toMatchObject({
+        type: 'TASK_ERROR',
+        errorCode: 'TASK_TIMEOUT',
+      });
+      expect(
+        messages.find((m) => m.taskId === 'benign-after-adversarial' && m.type === 'TASK_COMPLETE'),
+      ).toBeDefined();
+    });
+
+    it('enforces single-entry and aggregate byte resource limits in AnalysisArtifactCache', async () => {
+      const cache = new AnalysisArtifactCache({
+        maxEntries: 10,
+        maxEntryBytes: 256,
+        maxTotalBytes: 512,
+        enableIndexedDb: false,
+      });
+
+      // Oversized artifact (> maxEntryBytes) is rejected safely without crashing.
+      await cache.set('scan_entropy', 'oversized-hash', 'x'.repeat(500));
+      expect(cache.getStats().rejectedOversized).toBe(1);
+      expect(cache.getStats().memoryEntries).toBe(0);
+      expect(await cache.get('scan_entropy', 'oversized-hash')).toBeNull();
+
+      // Multiple valid artifacts evict LRU entries to stay strictly <= maxTotalBytes.
+      for (let i = 0; i < 6; i += 1) {
+        await cache.set('compute_summary', `hash-${i}`, { id: i, data: 'a'.repeat(60) });
+      }
+      const stats = cache.getStats();
+      expect(stats.memoryBytes).toBeLessThanOrEqual(512);
+      expect(stats.memoryEntries).toBeLessThanOrEqual(4);
+      // Oldest entry was evicted; newest entry is retained.
+      expect(await cache.get('compute_summary', 'hash-0')).toBeNull();
+      expect(await cache.get('compute_summary', 'hash-5')).not.toBeNull();
     });
   });
 });

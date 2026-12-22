@@ -41,11 +41,11 @@ function ids(documents: SearchDocument[]): string[] {
 
 describe('rankDocuments', () => {
   it('returns no hits for an empty query', () => {
-    expect(rankDocuments([doc('run-1')], '   ', { now: NOW })).toEqual({
-      hits: [],
-      total: 0,
-      truncated: false,
-    });
+    const result = rankDocuments([doc('run-1')], '   ', { now: NOW });
+    expect(result.hits).toEqual([]);
+    expect(result.total).toBe(0);
+    expect(result.truncated).toBe(false);
+    expect(result.budget.exhausted).toBe(false);
   });
 
   it('ranks an exact id match above a prefix match', () => {

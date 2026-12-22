@@ -16,32 +16,7 @@
         ],
         "type": "object"
       },
-      "CrashDetail": {
-        "properties": {
-          "failureCategory": {
-            "type": "string"
-          },
-          "payload": {
-            "type": "string"
-          },
-          "replayAction": {
-            "type": "string"
-          },
-          "signature": {
-            "type": "string"
-          },
-          "signatureHash": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "failureCategory",
-          "signature",
-          "payload",
-          "replayAction"
-        ],
-        "type": "object"
-      },
+      "CrashDetail": {},
       "ErrorEnvelope": {
         "properties": {
           "error": {
@@ -53,716 +28,9 @@
         ],
         "type": "object"
       },
-      "FuzzingRun": {
-        "properties": {
-          "annotations": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "area": {
-            "enum": [
-              "auth",
-              "state",
-              "budget",
-              "xdr"
-            ],
-            "type": "string"
-          },
-          "artifacts": {
-            "items": {
-              "properties": {
-                "contentType": {
-                  "enum": [
-                    "json",
-                    "text",
-                    "hex",
-                    "unknown"
-                  ],
-                  "type": "string"
-                },
-                "content_hash": {
-                  "type": "string"
-                },
-                "createdAt": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "runId": {
-                  "type": "string"
-                },
-                "size": {
-                  "type": "number"
-                },
-                "type": {
-                  "enum": [
-                    "seed",
-                    "log",
-                    "trace",
-                    "coverage",
-                    "bundle"
-                  ],
-                  "type": "string"
-                },
-                "updatedAt": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "type",
-                "size",
-                "updatedAt"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          },
-          "associatedIssues": {
-            "items": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "label": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "label",
-                "href"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          },
-          "campaignId": {
-            "type": "string"
-          },
-          "corpusStats": {
-            "items": {
-              "properties": {
-                "corpusSize": {
-                  "type": "number"
-                },
-                "coveragePct": {
-                  "type": "number"
-                },
-                "edgesFound": {
-                  "type": "number"
-                },
-                "execsPerSec": {
-                  "type": "number"
-                },
-                "totalEdges": {
-                  "type": "number"
-                },
-                "ts": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "ts",
-                "corpusSize",
-                "edgesFound",
-                "totalEdges",
-                "execsPerSec",
-                "coveragePct"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          },
-          "cpuInstructions": {
-            "type": "number"
-          },
-          "crashDetail": {
-            "anyOf": [
-              {
-                "properties": {
-                  "failureCategory": {
-                    "type": "string"
-                  },
-                  "payload": {
-                    "type": "string"
-                  },
-                  "replayAction": {
-                    "type": "string"
-                  },
-                  "signature": {
-                    "type": "string"
-                  },
-                  "signatureHash": {
-                    "type": "number"
-                  }
-                },
-                "required": [
-                  "failureCategory",
-                  "signature",
-                  "payload",
-                  "replayAction"
-                ],
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "duration": {
-            "type": "number"
-          },
-          "expensiveFailure": {
-            "type": "boolean"
-          },
-          "expensiveSuccess": {
-            "type": "boolean"
-          },
-          "fee": {
-            "properties": {
-              "cpuInstructions": {
-                "type": "number"
-              },
-              "expensiveFailure": {
-                "type": "boolean"
-              },
-              "expensiveSuccess": {
-                "type": "boolean"
-              },
-              "feeWarnThreshold": {
-                "type": "number"
-              },
-              "inclusionFee": {
-                "type": "number"
-              },
-              "memoryBytes": {
-                "type": "number"
-              },
-              "minBuiltinEntries": {
-                "type": "number"
-              },
-              "minResourceFee": {
-                "type": "number"
-              },
-              "rentBumps": {
-                "type": "number"
-              }
-            },
-            "type": "object"
-          },
-          "feeWarnThreshold": {
-            "type": "number"
-          },
-          "finishedAt": {
-            "type": "string"
-          },
-          "fixtureName": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          },
-          "memoryBytes": {
-            "type": "number"
-          },
-          "minResourceFee": {
-            "type": "number"
-          },
-          "parentId": {
-            "type": "string"
-          },
-          "queuedAt": {
-            "type": "string"
-          },
-          "replayFingerprint": {
-            "properties": {
-              "components": {
-                "properties": {
-                  "contractWasmHash": {
-                    "type": "string"
-                  },
-                  "engineVersion": {
-                    "type": "string"
-                  },
-                  "networkConfigHash": {
-                    "type": "string"
-                  },
-                  "seedSet": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "seedSet",
-                  "contractWasmHash",
-                  "engineVersion",
-                  "networkConfigHash"
-                ],
-                "type": "object"
-              },
-              "composite": {
-                "type": "string"
-              },
-              "stampedAt": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "composite",
-              "components",
-              "stampedAt"
-            ],
-            "type": "object"
-          },
-          "resourceUsage": {
-            "properties": {
-              "cpuInstructions": {
-                "type": "number"
-              },
-              "memoryBytes": {
-                "type": "number"
-              },
-              "minBuiltinEntries": {
-                "type": "number"
-              }
-            },
-            "type": "object"
-          },
-          "seedCount": {
-            "type": "number"
-          },
-          "seedList": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array"
-          },
-          "severity": {
-            "enum": [
-              "low",
-              "medium",
-              "high",
-              "critical"
-            ],
-            "type": "string"
-          },
-          "startedAt": {
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "running",
-              "completed",
-              "failed",
-              "cancelled"
-            ],
-            "type": "string"
-          },
-          "tags": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "id",
-          "status",
-          "area",
-          "severity",
-          "duration",
-          "seedCount",
-          "crashDetail",
-          "cpuInstructions",
-          "memoryBytes",
-          "minResourceFee"
-        ],
-        "type": "object"
-      },
-      "RunsListRequest": {
-        "properties": {
-          "cursor": {
-            "type": "string"
-          },
-          "limit": {},
-          "status": {
-            "enum": [
-              "running",
-              "completed",
-              "failed",
-              "cancelled"
-            ],
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "RunsListResponse": {
-        "properties": {
-          "hasMore": {
-            "type": "boolean"
-          },
-          "nextCursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "runs": {
-            "items": {
-              "properties": {
-                "annotations": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "area": {
-                  "enum": [
-                    "auth",
-                    "state",
-                    "budget",
-                    "xdr"
-                  ],
-                  "type": "string"
-                },
-                "artifacts": {
-                  "items": {
-                    "properties": {
-                      "contentType": {
-                        "enum": [
-                          "json",
-                          "text",
-                          "hex",
-                          "unknown"
-                        ],
-                        "type": "string"
-                      },
-                      "content_hash": {
-                        "type": "string"
-                      },
-                      "createdAt": {
-                        "type": "string"
-                      },
-                      "id": {
-                        "type": "string"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "runId": {
-                        "type": "string"
-                      },
-                      "size": {
-                        "type": "number"
-                      },
-                      "type": {
-                        "enum": [
-                          "seed",
-                          "log",
-                          "trace",
-                          "coverage",
-                          "bundle"
-                        ],
-                        "type": "string"
-                      },
-                      "updatedAt": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "name",
-                      "type",
-                      "size",
-                      "updatedAt"
-                    ],
-                    "type": "object"
-                  },
-                  "type": "array"
-                },
-                "associatedIssues": {
-                  "items": {
-                    "properties": {
-                      "href": {
-                        "type": "string"
-                      },
-                      "label": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "label",
-                      "href"
-                    ],
-                    "type": "object"
-                  },
-                  "type": "array"
-                },
-                "campaignId": {
-                  "type": "string"
-                },
-                "corpusStats": {
-                  "items": {
-                    "properties": {
-                      "corpusSize": {
-                        "type": "number"
-                      },
-                      "coveragePct": {
-                        "type": "number"
-                      },
-                      "edgesFound": {
-                        "type": "number"
-                      },
-                      "execsPerSec": {
-                        "type": "number"
-                      },
-                      "totalEdges": {
-                        "type": "number"
-                      },
-                      "ts": {
-                        "type": "number"
-                      }
-                    },
-                    "required": [
-                      "ts",
-                      "corpusSize",
-                      "edgesFound",
-                      "totalEdges",
-                      "execsPerSec",
-                      "coveragePct"
-                    ],
-                    "type": "object"
-                  },
-                  "type": "array"
-                },
-                "cpuInstructions": {
-                  "type": "number"
-                },
-                "crashDetail": {
-                  "anyOf": [
-                    {
-                      "properties": {
-                        "failureCategory": {
-                          "type": "string"
-                        },
-                        "payload": {
-                          "type": "string"
-                        },
-                        "replayAction": {
-                          "type": "string"
-                        },
-                        "signature": {
-                          "type": "string"
-                        },
-                        "signatureHash": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "failureCategory",
-                        "signature",
-                        "payload",
-                        "replayAction"
-                      ],
-                      "type": "object"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "duration": {
-                  "type": "number"
-                },
-                "expensiveFailure": {
-                  "type": "boolean"
-                },
-                "expensiveSuccess": {
-                  "type": "boolean"
-                },
-                "fee": {
-                  "properties": {
-                    "cpuInstructions": {
-                      "type": "number"
-                    },
-                    "expensiveFailure": {
-                      "type": "boolean"
-                    },
-                    "expensiveSuccess": {
-                      "type": "boolean"
-                    },
-                    "feeWarnThreshold": {
-                      "type": "number"
-                    },
-                    "inclusionFee": {
-                      "type": "number"
-                    },
-                    "memoryBytes": {
-                      "type": "number"
-                    },
-                    "minBuiltinEntries": {
-                      "type": "number"
-                    },
-                    "minResourceFee": {
-                      "type": "number"
-                    },
-                    "rentBumps": {
-                      "type": "number"
-                    }
-                  },
-                  "type": "object"
-                },
-                "feeWarnThreshold": {
-                  "type": "number"
-                },
-                "finishedAt": {
-                  "type": "string"
-                },
-                "fixtureName": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "memoryBytes": {
-                  "type": "number"
-                },
-                "minResourceFee": {
-                  "type": "number"
-                },
-                "parentId": {
-                  "type": "string"
-                },
-                "queuedAt": {
-                  "type": "string"
-                },
-                "replayFingerprint": {
-                  "properties": {
-                    "components": {
-                      "properties": {
-                        "contractWasmHash": {
-                          "type": "string"
-                        },
-                        "engineVersion": {
-                          "type": "string"
-                        },
-                        "networkConfigHash": {
-                          "type": "string"
-                        },
-                        "seedSet": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "seedSet",
-                        "contractWasmHash",
-                        "engineVersion",
-                        "networkConfigHash"
-                      ],
-                      "type": "object"
-                    },
-                    "composite": {
-                      "type": "string"
-                    },
-                    "stampedAt": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "composite",
-                    "components",
-                    "stampedAt"
-                  ],
-                  "type": "object"
-                },
-                "resourceUsage": {
-                  "properties": {
-                    "cpuInstructions": {
-                      "type": "number"
-                    },
-                    "memoryBytes": {
-                      "type": "number"
-                    },
-                    "minBuiltinEntries": {
-                      "type": "number"
-                    }
-                  },
-                  "type": "object"
-                },
-                "seedCount": {
-                  "type": "number"
-                },
-                "seedList": {
-                  "items": {
-                    "type": "number"
-                  },
-                  "type": "array"
-                },
-                "severity": {
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "critical"
-                  ],
-                  "type": "string"
-                },
-                "startedAt": {
-                  "type": "string"
-                },
-                "status": {
-                  "enum": [
-                    "running",
-                    "completed",
-                    "failed",
-                    "cancelled"
-                  ],
-                  "type": "string"
-                },
-                "tags": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                }
-              },
-              "required": [
-                "id",
-                "status",
-                "area",
-                "severity",
-                "duration",
-                "seedCount",
-                "crashDetail",
-                "cpuInstructions",
-                "memoryBytes",
-                "minResourceFee"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          },
-          "total": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "runs",
-          "total"
-        ],
-        "type": "object"
-      },
+      "FuzzingRun": {},
+      "RunsListRequest": {},
+      "RunsListResponse": {},
       "SuccessEnvelope": {
         "properties": {
           "data": {},
@@ -791,6 +59,585 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/a11y-compliance/findings": {
+      "get": {
+        "description": "GET /api/a11y-compliance/findings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/a11y-compliance/findings",
+        "tags": [
+          "a11y-compliance"
+        ]
+      },
+      "patch": {
+        "description": "PATCH /api/a11y-compliance/findings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PATCH /api/a11y-compliance/findings",
+        "tags": [
+          "a11y-compliance"
+        ]
+      },
+      "post": {
+        "description": "POST /api/a11y-compliance/findings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/a11y-compliance/findings",
+        "tags": [
+          "a11y-compliance"
+        ]
+      }
+    },
+    "/api/abac/check": {
+      "post": {
+        "description": "POST /api/abac/check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/abac/check",
+        "tags": [
+          "abac"
+        ]
+      }
+    },
+    "/api/abac/me": {
+      "get": {
+        "description": "GET /api/abac/me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/abac/me",
+        "tags": [
+          "abac"
+        ]
+      }
+    },
+    "/api/abac/policies": {
+      "get": {
+        "description": "GET /api/abac/policies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/abac/policies",
+        "tags": [
+          "abac"
+        ]
+      },
+      "post": {
+        "description": "POST /api/abac/policies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/abac/policies",
+        "tags": [
+          "abac"
+        ]
+      }
+    },
+    "/api/abac/policies/{id}": {
+      "delete": {
+        "description": "DELETE /api/abac/policies/{id}",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/abac/policies/{id}",
+        "tags": [
+          "abac"
+        ]
+      },
+      "get": {
+        "description": "GET /api/abac/policies/{id}",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/abac/policies/{id}",
+        "tags": [
+          "abac"
+        ]
+      },
+      "put": {
+        "description": "PUT /api/abac/policies/{id}",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PUT /api/abac/policies/{id}",
+        "tags": [
+          "abac"
+        ]
+      }
+    },
+    "/api/abac/policies/{id}/activate": {
+      "post": {
+        "description": "POST /api/abac/policies/{id}/activate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/abac/policies/{id}/activate",
+        "tags": [
+          "abac"
+        ]
+      }
+    },
+    "/api/accessibility/preferences": {
+      "delete": {
+        "description": "DELETE /api/accessibility/preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/accessibility/preferences",
+        "tags": [
+          "accessibility"
+        ]
+      },
+      "get": {
+        "description": "GET /api/accessibility/preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/accessibility/preferences",
+        "tags": [
+          "accessibility"
+        ]
+      },
+      "post": {
+        "description": "POST /api/accessibility/preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/accessibility/preferences",
+        "tags": [
+          "accessibility"
+        ]
+      },
+      "put": {
+        "description": "PUT /api/accessibility/preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PUT /api/accessibility/preferences",
+        "tags": [
+          "accessibility"
+        ]
+      }
+    },
+    "/api/admin/abuse": {
+      "delete": {
+        "description": "DELETE /api/admin/abuse",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/admin/abuse",
+        "tags": [
+          "admin"
+        ]
+      },
+      "get": {
+        "description": "GET /api/admin/abuse",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/admin/abuse",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "POST /api/admin/abuse",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/admin/abuse",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/quotas": {
+      "delete": {
+        "description": "DELETE /api/admin/quotas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/admin/quotas",
+        "tags": [
+          "admin"
+        ]
+      },
+      "get": {
+        "description": "GET /api/admin/quotas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/admin/quotas",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "POST /api/admin/quotas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/admin/quotas",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/artifacts": {
       "get": {
         "description": "Cursor pagination via ?cursor=<opaque>&limit=<n> (default 20, max 100). Envelope: { data: { artifacts, total, nextCursor, hasMore }, total }. Cursors are versioned and bound to the sort; a mismatched cursor returns 400 CURSOR_MISMATCH. Ordering is total — (updatedAt|createdAt, id) with a mandatory id tiebreaker.",
@@ -961,6 +808,216 @@
         ]
       }
     },
+    "/api/artifacts/browse": {
+      "get": {
+        "description": "GET /api/artifacts/browse",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/artifacts/browse",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/api/artifacts/holds": {
+      "get": {
+        "description": "GET /api/artifacts/holds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/artifacts/holds",
+        "tags": [
+          "artifacts"
+        ]
+      },
+      "post": {
+        "description": "POST /api/artifacts/holds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/artifacts/holds",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/api/artifacts/lineage": {
+      "get": {
+        "description": "GET /api/artifacts/lineage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/artifacts/lineage",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/api/artifacts/metadata": {
+      "get": {
+        "description": "GET /api/artifacts/metadata",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/artifacts/metadata",
+        "tags": [
+          "artifacts"
+        ]
+      },
+      "post": {
+        "description": "POST /api/artifacts/metadata",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/artifacts/metadata",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/api/artifacts/retention": {
+      "get": {
+        "description": "GET /api/artifacts/retention",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/artifacts/retention",
+        "tags": [
+          "artifacts"
+        ]
+      },
+      "post": {
+        "description": "POST /api/artifacts/retention",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/artifacts/retention",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
     "/api/artifacts/validate": {
       "post": {
         "description": "Validate an artifact bundle",
@@ -1039,6 +1096,40 @@
       }
     },
     "/api/artifacts/{id}": {
+      "delete": {
+        "description": "DELETE /api/artifacts/{id}",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/artifacts/{id}",
+        "tags": [
+          "artifacts"
+        ]
+      },
       "get": {
         "description": "Get an artifact",
         "parameters": [
@@ -1095,6 +1186,42 @@
           }
         ],
         "summary": "Get an artifact",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/api/artifacts/{id}/preview": {
+      "get": {
+        "description": "GET /api/artifacts/{id}/preview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/artifacts/{id}/preview",
         "tags": [
           "artifacts"
         ]
@@ -1195,6 +1322,114 @@
         ]
       }
     },
+    "/api/audit/checkpoint": {
+      "post": {
+        "description": "POST /api/audit/checkpoint",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/audit/checkpoint",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/audit/correlations": {
+      "get": {
+        "description": "GET /api/audit/correlations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/audit/correlations",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/audit/export": {
+      "get": {
+        "description": "GET /api/audit/export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/audit/export",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/audit/search": {
+      "get": {
+        "description": "GET /api/audit/search",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/audit/search",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
     "/api/auth/github/callback": {
       "get": {
         "description": "GitHub OAuth callback",
@@ -1265,25 +1500,295 @@
         ]
       }
     },
-    "/api/campaigns": {
+    "/api/auth/logout": {
+      "post": {
+        "description": "POST /api/auth/logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [],
+        "summary": "POST /api/auth/logout",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/callback": {
       "get": {
-        "description": "List fuzz campaigns",
+        "description": "GET /api/auth/oidc/callback",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [],
+        "summary": "GET /api/auth/oidc/callback",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/start": {
+      "get": {
+        "description": "GET /api/auth/oidc/start",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [],
+        "summary": "GET /api/auth/oidc/start",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/automation/executions": {
+      "get": {
+        "description": "GET /api/automation/executions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/automation/executions",
+        "tags": [
+          "automation"
+        ]
+      }
+    },
+    "/api/automation/rules": {
+      "get": {
+        "description": "GET /api/automation/rules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/automation/rules",
+        "tags": [
+          "automation"
+        ]
+      },
+      "post": {
+        "description": "POST /api/automation/rules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/automation/rules",
+        "tags": [
+          "automation"
+        ]
+      }
+    },
+    "/api/automation/rules/{ruleId}": {
+      "delete": {
+        "description": "DELETE /api/automation/rules/{ruleId}",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/automation/rules/{ruleId}",
+        "tags": [
+          "automation"
+        ]
+      },
+      "get": {
+        "description": "GET /api/automation/rules/{ruleId}",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/automation/rules/{ruleId}",
+        "tags": [
+          "automation"
+        ]
+      },
+      "patch": {
+        "description": "PATCH /api/automation/rules/{ruleId}",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PATCH /api/automation/rules/{ruleId}",
+        "tags": [
+          "automation"
+        ]
+      }
+    },
+    "/api/automation/simulate": {
+      "post": {
+        "description": "POST /api/automation/simulate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/automation/simulate",
+        "tags": [
+          "automation"
+        ]
+      }
+    },
+    "/api/bulk-jobs": {
+      "post": {
+        "description": "POST /api/bulk-jobs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/bulk-jobs",
+        "tags": [
+          "bulk-jobs"
+        ]
+      }
+    },
+    "/api/bulk-jobs/{id}": {
+      "get": {
+        "description": "GET /api/bulk-jobs/{id}",
         "parameters": [
           {
-            "in": "query",
-            "name": "cursor",
-            "required": false,
+            "in": "path",
+            "name": "id",
+            "required": true,
             "schema": {
               "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 20,
-              "type": "integer"
             }
           }
         ],
@@ -1297,44 +1802,56 @@
               }
             },
             "description": "Success envelope { data, total? }"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "code": {
-                      "example": "UNAUTHORIZED",
-                      "type": "string"
-                    },
-                    "error": {
-                      "example": "Authentication is required.",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "code"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "UNAUTHORIZED"
           }
         },
         "security": [
           {
-            "bearerAuth": [
-              "read"
-            ]
+            "bearerAuth": []
           }
         ],
-        "summary": "List fuzz campaigns",
+        "summary": "GET /api/bulk-jobs/{id}",
         "tags": [
-          "campaigns"
+          "bulk-jobs"
         ]
-      },
+      }
+    },
+    "/api/bulk-jobs/{id}/retry": {
+      "post": {
+        "description": "POST /api/bulk-jobs/{id}/retry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/bulk-jobs/{id}/retry",
+        "tags": [
+          "bulk-jobs"
+        ]
+      }
+    },
+    "/api/campaigns": {
       "post": {
         "description": "Admission checks the class scheduling window and capacity quotas (429 QUOTA_EXCEEDED / 403 SCHEDULING_WINDOW_CLOSED, both with Retry-After). Maintainers may bypass with X-CrashLab-Quota-Override: <reason>; the bypass is audited.",
         "parameters": [],
@@ -1545,6 +2062,42 @@
         ]
       }
     },
+    "/api/campaigns/{id}/timeline": {
+      "get": {
+        "description": "GET /api/campaigns/{id}/timeline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/campaigns/{id}/timeline",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
     "/api/capacity": {
       "get": {
         "description": "Global scope until tenancy lands. ?windowHours=<1-840> (default 24) for utilization and cost attribution.",
@@ -1715,6 +2268,997 @@
         ]
       }
     },
+    "/api/chaos/experiments": {
+      "get": {
+        "description": "GET /api/chaos/experiments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/chaos/experiments",
+        "tags": [
+          "chaos"
+        ]
+      },
+      "post": {
+        "description": "POST /api/chaos/experiments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/chaos/experiments",
+        "tags": [
+          "chaos"
+        ]
+      }
+    },
+    "/api/chaos/experiments/{id}/control": {
+      "get": {
+        "description": "GET /api/chaos/experiments/{id}/control",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/chaos/experiments/{id}/control",
+        "tags": [
+          "chaos"
+        ]
+      },
+      "post": {
+        "description": "POST /api/chaos/experiments/{id}/control",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/chaos/experiments/{id}/control",
+        "tags": [
+          "chaos"
+        ]
+      }
+    },
+    "/api/ci/gates": {
+      "get": {
+        "description": "GET /api/ci/gates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/ci/gates",
+        "tags": [
+          "ci"
+        ]
+      }
+    },
+    "/api/ci/runs": {
+      "get": {
+        "description": "GET /api/ci/runs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/ci/runs",
+        "tags": [
+          "ci"
+        ]
+      }
+    },
+    "/api/contracts/spec": {
+      "get": {
+        "description": "GET /api/contracts/spec",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/contracts/spec",
+        "tags": [
+          "contracts"
+        ]
+      },
+      "post": {
+        "description": "POST /api/contracts/spec",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/contracts/spec",
+        "tags": [
+          "contracts"
+        ]
+      }
+    },
+    "/api/contracts/storage": {
+      "get": {
+        "description": "GET /api/contracts/storage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/contracts/storage",
+        "tags": [
+          "contracts"
+        ]
+      },
+      "post": {
+        "description": "POST /api/contracts/storage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/contracts/storage",
+        "tags": [
+          "contracts"
+        ]
+      }
+    },
+    "/api/correlation/links": {
+      "get": {
+        "description": "GET /api/correlation/links",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/correlation/links",
+        "tags": [
+          "correlation"
+        ]
+      },
+      "post": {
+        "description": "POST /api/correlation/links",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/correlation/links",
+        "tags": [
+          "correlation"
+        ]
+      }
+    },
+    "/api/correlation/suggest": {
+      "get": {
+        "description": "GET /api/correlation/suggest",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/correlation/suggest",
+        "tags": [
+          "correlation"
+        ]
+      }
+    },
+    "/api/csp-report": {
+      "post": {
+        "description": "POST /api/csp-report",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/csp-report",
+        "tags": [
+          "csp-report"
+        ]
+      }
+    },
+    "/api/database/migrations": {
+      "get": {
+        "description": "GET /api/database/migrations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/database/migrations",
+        "tags": [
+          "database"
+        ]
+      },
+      "post": {
+        "description": "POST /api/database/migrations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/database/migrations",
+        "tags": [
+          "database"
+        ]
+      }
+    },
+    "/api/developer/collections": {
+      "get": {
+        "description": "GET /api/developer/collections",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/developer/collections",
+        "tags": [
+          "developer"
+        ]
+      }
+    },
+    "/api/developer/history": {
+      "get": {
+        "description": "GET /api/developer/history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/developer/history",
+        "tags": [
+          "developer"
+        ]
+      }
+    },
+    "/api/developer/proxy": {
+      "post": {
+        "description": "POST /api/developer/proxy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/developer/proxy",
+        "tags": [
+          "developer"
+        ]
+      }
+    },
+    "/api/diagrams": {
+      "get": {
+        "description": "GET /api/diagrams",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/diagrams",
+        "tags": [
+          "diagrams"
+        ]
+      }
+    },
+    "/api/escalation-policies": {
+      "get": {
+        "description": "GET /api/escalation-policies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/escalation-policies",
+        "tags": [
+          "escalation-policies"
+        ]
+      },
+      "patch": {
+        "description": "PATCH /api/escalation-policies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PATCH /api/escalation-policies",
+        "tags": [
+          "escalation-policies"
+        ]
+      },
+      "post": {
+        "description": "POST /api/escalation-policies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/escalation-policies",
+        "tags": [
+          "escalation-policies"
+        ]
+      }
+    },
+    "/api/experiments/guardrails": {
+      "get": {
+        "description": "GET /api/experiments/guardrails",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/experiments/guardrails",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/metrics": {
+      "get": {
+        "description": "GET /api/experiments/metrics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/experiments/metrics",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/exports": {
+      "get": {
+        "description": "GET /api/exports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/exports",
+        "tags": [
+          "exports"
+        ]
+      },
+      "post": {
+        "description": "POST /api/exports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/exports",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/filters/count": {
+      "post": {
+        "description": "POST /api/filters/count",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/filters/count",
+        "tags": [
+          "filters"
+        ]
+      }
+    },
+    "/api/filters/execute": {
+      "post": {
+        "description": "POST /api/filters/execute",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/filters/execute",
+        "tags": [
+          "filters"
+        ]
+      }
+    },
+    "/api/filters/saved-views": {
+      "delete": {
+        "description": "DELETE /api/filters/saved-views",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/filters/saved-views",
+        "tags": [
+          "filters"
+        ]
+      },
+      "get": {
+        "description": "GET /api/filters/saved-views",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/filters/saved-views",
+        "tags": [
+          "filters"
+        ]
+      },
+      "post": {
+        "description": "POST /api/filters/saved-views",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/filters/saved-views",
+        "tags": [
+          "filters"
+        ]
+      },
+      "put": {
+        "description": "PUT /api/filters/saved-views",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PUT /api/filters/saved-views",
+        "tags": [
+          "filters"
+        ]
+      }
+    },
+    "/api/filters/suggestions": {
+      "get": {
+        "description": "GET /api/filters/suggestions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/filters/suggestions",
+        "tags": [
+          "filters"
+        ]
+      }
+    },
+    "/api/graphql": {
+      "get": {
+        "description": "GET /api/graphql",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/graphql",
+        "tags": [
+          "graphql"
+        ]
+      },
+      "post": {
+        "description": "POST /api/graphql",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/graphql",
+        "tags": [
+          "graphql"
+        ]
+      }
+    },
+    "/api/graphql/stream": {
+      "post": {
+        "description": "POST /api/graphql/stream",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/graphql/stream",
+        "tags": [
+          "graphql"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "description": "Service health check",
@@ -1735,6 +3279,33 @@
         "summary": "Service health check",
         "tags": [
           "ops"
+        ]
+      }
+    },
+    "/api/health/liveness": {
+      "get": {
+        "description": "GET /api/health/liveness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/health/liveness",
+        "tags": [
+          "health"
         ]
       }
     },
@@ -1786,6 +3357,281 @@
         "summary": "Scrape endpoint metrics",
         "tags": [
           "ops"
+        ]
+      }
+    },
+    "/api/help/announcements": {
+      "get": {
+        "description": "GET /api/help/announcements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/help/announcements",
+        "tags": [
+          "help"
+        ]
+      }
+    },
+    "/api/help/feedback": {
+      "post": {
+        "description": "POST /api/help/feedback",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/help/feedback",
+        "tags": [
+          "help"
+        ]
+      }
+    },
+    "/api/help/search": {
+      "get": {
+        "description": "GET /api/help/search",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/help/search",
+        "tags": [
+          "help"
+        ]
+      }
+    },
+    "/api/incidents": {
+      "get": {
+        "description": "GET /api/incidents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/incidents",
+        "tags": [
+          "incidents"
+        ]
+      },
+      "post": {
+        "description": "POST /api/incidents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/incidents",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/incidents/{id}": {
+      "get": {
+        "description": "GET /api/incidents/{id}",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/incidents/{id}",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/incidents/{id}/postmortem": {
+      "get": {
+        "description": "GET /api/incidents/{id}/postmortem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/incidents/{id}/postmortem",
+        "tags": [
+          "incidents"
+        ]
+      },
+      "post": {
+        "description": "POST /api/incidents/{id}/postmortem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/incidents/{id}/postmortem",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/incidents/{id}/timeline": {
+      "get": {
+        "description": "GET /api/incidents/{id}/timeline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/incidents/{id}/timeline",
+        "tags": [
+          "incidents"
         ]
       }
     },
@@ -2108,6 +3954,31 @@
       }
     },
     "/api/integrations/github-actions": {
+      "get": {
+        "description": "GET /api/integrations/github-actions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/integrations/github-actions",
+        "tags": [
+          "integrations"
+        ]
+      },
       "post": {
         "description": "Trigger GitHub Action",
         "parameters": [],
@@ -2160,9 +4031,9 @@
         ]
       }
     },
-    "/api/integrations/github-issue": {
+    "/api/integrations/github-actions/artifacts": {
       "post": {
-        "description": "Open a GitHub issue",
+        "description": "POST /api/integrations/github-actions/artifacts",
         "parameters": [],
         "responses": {
           "200": {
@@ -2174,40 +4045,384 @@
               }
             },
             "description": "Success envelope { data, total? }"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "code": {
-                      "example": "VALIDATION_ERROR",
-                      "type": "string"
-                    },
-                    "error": {
-                      "example": "Request validation failed.",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "code"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "VALIDATION_ERROR"
           }
         },
         "security": [
           {
-            "bearerAuth": [
-              "write"
-            ]
+            "bearerAuth": []
           }
         ],
-        "summary": "Open a GitHub issue",
+        "summary": "POST /api/integrations/github-actions/artifacts",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/github-actions/badge": {
+      "get": {
+        "description": "GET /api/integrations/github-actions/badge",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/integrations/github-actions/badge",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/github-actions/checks": {
+      "post": {
+        "description": "POST /api/integrations/github-actions/checks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/github-actions/checks",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/github-actions/dispatch": {
+      "post": {
+        "description": "POST /api/integrations/github-actions/dispatch",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/github-actions/dispatch",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/github-issue": {
+      "get": {
+        "description": "GET /api/integrations/github-issue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [],
+        "summary": "GET /api/integrations/github-issue",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/grafana/annotations": {
+      "get": {
+        "description": "GET /api/integrations/grafana/annotations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/integrations/grafana/annotations",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "post": {
+        "description": "POST /api/integrations/grafana/annotations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/grafana/annotations",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/grafana/config": {
+      "get": {
+        "description": "GET /api/integrations/grafana/config",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/integrations/grafana/config",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "post": {
+        "description": "POST /api/integrations/grafana/config",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/grafana/config",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/grafana/test-connection": {
+      "post": {
+        "description": "POST /api/integrations/grafana/test-connection",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/grafana/test-connection",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/issues/create": {
+      "post": {
+        "description": "POST /api/integrations/issues/create",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/issues/create",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/issues/link": {
+      "post": {
+        "description": "POST /api/integrations/issues/link",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/issues/link",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/issues/mappings": {
+      "get": {
+        "description": "GET /api/integrations/issues/mappings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/integrations/issues/mappings",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/issues/providers": {
+      "get": {
+        "description": "GET /api/integrations/issues/providers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/integrations/issues/providers",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/issues/sync": {
+      "post": {
+        "description": "POST /api/integrations/issues/sync",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/issues/sync",
         "tags": [
           "integrations"
         ]
@@ -2266,6 +4481,243 @@
         ]
       }
     },
+    "/api/integrations/jira/{issueKey}": {
+      "get": {
+        "description": "GET /api/integrations/jira/{issueKey}",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/integrations/jira/{issueKey}",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "post": {
+        "description": "POST /api/integrations/jira/{issueKey}",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/jira/{issueKey}",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/linear/{issueId}": {
+      "get": {
+        "description": "GET /api/integrations/linear/{issueId}",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/integrations/linear/{issueId}",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/pagerduty/alerts": {
+      "get": {
+        "description": "GET /api/integrations/pagerduty/alerts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/integrations/pagerduty/alerts",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "post": {
+        "description": "POST /api/integrations/pagerduty/alerts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/pagerduty/alerts",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/pagerduty/config": {
+      "get": {
+        "description": "GET /api/integrations/pagerduty/config",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/integrations/pagerduty/config",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "post": {
+        "description": "POST /api/integrations/pagerduty/config",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/pagerduty/config",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/pagerduty/events": {
+      "post": {
+        "description": "POST /api/integrations/pagerduty/events",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/pagerduty/events",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/pagerduty/test-connection": {
+      "post": {
+        "description": "POST /api/integrations/pagerduty/test-connection",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/pagerduty/test-connection",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
     "/api/integrations/pagerduty/trigger": {
       "post": {
         "description": "Trigger PagerDuty",
@@ -2319,6 +4771,33 @@
         ]
       }
     },
+    "/api/integrations/pagerduty/webhook": {
+      "post": {
+        "description": "POST /api/integrations/pagerduty/webhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/pagerduty/webhook",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
     "/api/integrations/prometheus/health": {
       "get": {
         "description": "Prometheus health",
@@ -2343,8 +4822,8 @@
       }
     },
     "/api/integrations/slack": {
-      "get": {
-        "description": "Slack integration status",
+      "post": {
+        "description": "POST /api/integrations/slack",
         "parameters": [],
         "responses": {
           "200": {
@@ -2356,30 +4835,6 @@
               }
             },
             "description": "Success envelope { data, total? }"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "code": {
-                      "example": "FORBIDDEN",
-                      "type": "string"
-                    },
-                    "error": {
-                      "example": "You do not have permission to perform this action.",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "code"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "FORBIDDEN"
           }
         },
         "security": [
@@ -2387,7 +4842,113 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Slack integration status",
+        "summary": "POST /api/integrations/slack",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/slack/commands": {
+      "post": {
+        "description": "POST /api/integrations/slack/commands",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/slack/commands",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/slack/interactivity": {
+      "post": {
+        "description": "POST /api/integrations/slack/interactivity",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/slack/interactivity",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/smtp/config": {
+      "get": {
+        "description": "GET /api/integrations/smtp/config",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/integrations/smtp/config",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "post": {
+        "description": "POST /api/integrations/smtp/config",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/smtp/config",
         "tags": [
           "integrations"
         ]
@@ -2499,6 +5060,114 @@
         ]
       }
     },
+    "/api/integrations/smtp/test-connection": {
+      "post": {
+        "description": "POST /api/integrations/smtp/test-connection",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/integrations/smtp/test-connection",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/invocations/simulate": {
+      "post": {
+        "description": "POST /api/invocations/simulate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/invocations/simulate",
+        "tags": [
+          "invocations"
+        ]
+      }
+    },
+    "/api/logs/search": {
+      "get": {
+        "description": "GET /api/logs/search",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/logs/search",
+        "tags": [
+          "logs"
+        ]
+      }
+    },
+    "/api/logs/tail": {
+      "get": {
+        "description": "GET /api/logs/tail",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/logs/tail",
+        "tags": [
+          "logs"
+        ]
+      }
+    },
     "/api/networks": {
       "get": {
         "description": "List Stellar networks",
@@ -2547,6 +5216,31 @@
           }
         ],
         "summary": "List Stellar networks",
+        "tags": [
+          "networks"
+        ]
+      },
+      "post": {
+        "description": "POST /api/networks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/networks",
         "tags": [
           "networks"
         ]
@@ -2603,11 +5297,36 @@
         "tags": [
           "networks"
         ]
+      },
+      "put": {
+        "description": "PUT /api/networks/active",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PUT /api/networks/active",
+        "tags": [
+          "networks"
+        ]
       }
     },
     "/api/networks/{id}": {
-      "get": {
-        "description": "Get a network",
+      "delete": {
+        "description": "DELETE /api/networks/{id}",
         "parameters": [
           {
             "in": "path",
@@ -2628,42 +5347,93 @@
               }
             },
             "description": "Success envelope { data, total? }"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "code": {
-                      "example": "NOT_FOUND",
-                      "type": "string"
-                    },
-                    "error": {
-                      "example": "The requested resource was not found.",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "code"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "NOT_FOUND"
           }
         },
         "security": [
           {
-            "bearerAuth": [
-              "read"
-            ]
+            "bearerAuth": []
           }
         ],
-        "summary": "Get a network",
+        "summary": "DELETE /api/networks/{id}",
         "tags": [
           "networks"
+        ]
+      }
+    },
+    "/api/notification-rules": {
+      "get": {
+        "description": "GET /api/notification-rules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/notification-rules",
+        "tags": [
+          "notification-rules"
+        ]
+      },
+      "patch": {
+        "description": "PATCH /api/notification-rules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PATCH /api/notification-rules",
+        "tags": [
+          "notification-rules"
+        ]
+      },
+      "post": {
+        "description": "POST /api/notification-rules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/notification-rules",
+        "tags": [
+          "notification-rules"
         ]
       }
     },
@@ -2738,6 +5508,110 @@
         ]
       }
     },
+    "/api/notifications/read": {
+      "get": {
+        "description": "GET /api/notifications/read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/notifications/read",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "post": {
+        "description": "POST /api/notifications/read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/notifications/read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/onboarding/progress": {
+      "get": {
+        "description": "GET /api/onboarding/progress",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/onboarding/progress",
+        "tags": [
+          "onboarding"
+        ]
+      },
+      "post": {
+        "description": "POST /api/onboarding/progress",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/onboarding/progress",
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
     "/api/openapi": {
       "get": {
         "description": "This OpenAPI document (generated from the route catalog)",
@@ -2758,6 +5632,662 @@
         "summary": "This OpenAPI document (generated from the route catalog)",
         "tags": [
           "ops"
+        ]
+      }
+    },
+    "/api/ops/correlations": {
+      "get": {
+        "description": "GET /api/ops/correlations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/ops/correlations",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/ops/health-summary": {
+      "get": {
+        "description": "GET /api/ops/health-summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/ops/health-summary",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/ops/incidents": {
+      "get": {
+        "description": "GET /api/ops/incidents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/ops/incidents",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/ops/metrics": {
+      "get": {
+        "description": "GET /api/ops/metrics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/ops/metrics",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/perf-metrics": {
+      "post": {
+        "description": "POST /api/perf-metrics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/perf-metrics",
+        "tags": [
+          "perf-metrics"
+        ]
+      }
+    },
+    "/api/perf-metrics/summary": {
+      "get": {
+        "description": "GET /api/perf-metrics/summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/perf-metrics/summary",
+        "tags": [
+          "perf-metrics"
+        ]
+      }
+    },
+    "/api/query-builder/run": {
+      "post": {
+        "description": "POST /api/query-builder/run",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/query-builder/run",
+        "tags": [
+          "query-builder"
+        ]
+      }
+    },
+    "/api/regression-matrix": {
+      "get": {
+        "description": "GET /api/regression-matrix",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/regression-matrix",
+        "tags": [
+          "regression-matrix"
+        ]
+      },
+      "post": {
+        "description": "POST /api/regression-matrix",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/regression-matrix",
+        "tags": [
+          "regression-matrix"
+        ]
+      }
+    },
+    "/api/releases": {
+      "get": {
+        "description": "GET /api/releases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/releases",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
+    "/api/releases/{id}/gates": {
+      "get": {
+        "description": "GET /api/releases/{id}/gates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/releases/{id}/gates",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
+    "/api/replay-jobs/{id}": {
+      "get": {
+        "description": "GET /api/replay-jobs/{id}",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/replay-jobs/{id}",
+        "tags": [
+          "replay-jobs"
+        ]
+      }
+    },
+    "/api/replay-jobs/{id}/stream": {
+      "get": {
+        "description": "GET /api/replay-jobs/{id}/stream",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/replay-jobs/{id}/stream",
+        "tags": [
+          "replay-jobs"
+        ]
+      }
+    },
+    "/api/reports": {
+      "get": {
+        "description": "GET /api/reports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/reports",
+        "tags": [
+          "reports"
+        ]
+      },
+      "patch": {
+        "description": "PATCH /api/reports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PATCH /api/reports",
+        "tags": [
+          "reports"
+        ]
+      },
+      "post": {
+        "description": "POST /api/reports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/reports",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/reproducers": {
+      "get": {
+        "description": "GET /api/reproducers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/reproducers",
+        "tags": [
+          "reproducers"
+        ]
+      }
+    },
+    "/api/reproducers/{id}/promote": {
+      "post": {
+        "description": "POST /api/reproducers/{id}/promote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/reproducers/{id}/promote",
+        "tags": [
+          "reproducers"
+        ]
+      }
+    },
+    "/api/reproducers/{id}/validate": {
+      "post": {
+        "description": "POST /api/reproducers/{id}/validate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/reproducers/{id}/validate",
+        "tags": [
+          "reproducers"
+        ]
+      }
+    },
+    "/api/runbooks": {
+      "get": {
+        "description": "GET /api/runbooks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/runbooks",
+        "tags": [
+          "runbooks"
+        ]
+      },
+      "post": {
+        "description": "POST /api/runbooks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/runbooks",
+        "tags": [
+          "runbooks"
+        ]
+      }
+    },
+    "/api/runbooks/executions": {
+      "get": {
+        "description": "GET /api/runbooks/executions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/runbooks/executions",
+        "tags": [
+          "runbooks"
+        ]
+      },
+      "post": {
+        "description": "POST /api/runbooks/executions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/runbooks/executions",
+        "tags": [
+          "runbooks"
         ]
       }
     },
@@ -3109,19 +6639,10 @@
         ]
       }
     },
-    "/api/runs/{id}": {
-      "delete": {
-        "description": "Delete a run (maintainer)",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+    "/api/runs/stream": {
+      "get": {
+        "description": "GET /api/runs/stream",
+        "parameters": [],
         "responses": {
           "200": {
             "content": {
@@ -3132,68 +6653,20 @@
               }
             },
             "description": "Success envelope { data, total? }"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "code": {
-                      "example": "FORBIDDEN",
-                      "type": "string"
-                    },
-                    "error": {
-                      "example": "You do not have permission to perform this action.",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "code"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "FORBIDDEN"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "code": {
-                      "example": "RUN_NOT_FOUND",
-                      "type": "string"
-                    },
-                    "error": {
-                      "example": "Run not found.",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "code"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "RUN_NOT_FOUND"
           }
         },
         "security": [
           {
-            "bearerAuth": [
-              "write"
-            ]
+            "bearerAuth": []
           }
         ],
-        "summary": "Delete a run (maintainer)",
+        "summary": "GET /api/runs/stream",
         "tags": [
           "runs"
         ]
-      },
+      }
+    },
+    "/api/runs/{id}": {
       "get": {
         "description": "Get a single run",
         "parameters": [
@@ -3304,6 +6777,40 @@
       }
     },
     "/api/runs/{id}/annotations": {
+      "delete": {
+        "description": "DELETE /api/runs/{id}/annotations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/runs/{id}/annotations",
+        "tags": [
+          "runs"
+        ]
+      },
       "get": {
         "description": "List run annotations",
         "parameters": [
@@ -3449,6 +6956,42 @@
         ]
       }
     },
+    "/api/runs/{id}/clusters": {
+      "get": {
+        "description": "GET /api/runs/{id}/clusters",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/runs/{id}/clusters",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/api/runs/{id}/fee-summary": {
       "get": {
         "description": "Normalised W5-A12 fee envelope with a flat-metric fallback and an explicit fee-data-absent state for older runs.",
@@ -3560,6 +7103,40 @@
       }
     },
     "/api/runs/{id}/issues": {
+      "delete": {
+        "description": "DELETE /api/runs/{id}/issues",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/runs/{id}/issues",
+        "tags": [
+          "runs"
+        ]
+      },
       "get": {
         "description": "List issues linked to a run",
         "parameters": [
@@ -3700,6 +7277,42 @@
           }
         ],
         "summary": "Link an issue to a run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/runs/{id}/profile": {
+      "get": {
+        "description": "GET /api/runs/{id}/profile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/runs/{id}/profile",
         "tags": [
           "runs"
         ]
@@ -3853,6 +7466,42 @@
         ]
       }
     },
+    "/api/runs/{id}/state": {
+      "get": {
+        "description": "GET /api/runs/{id}/state",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/runs/{id}/state",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/api/runs/{id}/stream": {
       "get": {
         "description": "Stream run progress (SSE)",
@@ -3916,6 +7565,40 @@
       }
     },
     "/api/runs/{id}/tags": {
+      "delete": {
+        "description": "DELETE /api/runs/{id}/tags",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/runs/{id}/tags",
+        "tags": [
+          "runs"
+        ]
+      },
       "get": {
         "description": "List run tags",
         "parameters": [
@@ -4058,6 +7741,130 @@
         "summary": "Add tags to a run",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/saved-views": {
+      "get": {
+        "description": "GET /api/saved-views",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/saved-views",
+        "tags": [
+          "saved-views"
+        ]
+      },
+      "post": {
+        "description": "POST /api/saved-views",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/saved-views",
+        "tags": [
+          "saved-views"
+        ]
+      }
+    },
+    "/api/saved-views/{id}": {
+      "get": {
+        "description": "GET /api/saved-views/{id}",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/saved-views/{id}",
+        "tags": [
+          "saved-views"
+        ]
+      }
+    },
+    "/api/saved-views/{id}/versions": {
+      "get": {
+        "description": "GET /api/saved-views/{id}/versions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/saved-views/{id}/versions",
+        "tags": [
+          "saved-views"
         ]
       }
     },
@@ -4243,8 +8050,8 @@
       }
     },
     "/api/schedules/{id}": {
-      "get": {
-        "description": "Get a schedule",
+      "delete": {
+        "description": "DELETE /api/schedules/{id}",
         "parameters": [
           {
             "in": "path",
@@ -4265,40 +8072,48 @@
               }
             },
             "description": "Success envelope { data, total? }"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "code": {
-                      "example": "NOT_FOUND",
-                      "type": "string"
-                    },
-                    "error": {
-                      "example": "The requested resource was not found.",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "code"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "NOT_FOUND"
           }
         },
         "security": [
           {
-            "bearerAuth": [
-              "read"
-            ]
+            "bearerAuth": []
           }
         ],
-        "summary": "Get a schedule",
+        "summary": "DELETE /api/schedules/{id}",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "put": {
+        "description": "PUT /api/schedules/{id}",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PUT /api/schedules/{id}",
         "tags": [
           "schedules"
         ]
@@ -4352,6 +8167,31 @@
         "summary": "Get Sentry config",
         "tags": [
           "integrations"
+        ]
+      },
+      "post": {
+        "description": "POST /api/sentry/config",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/sentry/config",
+        "tags": [
+          "sentry"
         ]
       }
     },
@@ -4457,6 +8297,58 @@
         ]
       }
     },
+    "/api/session-replay": {
+      "get": {
+        "description": "GET /api/session-replay",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/session-replay",
+        "tags": [
+          "session-replay"
+        ]
+      },
+      "post": {
+        "description": "POST /api/session-replay",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/session-replay",
+        "tags": [
+          "session-replay"
+        ]
+      }
+    },
     "/api/settings/alerting": {
       "get": {
         "description": "Get alerting config",
@@ -4505,6 +8397,214 @@
           }
         ],
         "summary": "Get alerting config",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "description": "PUT /api/settings/alerting",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PUT /api/settings/alerting",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/notifications": {
+      "get": {
+        "description": "GET /api/settings/notifications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/settings/notifications",
+        "tags": [
+          "settings"
+        ]
+      },
+      "post": {
+        "description": "POST /api/settings/notifications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/settings/notifications",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/roles": {
+      "delete": {
+        "description": "DELETE /api/settings/roles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/settings/roles",
+        "tags": [
+          "settings"
+        ]
+      },
+      "get": {
+        "description": "GET /api/settings/roles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/settings/roles",
+        "tags": [
+          "settings"
+        ]
+      },
+      "post": {
+        "description": "POST /api/settings/roles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/settings/roles",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/roles/audit": {
+      "get": {
+        "description": "GET /api/settings/roles/audit",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/settings/roles/audit",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/roles/me": {
+      "get": {
+        "description": "GET /api/settings/roles/me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/settings/roles/me",
         "tags": [
           "settings"
         ]
@@ -4558,6 +8658,31 @@
           }
         ],
         "summary": "List API tokens",
+        "tags": [
+          "settings"
+        ]
+      },
+      "post": {
+        "description": "POST /api/settings/tokens",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/settings/tokens",
         "tags": [
           "settings"
         ]
@@ -4735,7 +8860,596 @@
         ]
       }
     },
+    "/api/share-links": {
+      "get": {
+        "description": "GET /api/share-links",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/share-links",
+        "tags": [
+          "share-links"
+        ]
+      },
+      "post": {
+        "description": "POST /api/share-links",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/share-links",
+        "tags": [
+          "share-links"
+        ]
+      }
+    },
+    "/api/share-links/{id}": {
+      "get": {
+        "description": "GET /api/share-links/{id}",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/share-links/{id}",
+        "tags": [
+          "share-links"
+        ]
+      }
+    },
+    "/api/share-links/{id}/revoke": {
+      "post": {
+        "description": "POST /api/share-links/{id}/revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/share-links/{id}/revoke",
+        "tags": [
+          "share-links"
+        ]
+      }
+    },
+    "/api/share-links/{id}/rotate": {
+      "post": {
+        "description": "POST /api/share-links/{id}/rotate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/share-links/{id}/rotate",
+        "tags": [
+          "share-links"
+        ]
+      }
+    },
+    "/api/strategies": {
+      "get": {
+        "description": "GET /api/strategies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/strategies",
+        "tags": [
+          "strategies"
+        ]
+      },
+      "post": {
+        "description": "POST /api/strategies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/strategies",
+        "tags": [
+          "strategies"
+        ]
+      }
+    },
+    "/api/strategies/experiments": {
+      "get": {
+        "description": "GET /api/strategies/experiments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/strategies/experiments",
+        "tags": [
+          "strategies"
+        ]
+      },
+      "post": {
+        "description": "POST /api/strategies/experiments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/strategies/experiments",
+        "tags": [
+          "strategies"
+        ]
+      }
+    },
+    "/api/tokens/{id}/usage": {
+      "get": {
+        "description": "GET /api/tokens/{id}/usage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/tokens/{id}/usage",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/topology": {
+      "get": {
+        "description": "GET /api/topology",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/topology",
+        "tags": [
+          "topology"
+        ]
+      }
+    },
+    "/api/triage/board": {
+      "get": {
+        "description": "GET /api/triage/board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/triage/board",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/collaborative/yjs-websocket": {
+      "get": {
+        "description": "GET /api/triage/collaborative/yjs-websocket",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/triage/collaborative/yjs-websocket",
+        "tags": [
+          "triage"
+        ]
+      },
+      "post": {
+        "description": "POST /api/triage/collaborative/yjs-websocket",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/triage/collaborative/yjs-websocket",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/items": {
+      "get": {
+        "description": "GET /api/triage/items",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/triage/items",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/queue": {
+      "get": {
+        "description": "GET /api/triage/queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/triage/queue",
+        "tags": [
+          "triage"
+        ]
+      },
+      "patch": {
+        "description": "PATCH /api/triage/queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PATCH /api/triage/queue",
+        "tags": [
+          "triage"
+        ]
+      },
+      "post": {
+        "description": "POST /api/triage/queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/triage/queue",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/sla": {
+      "get": {
+        "description": "GET /api/triage/sla",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/triage/sla",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/transitions": {
+      "post": {
+        "description": "POST /api/triage/transitions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/triage/transitions",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
     "/api/uploadthing": {
+      "get": {
+        "description": "GET /api/uploadthing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/uploadthing",
+        "tags": [
+          "uploadthing"
+        ]
+      },
       "post": {
         "description": "Uploadthing callback",
         "parameters": [],
@@ -4810,7 +9524,111 @@
         ]
       }
     },
+    "/api/visual-snapshots/reviews": {
+      "get": {
+        "description": "GET /api/visual-snapshots/reviews",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/visual-snapshots/reviews",
+        "tags": [
+          "visual-snapshots"
+        ]
+      },
+      "post": {
+        "description": "POST /api/visual-snapshots/reviews",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/visual-snapshots/reviews",
+        "tags": [
+          "visual-snapshots"
+        ]
+      }
+    },
+    "/api/visual-snapshots/runs": {
+      "get": {
+        "description": "GET /api/visual-snapshots/runs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/visual-snapshots/runs",
+        "tags": [
+          "visual-snapshots"
+        ]
+      }
+    },
     "/api/webhooks": {
+      "delete": {
+        "description": "DELETE /api/webhooks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /api/webhooks",
+        "tags": [
+          "webhooks"
+        ]
+      },
       "get": {
         "description": "List webhooks",
         "parameters": [],
@@ -4858,6 +9676,31 @@
           }
         ],
         "summary": "List webhooks",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "patch": {
+        "description": "PATCH /api/webhooks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PATCH /api/webhooks",
         "tags": [
           "webhooks"
         ]
@@ -5136,6 +9979,114 @@
         "summary": "Retry a webhook delivery",
         "tags": [
           "webhooks"
+        ]
+      }
+    },
+    "/api/webhooks/signing-secrets": {
+      "get": {
+        "description": "GET /api/webhooks/signing-secrets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/webhooks/signing-secrets",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/webhooks/signing-secrets/rotate": {
+      "post": {
+        "description": "POST /api/webhooks/signing-secrets/rotate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/webhooks/signing-secrets/rotate",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/webhooks/signing-secrets/{keyId}/revoke-grace": {
+      "post": {
+        "description": "POST /api/webhooks/signing-secrets/{keyId}/revoke-grace",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/webhooks/signing-secrets/{keyId}/revoke-grace",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/whiteboards": {
+      "get": {
+        "description": "GET /api/whiteboards",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/whiteboards",
+        "tags": [
+          "whiteboards"
         ]
       }
     }

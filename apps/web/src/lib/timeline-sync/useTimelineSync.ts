@@ -3,14 +3,26 @@
  * Connects TimelineScrubber with ContractSequenceDiagramView.
  */
 
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { TimelineIndex, buildTimelineIndex, getCorrelatedFrame, getAdjacentLog, getAdjacentFrame, isMappingAmbiguous, isFrameMappingAmbiguous } from './index';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import {
+    TimelineIndex,
+    TimelineWarning,
+    TimelineGap,
+    buildTimelineIndex,
+    getCorrelatedFrame,
+    getAdjacentLog,
+    getAdjacentFrame,
+    isMappingAmbiguous,
+    isFrameMappingAmbiguous,
+} from './index';
 import { isEditableTarget } from '../is-editable-target';
 
 export interface UseTimelineSyncOptions {
     epsilonMs?: number;
     useSequenceOrder?: boolean;
     smoothScroll?: boolean;
+    runId?: string;
+    onWarning?: (warning: TimelineWarning) => void;
 }
 
 export interface TimelineSyncState {
@@ -25,6 +37,15 @@ export interface TimelineSyncState {
     pinnedFrameId: string | null;
     // Sync mode
     syncMode: 'soft' | 'hard' | 'off';
+    // Clock skew and gap diagnostics
+    warnings: TimelineWarning[];
+    gaps: TimelineGap[];
+    runId: string | null;
+    orderedLogIdsByRun: Map<string, string[]>;
+    orderedSequenceIdsByRun: Map<string, string[]>;
+    hasClockSkew: boolean;
+    hasGaps: boolean;
+    maxObservedSkewMs: number;
 }
 
 export interface TimelineSyncActions {
@@ -46,24 +67,26 @@ export interface TimelineSyncActions {
 }
 
 export function useTimelineSync(
-    logs: Array<{ id: string; timestamp: number; message: string; level: string; stepId?: string; sequenceOrder?: number }>,
-    frames: Array<{ id: string; order: number; caller: string; callee: string; method: string; status: string; durationMs: number; timestamp?: number }>,
+    logs: Array<{ id: string; timestamp: number; message: string; level: string; runId?: string; stepId?: string; sequenceOrder?: number }>,
+    frames: Array<{ id: string; order: number; caller: string; callee: string; method: string; status: string; durationMs: number; timestamp?: number; runId?: string }>,
     options: UseTimelineSyncOptions = {}
 ): [TimelineSyncState, TimelineSyncActions, TimelineIndex] {
     const {
         epsilonMs = 100,
         useSequenceOrder = true,
         smoothScroll = true,
+        runId,
+        onWarning,
     } = options;
 
     // Build timeline index
-    const [index] = useState(() => {
+    const index = useMemo(() => {
         const logEntries = logs.map(l => ({
             id: l.id,
             timestamp: l.timestamp,
             level: (l.level as 'debug' | 'info' | 'warn' | 'error') || 'info',
             message: l.message,
-            runId: '',
+            runId: l.runId ?? runId ?? '',
             stepId: l.stepId,
             sequenceOrder: l.sequenceOrder,
         }));
@@ -76,12 +99,15 @@ export function useTimelineSync(
             status: (f.status as 'ok' | 'error' | 'pending') || 'ok',
             durationMs: f.durationMs,
             timestamp: f.timestamp,
+            runId: f.runId ?? runId ?? '',
         }));
         return buildTimelineIndex(logEntries, sequenceFrames, {
             epsilonMs,
             useSequenceOrder,
+            runId,
+            onWarning,
         });
-    });
+    }, [logs, frames, epsilonMs, useSequenceOrder, runId, onWarning]);
 
     // Sync state
     const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
@@ -247,6 +273,10 @@ export function useTimelineSync(
     // Ambiguity detection
     const logAmbiguous = selectedLogId ? isMappingAmbiguous(index, selectedLogId) : false;
     const frameAmbiguous = selectedFrameId ? isFrameMappingAmbiguous(index, selectedFrameId) : false;
+    const hasClockSkew = index.warnings.some(
+        (w) => w.type === 'clock_skew' || w.type === 'timestamp_inversion',
+    );
+    const hasGaps = index.gaps.length > 0;
 
     const state: TimelineSyncState & { logAmbiguous: boolean; frameAmbiguous: boolean } = {
         selectedLogId,
@@ -256,6 +286,14 @@ export function useTimelineSync(
         pinnedLogId,
         pinnedFrameId,
         syncMode,
+        warnings: index.warnings,
+        gaps: index.gaps,
+        runId: runId ?? null,
+        orderedLogIdsByRun: index.orderedLogIdsByRun,
+        orderedSequenceIdsByRun: index.orderedSequenceIdsByRun,
+        hasClockSkew,
+        hasGaps,
+        maxObservedSkewMs: index.maxObservedSkewMs,
         logAmbiguous,
         frameAmbiguous,
     };

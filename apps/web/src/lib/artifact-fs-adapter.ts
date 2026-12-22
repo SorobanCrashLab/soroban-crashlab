@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -95,7 +96,9 @@ export async function saveArtifact(name: string, buffer: Buffer): Promise<Artifa
   const dir = await getArtifactDirOrCreate();
   const safeName = sanitizeId(name);
   const filePath = path.join(dir, safeName);
-  await fs.writeFile(filePath, buffer);
+  const temporaryPath = path.join(dir, `.${safeName}.${randomUUID()}.tmp`);
+  await fs.writeFile(temporaryPath, buffer);
+  await fs.rename(temporaryPath, filePath);
   const stat = await fs.stat(filePath);
   return {
     id: safeName,

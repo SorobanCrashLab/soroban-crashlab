@@ -35,13 +35,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2 # v4.0.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v4.0.0
 
       - name: Set up Node.js (pnpm cache)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.1.0
         with:
           node-version: 22
           cache: pnpm
@@ -60,6 +60,9 @@ jobs:
       - name: Typecheck test program
         run: pnpm --dir apps/web exec tsc -p tsconfig.test.json --noEmit
 
+      - name: Check utils server/browser boundary
+        run: node apps/web/scripts/check-utils-boundary.mjs
+
       # Flaky suites are quarantined in apps/web/vitest.config.ts (W5-D07).
       # There is deliberately no retry: a red run must be triaged, not retried away.
       - name: Prepare JUnit output directory
@@ -76,6 +79,49 @@ jobs:
           path: apps/web/test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # Performance budgets are measured on the real production build, never a dev
+  # server (#2545 / HRD-085). `perf-harness.mjs --check` measures the emitted
+  # `.next` manifests and compares every route against the committed, reviewable
+  # baseline in `apps/web/perf-budgets.json`: any regression, missing budget, or
+  # unbudgeted route fails the job. Timing metrics stay advisory here; the
+  # scheduled perf-harness.yml records them with a running server + browser.
+  perf-budget:
+    name: perf budget (production build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v4.0.0
+
+      - name: Set up Node.js (pnpm cache)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production bundle
+        run: pnpm --dir apps/web run build
+
+      - name: Enforce per-route budgets against committed baseline
+        working-directory: apps/web
+        run: node scripts/perf-harness.mjs --check
+
+      - name: Append budget report to job summary
+        if: always()
+        run: |
+          if [ -f apps/web/.next/analyze/perf-report.md ]; then
+            cat apps/web/.next/analyze/perf-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   # A separate, lightweight job reports wall time even when web-gate is killed
   # by its 10-minute timeout (a timed-out job cannot run its own final steps).

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { errorResponse, successResponse, createdResponse, status } from '@/lib/api-response-utils';
 import { codedErrorResponse } from '@/lib/error-codes';
+import { safeErrorMessage } from '@/lib/error-sanitizer';
 import { logger } from '@/lib/logger';
 import { withRouteErrorHandling, jsonError, readJsonBody } from '@/lib/route-handler';
 import { sanitizeSearchParams } from '@/lib/sanitize';
@@ -129,7 +130,7 @@ export const GET = withRouteErrorHandling('GET /api/runs', async (request: Reque
     });
   } catch (error) {
     if (error instanceof CursorMismatchError) {
-      logger.warn('GET /api/runs: cursor rejected (sort/filter mismatch)', { error: error.message });
+      logger.warn('GET /api/runs: cursor rejected (sort/filter mismatch)', { error: safeErrorMessage(error) });
       return codedErrorResponse('CURSOR_MISMATCH');
     }
     throw error;

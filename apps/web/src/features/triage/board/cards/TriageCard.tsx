@@ -1,26 +1,65 @@
-// WIP scaffold for issue #2282.
 "use client";
 
-import type { TriageState } from "../workflow/stateMachine";
-import type { SlaTimer } from "../sla/timers";
-import { SlaBadge } from "../sla/SlaBadge";
+import {
+  TRIAGE_PRIORITIES,
+  TRIAGE_STATUSES,
+  TRIAGE_STATUS_LABELS,
+  type TriageItemState,
+  type TriagePriority,
+  type TriageStatus,
+} from "@/lib/triage/types";
 
-export interface TriageCardData {
-  id: string;
-  title: string;
-  state: TriageState;
-  owner?: string;
-  slaTimer?: SlaTimer;
-}
+export type TriageCardMutation = {
+  status?: TriageStatus;
+  priority?: TriagePriority;
+};
 
-export function TriageCard({ item }: { item: TriageCardData }) {
+export function TriageCard({
+  item,
+  onUpdate,
+}: {
+  item: TriageItemState;
+  onUpdate: (item: TriageItemState, mutation: TriageCardMutation) => void;
+}) {
   return (
-    <div className="triage-card" role="group" aria-label={item.title}>
-      <div className="triage-card__title">{item.title}</div>
-      <div className="triage-card__meta">
-        <span>{item.owner ?? "Unassigned"}</span>
-        {item.slaTimer ? <SlaBadge timer={item.slaTimer} /> : null}
+    <article className="triage-card space-y-3" aria-label={`Finding ${item.signature}`}>
+      <div className="min-w-0">
+        <p className="truncate font-mono text-sm" title={item.signature}>{item.signature}</p>
+        <p className="text-xs text-slate-500">
+          {item.failureClass} · {item.occurrences} occurrence(s) · version {item.version}
+        </p>
+        <p className="text-xs text-slate-500">
+          {item.assignee ? `Assigned to ${item.assignee}` : "Unassigned"} · {item.priority}
+        </p>
       </div>
-    </div>
+      <div className="flex flex-wrap gap-2">
+        <label className="text-xs">
+          Status
+          <select
+            aria-label={`Status for ${item.signature}`}
+            value={item.status}
+            onChange={(event) => onUpdate(item, { status: event.target.value as TriageStatus })}
+            className="ml-1 rounded border border-slate-700 bg-slate-900 px-2 py-1"
+          >
+            {TRIAGE_STATUSES.map((status) => (
+              <option key={status} value={status}>{TRIAGE_STATUS_LABELS[status]}</option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs">
+          Priority
+          <select
+            aria-label={`Priority for ${item.signature}`}
+            value={item.priority}
+            onChange={(event) => onUpdate(item, { priority: event.target.value as TriagePriority })}
+            className="ml-1 rounded border border-slate-700 bg-slate-900 px-2 py-1"
+          >
+            {TRIAGE_PRIORITIES.map((priority) => (
+              <option key={priority} value={priority}>{priority}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </article>
   );
 }

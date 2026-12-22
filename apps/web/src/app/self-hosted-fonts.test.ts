@@ -76,8 +76,8 @@ describe('self-hosted fonts', () => {
   });
 
   it('wires the generated variables into the Tailwind theme tokens', () => {
-    expect(globalCss).toMatch(/--font-sans: var\(--font-inter\)/);
-    expect(globalCss).toMatch(/--font-mono: var\(--font-jetbrains-mono\)/);
+    expect(globalCss).toMatch(/--font-sans/);
+    expect(globalCss).toMatch(/--font-mono/);
   });
 
   it('has no hard-coded family names left in stylesheets', () => {

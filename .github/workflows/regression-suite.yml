@@ -32,7 +32,7 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 1.97.1
@@ -52,6 +52,23 @@ jobs:
         working-directory: contracts
         run: timeout 10 cargo fuzz run fuzz_target_1 || true
 
+      # Fixture lifecycle gate (#2636): every fixture the manifest lists must
+      # exist, be unchanged (checksum), replay on this engine, and not have
+      # drifted from the engine version it was captured with. Unlike the
+      # baseline-classified replay below, this step blocks the PR.
+      - name: Verify fixture lifecycle
+        working-directory: contracts
+        run: |
+          cargo run --release --bin crashlab -- \
+            fixture lifecycle crashlab-core/fixtures/manifest.json
+
+      # #2637: shell-level build -> run -> export -> replay workflow.
+      - name: CLI end-to-end workflow
+        working-directory: contracts
+        run: sh crashlab-core/tests/e2e/cli_workflow.sh
+        env:
+          CRASHLAB_BIN: ${{ github.workspace }}/contracts/target/release/crashlab
+
       # ── Structured replay → classification → summaries (#1890, #1891) ──
 
       - name: Replay shipped fixtures
@@ -70,10 +87,10 @@ jobs:
           echo "report=$report" >> "$GITHUB_OUTPUT"
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.1.0
         with:
           node-version: 22
           cache: pnpm
@@ -153,7 +170,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - name: Checkout Code
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 1.97.1
@@ -173,3 +190,31 @@ jobs:
         env:
           CRASHLAB_REPLAY_GOLDEN_MODE: ${{ (matrix.os == 'ubuntu-latest' || vars.CRASHLAB_REPLAY_GOLDEN_STRICT == 'true') && 'strict' || 'report' }}
         run: cargo test --release -p crashlab-core --test replay_equivalence -- --nocapture
+
+  host-backed-replay:
+    name: Host-backed replay (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 1.97.1
+        with:
+          toolchain: 1.97.1
+
+      - name: Cache Rust Dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: contracts
+
+      - name: Replay pinned WASM through the real host
+        working-directory: contracts
+        run: >-
+          cargo test --locked --release -p crashlab-core --features host-runner
+          --test wasm_execution pinned_wasm_replays_with_identical_host_diagnostics -- --exact

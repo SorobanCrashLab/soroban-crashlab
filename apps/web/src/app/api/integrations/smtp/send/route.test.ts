@@ -48,7 +48,7 @@ describe('/api/integrations/smtp/send', () => {
 
     const response = await POST(makeRequest({ to: 'recipient@example.com' }));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ data: { success: true, messageId: '<test@example.com>' } });
+    expect(await response.json()).toEqual({ version: 1, data: { success: true, messageId: '<test@example.com>' } });
 
     const log = getEmailLog();
     expect(log[0]).toMatchObject({

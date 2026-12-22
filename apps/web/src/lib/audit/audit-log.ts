@@ -41,6 +41,12 @@ export type AuditAction =
   | 'triage.assign'
   | 'triage.priority'
   | 'triage.bulk'
+  | 'triage.conflict'
+  | 'diff.record'
+  | 'diff.clear'
+  | 'snapshot.normalize'
+  | 'snapshot.merge'
+  | 'snapshot.clear'
   // Artifact storage & provenance manager (#2342)
   | 'artifact.tag'
   | 'artifact.retention.update'
@@ -54,7 +60,12 @@ export type AuditAction =
   | 'replay.export'
   // Chaos experiments (#2340)
   | 'chaos.experiment.save'
-  | 'chaos.experiment.control';
+  | 'chaos.experiment.control'
+  // Tenant provisioning saga (#2614)
+  | 'tenant.provision.started'
+  | 'tenant.provision.completed'
+  | 'tenant.provision.compensated'
+  | 'tenant.provision.failed';
 
 /** Used when no principal could be resolved — availability over attribution. */
 export const SYSTEM_ACTOR = 'system';

@@ -4,6 +4,7 @@
  * GET  list experiments with computed deltas, recommendations and rollout guard.
  * POST register an experiment result.
  */
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   compareExperiments,
@@ -45,11 +46,20 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const body = await request.json().catch(() => null) as {
     experiment?: Experiment; candidate?: Strategy;
   } | null;
   if (!body?.experiment) {
     return NextResponse.json({ error: 'experiment is required' }, { status: 400 });
+  }
+  if (!compareExperiments(body.experiment)) {
+    return NextResponse.json({
+      error: 'Baseline and candidate campaigns must have matching configuration fingerprints.',
+    }, { status: 400 });
   }
   store.experiments.push(body.experiment);
   if (body.candidate) store.strategies.set(body.candidate.id, body.candidate);

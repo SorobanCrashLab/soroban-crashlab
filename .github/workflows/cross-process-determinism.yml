@@ -1,0 +1,103 @@
+name: Cross-Process Determinism
+
+# Cross-process determinism suite (#2628).
+#
+# `contracts/crashlab-core/tests/cross_process_determinism.rs` runs equivalent
+# campaigns in separate OS processes (fresh hasher keys, different cwd, TZ,
+# locale, ambient preset and worker count) and requires their normalized
+# reports to be byte-identical. Each platform leg runs that suite and uploads
+# the normalized reports; the `compare` job then diffs the reports *between*
+# platforms, so drift that only shows up on one OS fails the build too.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: determinism-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  determinism:
+    name: Cross-process determinism (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 1.97.1
+        with:
+          toolchain: 1.97.1
+
+      - name: Cache Rust Dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: contracts
+
+      - name: Run cross-process determinism suite
+        working-directory: contracts
+        shell: bash
+        env:
+          CRASHLAB_DETERMINISM_REPORT_DIR: ${{ runner.temp }}/determinism-report
+        run: |
+          cargo test --release -p crashlab-core --test cross_process_determinism -- --nocapture
+          for f in library-campaign.json cli-campaign.txt; do
+            if [ ! -s "$CRASHLAB_DETERMINISM_REPORT_DIR/$f" ]; then
+              echo "::error::Determinism suite produced no $f report."
+              exit 1
+            fi
+          done
+
+      - name: Upload normalized reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: determinism-report-${{ matrix.os }}
+          path: ${{ runner.temp }}/determinism-report/
+          retention-days: 14
+
+  compare:
+    name: Compare normalized reports across platforms
+    needs: determinism
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download platform reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: determinism-report-*
+          path: reports
+
+      - name: Diff ubuntu vs macos
+        shell: bash
+        run: |
+          left=reports/determinism-report-ubuntu-latest
+          right=reports/determinism-report-macos-latest
+          status=0
+          for f in library-campaign.json cli-campaign.txt; do
+            if [ ! -s "$left/$f" ] || [ ! -s "$right/$f" ]; then
+              echo "::error::Missing $f from one of the platform legs."
+              status=1
+              continue
+            fi
+            if ! diff -u "$left/$f" "$right/$f" > "$f.diff"; then
+              first=$(grep -m1 -E '^[-+][^-+]' "$f.diff" || true)
+              echo "::error file=contracts/crashlab-core/tests/cross_process_determinism.rs::$f differs between ubuntu and macos: $first"
+              head -n 60 "$f.diff"
+              status=1
+            else
+              echo "$f identical across platforms ($(sha256sum "$left/$f" | cut -c1-16))"
+            fi
+          done
+          exit $status

@@ -1,3 +1,5 @@
+beforeEach(async () => { await assignRole({ identityType: 'anonymous' as never, identityValue: 'anonymous', role: 'maintainer' }); });
+import { assignRole } from '@/lib/storage/role-store';
 import { describe, it, expect } from "vitest";
 import { validateCaseBundle, CASE_BUNDLE_SCHEMA_VERSION } from "./case-bundle-validation";
 

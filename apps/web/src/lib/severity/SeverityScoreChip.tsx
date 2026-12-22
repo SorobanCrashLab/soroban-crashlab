@@ -8,7 +8,8 @@ export interface SeverityScoreChipProps {
     scored: {
         score: number;
         factors: { key: string; value: number; weighted: number }[];
-        suggestedSeverity: 'low' | 'medium' | 'high' | 'critical';
+        suggestedSeverity: 'informational' | 'low' | 'medium' | 'high' | 'critical';
+        reasons: string[];
     };
     manualSeverity?: 'low' | 'medium' | 'high' | 'critical';
     onManualChange?: (severity: 'low' | 'medium' | 'high' | 'critical') => void;
@@ -26,13 +27,15 @@ interface SeverityScoreChipProps {
     scored: {
         score: number;
         factors: { key: string; value: number; weighted: number }[];
-        suggestedSeverity: 'low' | 'medium' | 'high' | 'critical';
+        suggestedSeverity: 'informational' | 'low' | 'medium' | 'high' | 'critical';
+        reasons: string[];
     };
     manualSeverity?: 'low' | 'medium' | 'high' | 'critical';
     onManualChange?: (severity: 'low' | 'medium' | 'high' | 'critical') => void;
 }
 
 const SEVERITY_COLORS = {
+    informational: { bg: 'bg-zinc-100 dark:bg-zinc-800', text: 'text-zinc-700 dark:text-zinc-200', bar: 'bg-zinc-500' },
     low: { bg: 'bg-green-100 dark:bg-green-900/30', text: 'text-green-800 dark:text-green-200', bar: 'bg-green-500' },
     medium: { bg: 'bg-amber-100 dark:bg-amber-900/30', text: 'text-amber-800 dark:text-amber-200', bar: 'bg-amber-500' },
     high: { bg: 'bg-orange-100 dark:bg-orange-900/30', text: 'text-orange-800 dark:text-orange-200', bar: 'bg-orange-500' },
@@ -115,7 +118,7 @@ export default function SeverityScoreChip({
                 <div className="absolute right-0 top-full mt-2 z-50 w-72 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl p-4 animate-fade-in">
                     <div className="flex-between mb-3">
                         <h4 className="font-semibold text-zinc-900 dark:text-zinc-100">
-                            Factor Breakdown
+                            Severity decision
                         </h4>
                         <button
                             onClick={() => setShowPopover(false)}
@@ -127,6 +130,13 @@ export default function SeverityScoreChip({
                         </button>
                     </div>
 
+                    <ul className="mb-3 list-disc space-y-1 pl-5 text-sm text-zinc-700 dark:text-zinc-300">
+                        {scored.reasons.map((reason, idx) => <li key={idx}>{reason}</li>)}
+                    </ul>
+
+                    <h5 className="mb-2 text-xs font-medium text-zinc-500">
+                        Context metrics (not used to assign severity)
+                    </h5>
                     <div className="space-y-3">
                         {factorBars.map((factor, idx) => (
                             <div key={idx} className="space-y-1">
@@ -154,7 +164,7 @@ export default function SeverityScoreChip({
 
                         <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800">
                             <div className="flex justify-between font-medium">
-                                <span>Composite Score</span>
+                                <span>Evidence Score</span>
                                 <span className={\`text-lg \${suggestedColors.text}\`}>{scored.score}</span>
                             </div>
                             <div className="h-2 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden mt-1">

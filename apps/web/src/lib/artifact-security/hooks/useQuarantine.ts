@@ -7,7 +7,14 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { QuarantineManager, QuarantineEntry, QuarantineFilter, QuarantineStats, QuarantineStatus, QuarantineReason } from '../quarantine/QuarantineManager.js';
+import { QuarantineManager, QuarantineEntry, QuarantineFilter, QuarantineStats, QuarantineStatus, QuarantineReason, QuarantineDecisionRecord } from '../quarantine/QuarantineManager.js';
+
+/** Actor attribution required for auditable decisions (#2522). */
+export interface QuarantineActor {
+  actorId: string;
+  actorName: string;
+  reason?: string;
+}
 
 export interface UseQuarantineOptions {
   autoRefresh?: boolean;
@@ -29,14 +36,16 @@ export interface UseQuarantineReturn {
   // Actions
   refresh: () => Promise<void>;
   selectEntry: (entry: QuarantineEntry | null) => void;
-  startReview: (entryId: string, reviewerId: string, reviewerName: string) => Promise<void>;
+  startReview: (entryId: string, reviewerId: string, reviewerName: string, reason?: string) => Promise<void>;
   approve: (entryId: string, userId: string, userName: string, notes?: string) => Promise<void>;
   reject: (entryId: string, userId: string, userName: string, notes?: string) => Promise<void>;
-  release: (entryId: string, releasePath?: string) => Promise<void>;
-  delete: (entryId: string, deleteArtifact?: boolean) => Promise<void>;
+  release: (entryId: string, releasePath?: string, actor?: QuarantineActor) => Promise<void>;
+  delete: (entryId: string, deleteArtifact?: boolean, actor?: QuarantineActor) => Promise<void>;
   rescan: (entryId: string) => Promise<void>;
   downloadArtifact: (entryId: string) => Promise<Blob | null>;
   viewArtifact: (entryId: string) => Promise<string | null>; // base64
+  /** Immutable decision trail for an entry (#2522). */
+  decisionHistory: (entryId: string) => QuarantineDecisionRecord[];
   
   // Filters
   filter: QuarantineFilter;
@@ -53,8 +62,8 @@ export interface UseQuarantineReturn {
   // Bulk actions
   bulkApprove: (entryIds: string[], userId: string, userName: string) => Promise<void>;
   bulkReject: (entryIds: string[], userId: string, userName: string) => Promise<void>;
-  bulkRelease: (entryIds: string[]) => Promise<void>;
-  bulkDelete: (entryIds: string[]) => Promise<void>;
+  bulkRelease: (entryIds: string[], actor?: QuarantineActor) => Promise<void>;
+  bulkDelete: (entryIds: string[], actor?: QuarantineActor) => Promise<void>;
 }
 
 export function useQuarantine(
@@ -122,10 +131,10 @@ export function useQuarantine(
     setSelectedEntry(entry);
   }, []);
 
-  const startReview = useCallback(async (entryId: string, reviewerId: string, reviewerName: string) => {
+  const startReview = useCallback(async (entryId: string, reviewerId: string, reviewerName: string, reason?: string) => {
     setError(null);
     try {
-      const updated = await quarantineManager.startReview(entryId, reviewerId, reviewerName);
+      const updated = await quarantineManager.startReview(entryId, reviewerId, reviewerName, reason);
       if (updated) {
         setEntries(prev => prev.map(e => e.id === entryId ? updated : e));
         if (selectedEntry?.id === entryId) setSelectedEntry(updated);
@@ -164,10 +173,11 @@ export function useQuarantine(
     }
   }, [quarantineManager, selectedEntry]);
 
-  const release = useCallback(async (entryId: string, releasePath?: string) => {
+  const release = useCallback(async (entryId: string, releasePath?: string, actor?: QuarantineActor) => {
     setError(null);
     try {
-      const result = await quarantineManager.releaseEntry(entryId, releasePath);
+      const releaseActor = actor ? { ...actor, reason: actor.reason ?? 'Authorized quarantine release' } : undefined;
+      const result = await quarantineManager.releaseEntry(entryId, releasePath, releaseActor);
       if (!result.success) {
         throw new Error(result.error || 'Release failed');
       }
@@ -178,10 +188,10 @@ export function useQuarantine(
     }
   }, [quarantineManager, refresh]);
 
-  const deleteEntry = useCallback(async (entryId: string, deleteArtifact = true) => {
+  const deleteEntry = useCallback(async (entryId: string, deleteArtifact = true, actor?: QuarantineActor) => {
     setError(null);
     try {
-      const success = await quarantineManager.deleteEntry(entryId, deleteArtifact);
+      const success = await quarantineManager.deleteEntry(entryId, deleteArtifact, actor);
       if (!success) {
         throw new Error('Delete failed');
       }
@@ -255,10 +265,11 @@ export function useQuarantine(
     }
   }, [quarantineManager, refresh]);
 
-  const bulkRelease = useCallback(async (entryIds: string[]) => {
+  const bulkRelease = useCallback(async (entryIds: string[], actor?: QuarantineActor) => {
     setError(null);
     try {
-      await Promise.all(entryIds.map(id => quarantineManager.releaseEntry(id)));
+      const releaseActor = actor ? { ...actor, reason: actor.reason ?? 'Authorized bulk quarantine release' } : undefined;
+      await Promise.all(entryIds.map(id => quarantineManager.releaseEntry(id, undefined, releaseActor)));
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Bulk release failed'));
@@ -266,10 +277,10 @@ export function useQuarantine(
     }
   }, [quarantineManager, refresh]);
 
-  const bulkDelete = useCallback(async (entryIds: string[]) => {
+  const bulkDelete = useCallback(async (entryIds: string[], actor?: QuarantineActor) => {
     setError(null);
     try {
-      await Promise.all(entryIds.map(id => quarantineManager.deleteEntry(id)));
+      await Promise.all(entryIds.map(id => quarantineManager.deleteEntry(id, true, actor)));
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Bulk delete failed'));
@@ -299,6 +310,7 @@ export function useQuarantine(
     rescan,
     downloadArtifact,
     viewArtifact,
+    decisionHistory: (entryId: string) => quarantineManager.getDecisionHistory(entryId),
     
     // Filters
     filter,

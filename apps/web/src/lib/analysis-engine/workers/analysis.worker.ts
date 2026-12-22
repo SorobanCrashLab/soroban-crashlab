@@ -36,6 +36,7 @@ export interface WorkerRequestMessage {
   taskId: string;
   payload?: AnalysisRequestPayload;
   chunkSize?: number;
+  timeoutMs?: number;
   flags?: LoaderFeatureFlags;
 }
 
@@ -56,6 +57,7 @@ export interface WorkerResponseMessage {
 export interface ChunkedExecutionOptions {
   taskId: string;
   chunkSize?: number;
+  timeoutMs?: number;
   signal?: AbortSignal;
   isCancelled?: (taskId: string) => boolean;
   onProgress?: (chunk: AnalysisStreamChunk) => void;
@@ -75,7 +77,16 @@ function checkAborted(
   taskId: string,
   signal?: AbortSignal,
   isCancelled?: (id: string) => boolean,
+  deadlineMs?: number,
+  timeoutMs?: number,
 ): void {
+  if (deadlineMs !== undefined && Date.now() >= deadlineMs) {
+    throw new AnalysisEngineError(
+      'TASK_TIMEOUT',
+      `Analysis task "${taskId}" exceeded hard timeout (${timeoutMs ?? 0}ms).`,
+      { taskId, timeoutMs },
+    );
+  }
   if (signal?.aborted || (isCancelled && isCancelled(taskId))) {
     throw new AnalysisEngineError(
       'TASK_CANCELLED',
@@ -130,10 +141,15 @@ export async function executeAnalysisTaskChunked<
 
   const request = parsed.data;
   const flags = options.flags ?? getAnalysisLoaderFlags();
-  const { taskId, signal, isCancelled, onProgress } = options;
+  const { taskId, signal, isCancelled, onProgress, timeoutMs } = options;
   const chunkSize = Math.max(1, options.chunkSize ?? 64);
+  const deadlineMs =
+    typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs > 0
+      ? Date.now() + timeoutMs
+      : undefined;
+  const assertActive = () => checkAborted(taskId, signal, isCancelled, deadlineMs, timeoutMs);
 
-  checkAborted(taskId, signal, isCancelled);
+  assertActive();
   const loadedCore = await loadWasmAnalysisCore(flags);
   const memoryBytesUsed = estimatePayloadBytes(request);
   const contentHash = computeContentHash(request, loadedCore.exports);
@@ -144,7 +160,7 @@ export async function executeAnalysisTaskChunked<
     const totalItems = items.length;
     const totalChunks = Math.max(1, Math.ceil(totalItems / chunkSize));
     for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex += 1) {
-      checkAborted(taskId, signal, isCancelled);
+      assertActive();
       const start = chunkIndex * chunkSize;
       const slice = items.slice(start, start + chunkSize);
       const processedItems = Math.min(totalItems, start + slice.length);
@@ -174,13 +190,13 @@ export async function executeAnalysisTaskChunked<
   switch (request.operation) {
     case 'normalize_trace': {
       chunkCount = await emitChunksForCollection(request.events);
-      checkAborted(taskId, signal, isCancelled);
+      assertActive();
       result = normalizeTraceEvents(request.events, flags);
       break;
     }
     case 'compute_diff': {
       chunkCount = await emitChunksForCollection(request.entries);
-      checkAborted(taskId, signal, isCancelled);
+      assertActive();
       result = computeStructuralDiff(
         request.entries,
         request.baseTrace,
@@ -194,7 +210,7 @@ export async function executeAnalysisTaskChunked<
       const byteChunkSize = Math.max(1024, chunkSize * 256);
       const totalChunks = Math.max(1, Math.ceil(bytes.length / byteChunkSize));
       for (let idx = 0; idx < totalChunks; idx += 1) {
-        checkAborted(taskId, signal, isCancelled);
+        assertActive();
         const processed = Math.min(bytes.length, (idx + 1) * byteChunkSize);
         if (onProgress) {
           onProgress({
@@ -212,19 +228,19 @@ export async function executeAnalysisTaskChunked<
         }
       }
       chunkCount = totalChunks;
-      checkAborted(taskId, signal, isCancelled);
+      assertActive();
       result = scanEntropyAndPatterns(request.payload, flags);
       break;
     }
     case 'compute_summary': {
       chunkCount = await emitChunksForCollection(request.values);
-      checkAborted(taskId, signal, isCancelled);
+      assertActive();
       result = computeSummaryStatistics(request.values);
       break;
     }
     case 'analyze_logs': {
       chunkCount = await emitChunksForCollection(request.entries);
-      checkAborted(taskId, signal, isCancelled);
+      assertActive();
       result = analyzeLogEntries(
         request.entries,
         request.query,
@@ -235,13 +251,13 @@ export async function executeAnalysisTaskChunked<
     }
     case 'analyze_corpus': {
       chunkCount = await emitChunksForCollection(request.seeds);
-      checkAborted(taskId, signal, isCancelled);
+      assertActive();
       result = analyzeCorpusSeeds(request.seeds, flags);
       break;
     }
   }
 
-  checkAborted(taskId, signal, isCancelled);
+  assertActive();
 
   return {
     result: result as AnalysisResultMap[TReq['operation']],
@@ -278,6 +294,7 @@ export function registerAnalysisWorkerHost(target: {
         const output = await executeAnalysisTaskChunked(msg.payload, {
           taskId: msg.taskId,
           chunkSize: msg.chunkSize,
+          timeoutMs: msg.timeoutMs,
           flags: msg.flags,
           isCancelled: (id) => cancelledTasks.has(id),
           onProgress: (chunk) => {

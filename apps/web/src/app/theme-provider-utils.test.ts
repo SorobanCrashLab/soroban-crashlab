@@ -185,13 +185,19 @@ function assertEqual<T>(actual: T, expected: T, message?: string): void {
 function runBootstrapScript(storedValue: string | null, systemPrefersDark: boolean): boolean {
   let hasDarkClass = false;
   const fakeLocalStorage = {
+    theme: storedValue,
     getItem: (key: string) => (key === THEME_STORAGE_KEY ? storedValue : null),
+    setItem: (key: string, value: string) => {
+      if (key === THEME_STORAGE_KEY) fakeLocalStorage.theme = value;
+    },
   };
   const fakeWindow = {
+    localStorage: fakeLocalStorage,
     matchMedia: () => ({ matches: systemPrefersDark }),
   };
   const fakeDocument = {
     documentElement: {
+      dataset: {},
       classList: {
         toggle: (_className: string, force: boolean) => {
           hasDarkClass = force;

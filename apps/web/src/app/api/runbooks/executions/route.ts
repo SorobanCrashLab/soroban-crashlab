@@ -6,6 +6,7 @@
  *                                        request_approval | approve | feedback
  */
 
+import { checkRequestSize } from '@/lib/request-size-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   RunbookError,
@@ -21,6 +22,7 @@ import {
 } from '@/features/runbooks/engine';
 import { identityFromHeaders, runbookStore } from '@/features/runbooks/store';
 import type { EvidenceKind, ExecutionContext } from '@/features/runbooks/model';
+import { errorResponseFromError } from '@/lib/api-response-utils';
 
 export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get('id');
@@ -34,6 +36,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+
+  // Shared body-size guard (#1572): bound hostile payloads before parsing.
+  const sizeError = checkRequestSize(request);
+  if (sizeError) return sizeError;
   const { actor, role } = identityFromHeaders(request.headers);
   if (!hasRole(role, 'responder')) {
     return NextResponse.json({ error: 'Responder role required' }, { status: 403 });
@@ -89,7 +95,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof RunbookError) {
       const status = error.code === 'FORBIDDEN' || error.code === 'SELF_APPROVAL' ? 403 : 400;
-      return NextResponse.json({ error: error.message, code: error.code }, { status });
+      return errorResponseFromError(error, status, error.code);
     }
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }

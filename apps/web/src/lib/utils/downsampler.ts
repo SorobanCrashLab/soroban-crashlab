@@ -1,4 +1,6 @@
-import { CorpusStatPoint } from '../../app/types';
+import type { CorpusStatPoint } from '../../app/types';
+
+export const UTILS_BOUNDARY = 'browser-safe' as const;
 
 /**
  * Pure downsampler utility for high-density corpus statistics time-series.

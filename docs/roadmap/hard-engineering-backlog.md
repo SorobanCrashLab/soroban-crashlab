@@ -50,7 +50,7 @@ Add integration tests with deliberately injected violations.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -93,7 +93,7 @@ E2E test toggling each preference across three routes.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -135,7 +135,7 @@ Concurrency test with two simultaneous dispatch calls.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -178,7 +178,7 @@ Unit tests for adapters with malformed documents.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -221,7 +221,7 @@ Security tests with malicious SVG/HTML fixtures.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -264,7 +264,7 @@ Driver conformance tests plus component tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -307,7 +307,7 @@ Tests for cycles, missing fields, and valid graphs.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -350,7 +350,7 @@ Tests for cancellation and mixed success/failure.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -393,7 +393,7 @@ Integration tests with a mock SSE server.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -436,7 +436,7 @@ RBAC and audit integration tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -479,7 +479,7 @@ Tests with mocked GitHub responses.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -522,7 +522,7 @@ Property test over shuffled inputs.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -565,7 +565,7 @@ Component tests for both data modes.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -608,7 +608,7 @@ Tests inspecting logs and state dumps.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -651,7 +651,7 @@ Security tests with hostile labels.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -694,7 +694,7 @@ Tests with permuted findings.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -737,7 +737,7 @@ Tests with boundary sample sizes.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -780,7 +780,7 @@ Component tests with partial data.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -823,7 +823,7 @@ Build-time validation tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -866,7 +866,7 @@ Tests with shuffled timestamps.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -909,7 +909,7 @@ Component tests across statuses.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -952,7 +952,7 @@ Tests with typed and malformed args.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -993,7 +993,7 @@ A11y and content tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1036,7 +1036,7 @@ Performance test with large fixture.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1079,7 +1079,7 @@ Integration tests with forced disconnects.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1122,7 +1122,7 @@ RBAC e2e tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1165,7 +1165,7 @@ Tests with known metric fixtures.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1208,7 +1208,7 @@ Validation tests at both layers.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1251,7 +1251,7 @@ Status transition tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1294,7 +1294,7 @@ Tests with mocked blockers.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1337,7 +1337,7 @@ Component tests for each mode.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1380,7 +1380,7 @@ Migration tests across versions.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1423,7 +1423,7 @@ Execution tests for each template.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1466,7 +1466,7 @@ Link-check tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1509,7 +1509,7 @@ Concurrency tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1552,7 +1552,7 @@ Migration tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1595,7 +1595,7 @@ Export security tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1638,7 +1638,7 @@ Recording tests with sensitive fields.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1681,7 +1681,7 @@ Token lifecycle tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1724,7 +1724,7 @@ Keyboard e2e tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1767,7 +1767,7 @@ Integration tests with real bundles.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1810,7 +1810,7 @@ Performance tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1853,7 +1853,7 @@ Comparison tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1896,7 +1896,7 @@ Concurrency tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1939,7 +1939,7 @@ Versioning tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -1982,7 +1982,7 @@ A11y e2e tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2025,7 +2025,7 @@ Fuzz-style tests with corrupt payloads.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2066,7 +2066,7 @@ Adversarial pattern tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2107,7 +2107,7 @@ Large-dataset tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2148,7 +2148,7 @@ Component tests for both modes.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2191,7 +2191,7 @@ Integration tests with mocked tools.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2233,7 +2233,7 @@ Table performance and keyboard tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2276,7 +2276,7 @@ Form validation tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2317,7 +2317,7 @@ Conflict tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2358,7 +2358,7 @@ Large-result tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2399,7 +2399,7 @@ Worker tests with large archives.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2442,7 +2442,7 @@ Reconciliation tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2485,7 +2485,7 @@ Tests with injected violations.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2528,7 +2528,7 @@ Property tests over shuffled policies.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2571,7 +2571,7 @@ Load tests with malformed WASM.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2614,7 +2614,7 @@ Tests with permuted inputs.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2657,7 +2657,7 @@ Audit integration tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2700,7 +2700,7 @@ Tamper tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2743,7 +2743,7 @@ Multi-instance tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2786,7 +2786,7 @@ Concurrency tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2829,7 +2829,7 @@ State machine tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2872,7 +2872,7 @@ Concurrency tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2915,7 +2915,7 @@ Generator tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2958,7 +2958,7 @@ Cross-version tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -2999,7 +2999,7 @@ Config validation tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3042,7 +3042,7 @@ Isolation tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3085,7 +3085,7 @@ Parser tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3128,7 +3128,7 @@ Failure-injection tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3171,7 +3171,7 @@ Migration tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3212,7 +3212,7 @@ Rotation tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3255,7 +3255,7 @@ Ordering tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3298,7 +3298,7 @@ Adapter tests with mocked failures.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3341,7 +3341,7 @@ Replay tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3384,7 +3384,7 @@ Volume tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3425,7 +3425,7 @@ Contract tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3468,7 +3468,7 @@ Retry tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3511,7 +3511,7 @@ Trace propagation tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3554,7 +3554,7 @@ Reconnect tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3597,7 +3597,7 @@ Spec drift tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3640,7 +3640,7 @@ Harness tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3683,7 +3683,7 @@ Calibration tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3726,7 +3726,7 @@ Replay equivalence tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3769,7 +3769,7 @@ Diff tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3812,7 +3812,7 @@ Fixture compile tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3854,7 +3854,7 @@ Error-path tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3897,7 +3897,7 @@ Compatibility tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3940,7 +3940,7 @@ Search tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -3983,7 +3983,7 @@ Error sanitisation tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4026,7 +4026,7 @@ Severity rule tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4069,7 +4069,7 @@ Token scope tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4110,7 +4110,7 @@ Load tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4153,7 +4153,7 @@ Isolation tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4195,7 +4195,7 @@ Diff tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4238,7 +4238,7 @@ Driver conformance tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4279,7 +4279,7 @@ Concurrency tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4322,7 +4322,7 @@ Cancellation tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4365,7 +4365,7 @@ Failure-injection tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4408,7 +4408,7 @@ Skew tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4451,7 +4451,7 @@ Graph tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4494,7 +4494,7 @@ Race tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4537,7 +4537,7 @@ Parser tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4579,7 +4579,7 @@ Bundle analysis tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4622,7 +4622,7 @@ Versioning tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4665,7 +4665,7 @@ Adversarial module tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4708,7 +4708,7 @@ Property tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4749,7 +4749,7 @@ Fairness tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4792,7 +4792,7 @@ Signature tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4833,7 +4833,7 @@ Boundary contract tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4874,7 +4874,7 @@ Concurrency tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4915,7 +4915,7 @@ Idempotency tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4956,7 +4956,7 @@ Header tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -4997,7 +4997,7 @@ Route audit tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5038,7 +5038,7 @@ Audit and isolation tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5082,7 +5082,7 @@ Playwright a11y suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5125,7 +5125,7 @@ Property test suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5168,7 +5168,7 @@ Corpus-based tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5211,7 +5211,7 @@ Unit tests with raw reports.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5254,7 +5254,7 @@ Security fixture suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5297,7 +5297,7 @@ Tamper suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5340,7 +5340,7 @@ Multi-instance tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5383,7 +5383,7 @@ Concurrency tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5426,7 +5426,7 @@ Job harness tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5469,7 +5469,7 @@ Exhaustive transition suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5512,7 +5512,7 @@ Concurrency suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5555,7 +5555,7 @@ Isolation suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5598,7 +5598,7 @@ Parser tests.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5641,7 +5641,7 @@ Migration suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5684,7 +5684,7 @@ Ordering suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5727,7 +5727,7 @@ Adapter failure suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5770,7 +5770,7 @@ Fidelity suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5813,7 +5813,7 @@ Performance suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5856,7 +5856,7 @@ Delivery suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5899,7 +5899,7 @@ Tracing suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5942,7 +5942,7 @@ Replay suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -5985,7 +5985,7 @@ Spec drift suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6028,7 +6028,7 @@ Budget suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6071,7 +6071,7 @@ Metric suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6114,7 +6114,7 @@ Equivalence suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6157,7 +6157,7 @@ Fixture suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6200,7 +6200,7 @@ Compatibility suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6243,7 +6243,7 @@ Search suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6286,7 +6286,7 @@ Leak suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6329,7 +6329,7 @@ Severity suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6372,7 +6372,7 @@ Token suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6415,7 +6415,7 @@ Stream suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6458,7 +6458,7 @@ Isolation suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6501,7 +6501,7 @@ Driver suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6544,7 +6544,7 @@ Cancellation suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6587,7 +6587,7 @@ Saga suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6630,7 +6630,7 @@ Skew suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6673,7 +6673,7 @@ Concurrency suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6716,7 +6716,7 @@ Fuzz suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6759,7 +6759,7 @@ Bundle suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6802,7 +6802,7 @@ Versioning suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6845,7 +6845,7 @@ Adversarial suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6888,7 +6888,7 @@ Property suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6931,7 +6931,7 @@ E2E workflow suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -6974,7 +6974,7 @@ E2E RBAC suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7017,7 +7017,7 @@ E2E mobile suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7060,7 +7060,7 @@ Lighthouse suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7103,7 +7103,7 @@ Keyboard e2e suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7146,7 +7146,7 @@ Benchmark suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7189,7 +7189,7 @@ Determinism suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7232,7 +7232,7 @@ Property suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7275,7 +7275,7 @@ Regression suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7318,7 +7318,7 @@ WASM matrix suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7361,7 +7361,7 @@ Invariant suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7404,7 +7404,7 @@ Auth matrix suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7447,7 +7447,7 @@ Strategy suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7490,7 +7490,7 @@ API contract suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7533,7 +7533,7 @@ Fixture suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7576,7 +7576,7 @@ CLI e2e suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7619,7 +7619,7 @@ Memory suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7662,7 +7662,7 @@ Race suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 
@@ -7705,7 +7705,7 @@ Evolution suite.
 
 **PR instructions**
 
-Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Branch from `rebuild/product-foundation` and open the PR against `rebuild/product-foundation`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
+Pull requests for this issue must target the active development branch, not main. `rebuild/product-foundation` is the repository default branch, so GitHub should select it as the base automatically. Create a dedicated branch from `rebuild/product-foundation` (for example `issue/<number>-<short-slug>`); do NOT branch from `main`. Open the PR against `rebuild/product-foundation`, not `main`. Reference this issue with `Closes #<issue_number>` in the PR description so GitHub links and closes the issue on merge. Include tests and documentation changes where behaviour changes, and ensure the required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review is required.
 
 ---
 

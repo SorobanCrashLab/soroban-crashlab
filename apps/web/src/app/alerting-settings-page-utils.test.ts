@@ -306,21 +306,21 @@ function testFilterByCategoryNoMatch(): void {
 // --------------------------------------------------------------------------
 
 function testFormatRelativeUndefined(): void {
-  assert.equal(formatRelativeTime(undefined, referenceTime), '');
+  assert.equal(formatRelativeTime(undefined, referenceTime), 'Never');
 }
 
 function testFormatRelativeInvalid(): void {
-  assert.equal(formatRelativeTime('not-a-date', referenceTime), '');
+  assert.equal(formatRelativeTime('not-a-date', referenceTime), 'Unknown');
 }
 
 function testFormatRelativeJustNow(): void {
   const timestamp = new Date(referenceTime.getTime() - 30 * 1000).toISOString();
-  assert.match(formatRelativeTime(timestamp, referenceTime), /just now/i);
+  assert.match(formatRelativeTime(timestamp, referenceTime), /Recently/i);
 }
 
 function testFormatRelativeMinutes(): void {
   const timestamp = new Date(referenceTime.getTime() - 5 * 60 * 1000).toISOString();
-  assert.match(formatRelativeTime(timestamp, referenceTime), /5 m/i);
+  assert.match(formatRelativeTime(timestamp, referenceTime), /5m/i);
 }
 
 function testFormatRelativeHours(): void {
@@ -340,14 +340,13 @@ function testFormatRelativeDays(): void {
 function testValidateValidSnapshot(): void {
   const snapshot = createDefaultAlertingSettingsSnapshot(referenceTime);
   const result = validateAlertingSettingsSnapshot(snapshot);
-  assert.equal(result.valid, true);
-  assert.deepEqual(result.issues, []);
+  assert.equal(result, null);
 }
 
 function testValidateMissingFields(): void {
   const result = validateAlertingSettingsSnapshot({} as unknown as AlertingSettingsSnapshot);
-  assert.equal(result.valid, false);
-  assert.ok(result.issues.length > 0);
+  assert.equal(typeof result, 'string');
+  assert.ok((result as string).length > 0);
 }
 
 // --------------------------------------------------------------------------

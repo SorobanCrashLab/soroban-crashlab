@@ -60,8 +60,9 @@ def issue(
         "pr_instructions": (
             f"Pull requests for this issue must target the active development branch, "
             f"not main. `{PR_TARGET}` is the repository default branch, so GitHub "
-            f"should select it as the base automatically. Branch from `{PR_TARGET}` and open "
-            f"the PR against `{PR_TARGET}`. "
+            f"should select it as the base automatically. Create a dedicated branch from "
+            f"`{PR_TARGET}` (for example `issue/<number>-<short-slug>`); do NOT branch from "
+            f"`main`. Open the PR against `{PR_TARGET}`, not `main`. "
             "Reference this issue, explain the problem, describe the implementation, "
             "include tests and documentation changes where needed, and ensure all "
             "required checks in docs/CI_REQUIRED_CHECKS.md pass. A maintainer review "

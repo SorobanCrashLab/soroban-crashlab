@@ -2,6 +2,7 @@
  * Tests for Jira issue API route
  */
 
+import { assignRole } from '@/lib/storage/role-store';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GET, POST } from './route';
 import { createJiraIssuesAdapter } from '@/lib/integrations/jira-issues';
@@ -11,14 +12,15 @@ vi.mock('@/lib/integrations/jira-issues', () => ({
 }));
 
 describe('POST /api/integrations/jira', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+  await assignRole({ identityType: 'anonymous' as never, identityValue: 'anonymous', role: 'maintainer' });
     vi.restoreAllMocks();
   });
 
   it('returns 400 for missing summary', async () => {
     const request = new Request('http://localhost/api/integrations/jira', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       body: JSON.stringify({ description: 'Body only' }),
     });
 
@@ -26,7 +28,7 @@ describe('POST /api/integrations/jira', () => {
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toContain('summary');
+    expect(data.error).toContain('Invalid request body');
   });
 
   it('returns 200 with created issue data', async () => {
@@ -43,7 +45,7 @@ describe('POST /api/integrations/jira', () => {
 
     const request = new Request('http://localhost/api/integrations/jira', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       body: JSON.stringify({ summary: 'Crash report issue', description: 'details' }),
     });
 

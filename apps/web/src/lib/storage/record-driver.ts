@@ -24,6 +24,7 @@
  */
 
 import { getRedis, isRedisConfigured } from '@/lib/redis';
+import { assertRegisteredStorageDriver } from './driver-registry';
 
 /** Append-only list semantics with a bounded number of retained entries. */
 export interface RecordDriver {
@@ -32,6 +33,8 @@ export interface RecordDriver {
 
   getRecord(key: string): Promise<string | null>;
   putRecord(key: string, value: string, ttlSeconds?: number): Promise<void>;
+  /** Atomically replaces a record only when its current bytes match `expectedValue`. */
+  compareAndSwapRecord(key: string, expectedValue: string, value: string): Promise<boolean>;
   /** Atomically replaces a record only if it still exists. */
   updateRecordIfPresent(key: string, value: string, ttlSeconds?: number): Promise<boolean>;
   deleteRecord(key: string): Promise<boolean>;
@@ -91,6 +94,20 @@ export class InMemoryRecordDriver implements RecordDriver {
       value,
       ...(ttl === undefined ? {} : { expiresAt: Date.now() + ttl * 1000 }),
     });
+  }
+
+  async compareAndSwapRecord(key: string, expectedValue: string, value: string): Promise<boolean> {
+    const record = this.records.get(key);
+    if (record?.expiresAt !== undefined && record.expiresAt <= Date.now()) {
+      this.records.delete(key);
+      return false;
+    }
+    if (!record || record.value !== expectedValue) return false;
+    this.records.set(key, {
+      value,
+      ...(record.expiresAt === undefined ? {} : { expiresAt: record.expiresAt }),
+    });
+    return true;
   }
 
   async updateRecordIfPresent(key: string, value: string, ttlSeconds?: number): Promise<boolean> {
@@ -171,6 +188,7 @@ export class InMemoryRecordDriver implements RecordDriver {
 export interface RecordRedisClient {
   get(key: string): Promise<unknown>;
   set(key: string, value: string, options?: { ex?: number; xx?: true }): Promise<unknown>;
+  eval(script: string, keys: string[], args: string[]): Promise<unknown>;
   del(key: string): Promise<unknown>;
   sadd(key: string, member: string): Promise<unknown>;
   srem(key: string, member: string): Promise<unknown>;
@@ -202,6 +220,15 @@ export class RedisRecordDriver implements RecordDriver {
       return;
     }
     await this.redis.set(key, value);
+  }
+
+  async compareAndSwapRecord(key: string, expectedValue: string, value: string): Promise<boolean> {
+    const result = await this.redis.eval(
+      "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2]); return 1 else return 0 end",
+      [key],
+      [expectedValue, value],
+    );
+    return result === 1 || result === '1';
   }
 
   async updateRecordIfPresent(key: string, value: string, ttlSeconds?: number): Promise<boolean> {
@@ -289,6 +316,7 @@ export function selectRecordDriver(): RecordDriver {
 
   const redisDriver = createRedisDriver();
   selected = redisDriver ?? new InMemoryRecordDriver();
+  assertRegisteredStorageDriver('record', selected.name);
   return selected;
 }
 

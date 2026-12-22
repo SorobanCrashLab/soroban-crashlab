@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COMPARISON_SCHEMA_VERSION,
+  ComparisonSchemaMismatchError,
   ComparisonTooLargeError,
   MAX_COMPARISON_SIGNATURES,
   buildComparisonDelta,
@@ -219,6 +221,27 @@ describe('comparison delta model', () => {
       expect(result.candidate.runId).toBe('run-2');
       expect(result.delta.added[0]?.signature).toBe('sig-b');
       expect(result.delta.removed[0]?.signature).toBe('sig-a');
+    });
+
+    const side = (schemaVersion?: number): ComparisonSide => ({
+      runId: 'run',
+      label: 'run',
+      signatures: samples(['sig-a', 1]),
+      metrics: { seeds: 1, failures: 1, durationMs: 1 },
+      ...(schemaVersion === undefined ? {} : { schemaVersion }),
+    });
+
+    it('treats a side without a version as the current version', () => {
+      expect(() => compareSides(side(), side(COMPARISON_SCHEMA_VERSION))).not.toThrow();
+    });
+
+    it('refuses to compare sides with different schema versions', () => {
+      expect(() => compareSides(side(1), side(2))).toThrow(ComparisonSchemaMismatchError);
+      try {
+        compareSides(side(1), side(2));
+      } catch (error) {
+        expect(error).toMatchObject({ baseVersion: 1, candidateVersion: 2 });
+      }
     });
   });
 });

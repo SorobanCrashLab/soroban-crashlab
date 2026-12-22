@@ -93,12 +93,21 @@ export function eventAt(index: number): LogEvent {
   const latency = 120 + (hash(index, 29) % 1800);
   const errorCode = level === 'error' ? ERROR_CODES[hash(index, 31) % ERROR_CODES.length] : undefined;
   const includeSecret = hash(index, 37) % 500 === 0;
-  const messages: Record<LogLevel, string> = {
-    error: `${errorCode}: invariant violation detected in ${contract}`,
-    warn: `RPC latency p95 ${latency}ms exceeds 750ms threshold`,
-    info: `Mutation stream committed seed ${hash(index, 41) % 100000} for ${contract}`,
-    debug: `Checkpoint advanced: next_seed_index=${18432 + index}`,
-  };
+  let baseMessage: string;
+  switch (level) {
+    case 'error':
+      baseMessage = `${errorCode}: invariant violation detected in ${contract}`;
+      break;
+    case 'warn':
+      baseMessage = `RPC latency p95 ${latency}ms exceeds 750ms threshold`;
+      break;
+    case 'info':
+      baseMessage = `Mutation stream committed seed ${hash(index, 41) % 100000} for ${contract}`;
+      break;
+    default:
+      baseMessage = `Checkpoint advanced: next_seed_index=${18432 + index}`;
+      break;
+  }
 
   return {
     id: `log-${index}`,
@@ -106,8 +115,8 @@ export function eventAt(index: number): LogEvent {
     level,
     source,
     message: includeSecret
-      ? `${messages[level]} token=sk-live-abcdefghijklmnopqrstuvwxyz`
-      : messages[level],
+      ? `${baseMessage} token=sk-live-abcdefghijklmnopqrstuvwxyz`
+      : baseMessage,
     contract,
     run_id: runId,
     campaign_id: campaignId,
@@ -133,4 +142,27 @@ export function indexRangeForWindow(from: number, to: number): { start: number; 
   const start = Math.max(0, Math.min(LOG_DATASET_SIZE - 1, indexForTimestamp(to)));
   const end = Math.max(start, Math.min(LOG_DATASET_SIZE - 1, indexForTimestamp(from)));
   return { start, end };
+}
+
+export interface BoundedEventsResult {
+  events: import('./types').LogEvent[];
+  /** Number of events omitted because the limit was reached. */
+  truncated: number;
+}
+
+/**
+ * Read events for a range but never materialize more than `limit` items.
+ * This keeps ingestion memory bounded for high-volume streams.
+ */
+export function boundedEvents(start: number, end: number, limit: number): BoundedEventsResult {
+  const cap = Math.max(0, Math.floor(limit));
+  const safeStart = Math.max(0, Math.min(LOG_DATASET_SIZE - 1, start));
+  const safeEnd = Math.max(safeStart, Math.min(LOG_DATASET_SIZE - 1, end));
+  const total = safeEnd - safeStart + 1;
+  const take = Math.min(total, cap);
+  const events = new Array<LogEvent>(take);
+  for (let i = 0; i < take; i += 1) {
+    events[i] = eventAt(safeStart + i);
+  }
+  return { events, truncated: total - take };
 }
