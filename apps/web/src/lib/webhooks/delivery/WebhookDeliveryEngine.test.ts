@@ -51,6 +51,26 @@ describe('deliverWebhook', () => {
     expect(deps.deliver).toHaveBeenCalledTimes(1);
   });
 
+  it('suppresses concurrent duplicate webhook deliveries', async () => {
+    const deps = buildEngine();
+    const request = {
+      endpoint,
+      eventType: 'run.failed',
+      payload,
+      policy: { maxAttempts: 3, initialDelayMs: 10, jitter: 'none' as const },
+    };
+
+    const [first, duplicate] = await Promise.all([
+      deliverWebhook(deps, request),
+      deliverWebhook(deps, request),
+    ]);
+
+    expect(first.status).toBe('delivered');
+    expect(duplicate.status).toBe('suppressed-duplicate');
+    expect(duplicate.error).toBe('already-in-flight');
+    expect(deps.deliver).toHaveBeenCalledTimes(1);
+  });
+
   it('retries retryable failures with policy backoff and succeeds', async () => {
     const deliver = vi
       .fn<DeliverTransport>()

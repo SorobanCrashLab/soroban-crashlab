@@ -95,6 +95,15 @@ export interface AlertDispatcherOptions {
   random?: () => number;
 }
 
+export interface DeliverySuppressionEntry {
+  dedupeKey: string;
+  channel: AlertChannel;
+  action: LifecycleAction;
+  incidentId: string;
+  reason: 'already-delivered' | 'already-in-flight';
+  suppressedAt: string;
+}
+
 const MINUTE_MS = 60_000;
 
 function defaultSleep(ms: number): Promise<void> {
@@ -114,6 +123,9 @@ export class AlertDispatcher {
   private readonly random: () => number;
   private readonly dlq: DeadLetterEntry[] = [];
   private readonly deliveredKeys = new Set<string>();
+  private readonly ingestInFlight = new Map<string, Promise<IngestResult>>();
+  private readonly deliveryInFlight = new Map<string, Promise<boolean>>();
+  private readonly suppressionAuditEntries: DeliverySuppressionEntry[] = [];
 
   constructor(options: AlertDispatcherOptions) {
     this.policy = options.policy;
@@ -130,11 +142,39 @@ export class AlertDispatcher {
   async ingest(event: AlertEvent): Promise<IngestResult> {
     const now = this.now();
     const decision = resolveRoute(this.policy, event, now);
+    const pending = this.ingestInFlight.get(decision.dedupKey);
+    if (pending) {
+      await pending;
+      return this.processIngest(event, this.now(), resolveRoute(this.policy, event, this.now()));
+    }
 
+    const work = this.processIngest(event, now, decision);
+    this.ingestInFlight.set(decision.dedupKey, work);
+    try {
+      return await work;
+    } finally {
+      if (this.ingestInFlight.get(decision.dedupKey) === work) {
+        this.ingestInFlight.delete(decision.dedupKey);
+      }
+    }
+  }
+
+  private async processIngest(
+    event: AlertEvent,
+    now: Date,
+    decision: ReturnType<typeof resolveRoute>,
+  ): Promise<IngestResult> {
     const open = this.findOpen(decision.dedupKey);
     if (open && now.getTime() - Date.parse(open.lastSeenAt) < decision.dedupWindowMinutes * MINUTE_MS) {
       open.occurrences += 1;
       open.lastSeenAt = now.toISOString();
+      for (const channel of new Set(decision.route.channels)) {
+        this.auditSuppression(
+          { channel, action: 'trigger', incident: { ...open } },
+          decision.dedupKey,
+          'already-delivered',
+        );
+      }
       return { incident: { ...open }, outcome: 'deduplicated' };
     }
 
@@ -241,6 +281,10 @@ export class AlertDispatcher {
     return this.dlq.map((entry) => ({ ...entry, notification: { ...entry.notification, incident: { ...entry.notification.incident } } }));
   }
 
+  suppressionAudit(): DeliverySuppressionEntry[] {
+    return this.suppressionAuditEntries.map((entry) => ({ ...entry }));
+  }
+
   async replayDeadLetter(deadLetterId: string): Promise<boolean> {
     const index = this.dlq.findIndex((entry) => entry.id === deadLetterId);
     if (index === -1) return false;
@@ -321,7 +365,10 @@ export class AlertDispatcher {
     for (const channel of new Set(channels)) {
       const notification = { channel, action, incident: { ...incident } };
       const dedupeKey = this.dedupeKey(notification);
-      if (this.deliveredKeys.has(dedupeKey)) continue;
+      if (this.deliveredKeys.has(dedupeKey)) {
+        this.auditSuppression(notification, dedupeKey, 'already-delivered');
+        continue;
+      }
       const delivered = await this.deliver(notification, dedupeKey);
       if (delivered) sent.push(notification);
     }
@@ -329,7 +376,29 @@ export class AlertDispatcher {
   }
 
   private async deliver(notification: AlertNotification, dedupeKey: string): Promise<boolean> {
-    if (this.deliveredKeys.has(dedupeKey)) return false;
+    if (this.deliveredKeys.has(dedupeKey)) {
+      this.auditSuppression(notification, dedupeKey, 'already-delivered');
+      return false;
+    }
+
+    const pending = this.deliveryInFlight.get(dedupeKey);
+    if (pending) {
+      this.auditSuppression(notification, dedupeKey, 'already-in-flight');
+      return pending.then(() => false);
+    }
+
+    const work = this.deliverOnce(notification, dedupeKey);
+    this.deliveryInFlight.set(dedupeKey, work);
+    try {
+      return await work;
+    } finally {
+      if (this.deliveryInFlight.get(dedupeKey) === work) {
+        this.deliveryInFlight.delete(dedupeKey);
+      }
+    }
+  }
+
+  private async deliverOnce(notification: AlertNotification, dedupeKey: string): Promise<boolean> {
     let lastError = 'unknown delivery error';
     for (let attempt = 1; attempt <= this.maxDeliveryAttempts; attempt++) {
       try {
@@ -364,5 +433,20 @@ export class AlertDispatcher {
     }
     console.warn(`[alert-dispatcher] ${notification.channel} ${notification.action} dead-lettered for ${notification.incident.id}: ${lastError}`);
     return false;
+  }
+
+  private auditSuppression(
+    notification: AlertNotification,
+    dedupeKey: string,
+    reason: DeliverySuppressionEntry['reason'],
+  ): void {
+    this.suppressionAuditEntries.push({
+      dedupeKey,
+      channel: notification.channel,
+      action: notification.action,
+      incidentId: notification.incident.id,
+      reason,
+      suppressedAt: this.now().toISOString(),
+    });
   }
 }
