@@ -42,6 +42,42 @@ const critical = (fingerprint = 'sig-1', severity: AlertSeverity = 'critical') =
 });
 
 describe('dedup window (injected clock)', () => {
+  it.each(['email', 'slack', 'webhook'] as const)(
+    'delivers %s exactly once for concurrent duplicate incidents and audits suppression',
+    async (channel) => {
+      const routePolicy = {
+        ...policy,
+        routes: policy.routes.map((route, index) =>
+          index === 0
+            ? { ...route, channels: [channel] as typeof route.channels }
+            : route,
+        ),
+      };
+      const deliveries: AlertNotification[] = [];
+      const dispatcher = new AlertDispatcher({
+        policy: routePolicy,
+        transport: { send: async (notification) => void deliveries.push(notification) },
+        now: () => new Date('2026-10-16T12:00:00Z'),
+      });
+
+      const results = await Promise.all([
+        dispatcher.ingest(critical()),
+        dispatcher.ingest(critical()),
+      ]);
+
+      expect(results.map((result) => result.outcome)).toEqual(['created', 'deduplicated']);
+      expect(deliveries).toHaveLength(1);
+      expect(deliveries[0].channel).toBe(channel);
+      expect(dispatcher.suppressionAudit()).toHaveLength(1);
+      expect(dispatcher.suppressionAudit()[0]).toMatchObject({
+        channel,
+        action: 'trigger',
+        outcome: 'suppressed',
+        reason: 'duplicate-delivery',
+      });
+    },
+  );
+
   it('folds repeats inside the window into one incident', async () => {
     const { dispatcher, sent, advance } = setup();
     const first = await dispatcher.ingest(critical());
@@ -199,6 +235,46 @@ describe('escalation on unacked past SLA', () => {
 });
 
 describe('retry + dead-letter delivery (#2541)', () => {
+  it.each(['email', 'slack', 'webhook'] as const)(
+    'retries %s channel failures until the duplicate delivery succeeds',
+    async (channel) => {
+      const routePolicy = {
+        ...policy,
+        routes: policy.routes.map((route, index) =>
+          index === 0
+            ? { ...route, channels: [channel] as typeof route.channels }
+            : route,
+        ),
+      };
+      let attempts = 0;
+      const deliveries: AlertNotification[] = [];
+      const dispatcher = new AlertDispatcher({
+        policy: routePolicy,
+        transport: {
+          send: async (notification) => {
+            attempts += 1;
+            if (attempts < 3) throw new Error(`${channel} unavailable`);
+            deliveries.push(notification);
+          },
+        },
+        now: () => new Date('2026-10-16T12:00:00Z'),
+        maxDeliveryAttempts: 3,
+        baseBackoffMs: 1,
+        sleep: async () => {},
+        random: () => 0,
+      });
+
+      await dispatcher.ingest(critical());
+
+      expect(attempts).toBe(3);
+      expect(deliveries).toHaveLength(1);
+      expect(dispatcher.deadLetters()).toHaveLength(0);
+      expect(dispatcher.deliveryAudit()).toContainEqual(
+        expect.objectContaining({ channel, outcome: 'delivered', attempts: 3 }),
+      );
+    },
+  );
+
   it('retries with exponential backoff then dead-letters failed deliveries', async () => {
     const attempts: number[] = [];
     let now = Date.parse('2026-10-16T12:00:00Z');

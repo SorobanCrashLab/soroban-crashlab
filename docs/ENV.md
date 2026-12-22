@@ -65,6 +65,7 @@ Drift is enforced by `node scripts/audit-env.mjs` (wired into `ops-scripts-synta
 | `PAGERDUTY_WEBHOOK_SECRET` | secret | Signing secret of the PagerDuty v3 webhook subscription; ack/resolve in PagerDuty is reflected in the dashboard (`/api/integrations/pagerduty/webhook`) | empty (webhook returns 503) |
 | `ALERT_POLICY_PATH` | server-only | Alert routing policy file (see `docs/ops/oncall.md`) | `ops/alert-policies.yml` |
 | `ALERT_SLACK_WEBHOOK_URL` | secret | Slack incoming webhook for routed alerts | empty (slack channel skipped) |
+| `ALERT_WEBHOOK_URL` | secret | Generic webhook endpoint for routed alerts | empty (webhook channel skipped) |
 | `ALERT_EMAIL_TO` | server-only | Recipient(s) for email-routed alerts; uses the stored SMTP config | empty (email channel skipped) |
 | `OIDC_ISSUER` | server-only | Pinned OIDC issuer; discovery must report exactly this `issuer` (ADR 0009) | empty (OIDC disabled) |
 | `OIDC_CLIENT_ID` | server-only | OIDC client id; must appear in `aud` (and `azp` for multi-aud tokens) | empty |

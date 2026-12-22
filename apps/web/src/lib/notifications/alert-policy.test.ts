@@ -26,6 +26,13 @@ describe('ops/alert-policies.yml schema (CI gate)', () => {
     expect(policy.routes.at(-1)?.id).toBe('catch-all');
   });
 
+  it('accepts webhook channels in routes and escalation steps', () => {
+    const withWebhook = policySource
+      .replace('channels: [pagerduty, slack]', 'channels: [pagerduty, slack, webhook]')
+      .replace('channels: [pagerduty, email]', 'channels: [pagerduty, email, webhook]');
+    expect(() => parseAlertPolicy(withWebhook)).not.toThrow();
+  });
+
   it('rejects a policy without a catch-all', () => {
     const broken = policySource.replace(/  - id: catch-all[\s\S]*$/, '');
     expect(() => parseAlertPolicy(broken)).toThrow(/catch-all/);
