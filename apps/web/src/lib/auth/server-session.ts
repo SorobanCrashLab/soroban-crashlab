@@ -1,10 +1,20 @@
 /**
  * Server-backed browser sessions. Cookies contain only a random identifier
  * and its HMAC; identity and lifetime state remain in the durable record store.
+ *
+ * Revocation (#2524) is an explicit entry on the shared revocation list
+ * (`session-revocation.ts`), checked on every request on every instance, so
+ * logout is immediate everywhere and fails closed when the store is down.
  */
 
 import { isRedisConfigured } from '@/lib/redis';
-import { selectRecordDriver } from '@/lib/storage/record-driver';
+import { selectRecordDriver, type RecordDriver } from '@/lib/storage/record-driver';
+import {
+  isSessionRevoked,
+  recordSessionRevocation,
+  sessionReference,
+  type SessionRevocationReason,
+} from './session-revocation';
 
 export const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 export const SESSION_ABSOLUTE_TIMEOUT_MS = 12 * 60 * 60 * 1000;
@@ -141,6 +151,30 @@ function parseRecord(raw: string | null): SessionRecord | null {
   }
 }
 
+function remainingLifetimeSeconds(record: SessionRecord, nowMs: number): number {
+  return (record.createdAt + SESSION_ABSOLUTE_TIMEOUT_MS - nowMs) / 1000;
+}
+
+/**
+ * Puts the session on the revocation list, then drops its record. The order
+ * matters: once the tombstone is written the session is rejected everywhere,
+ * so a failure while deleting can leave clutter but never a live session.
+ * Returns the revoked record, or null when there was nothing to revoke.
+ */
+async function revokeRecord(
+  driver: RecordDriver,
+  key: string,
+  provider: ServerSessionProvider,
+  reason: SessionRevocationReason,
+  nowMs: number,
+): Promise<SessionRecord | null> {
+  const record = parseRecord(await driver.getRecord(key));
+  if (!record || record.provider !== provider) return null;
+  await recordSessionRevocation(driver, key, reason, remainingLifetimeSeconds(record, nowMs), nowMs);
+  await driver.deleteRecord(key);
+  return record;
+}
+
 export async function issueServerSession(
   provider: ServerSessionProvider,
   identity: string,
@@ -155,7 +189,7 @@ export async function issueServerSession(
   try {
     const driver = recordDriver();
     const previousId = await parseCookie(existingCookie, secret, provider);
-    if (previousId) await driver.deleteRecord(await recordKey(previousId));
+    if (previousId) await revokeRecord(driver, await recordKey(previousId), provider, 'rotation', nowMs);
 
     const random = new Uint8Array(32);
     crypto.getRandomValues(random);
@@ -192,7 +226,16 @@ export async function verifyServerSession(
     if (!id) return null;
     const driver = recordDriver();
     const key = await recordKey(id);
-    const record = parseRecord(await driver.getRecord(key));
+    // The revocation list is read on every request; a read error lands in the
+    // catch below and rejects the session (fail closed).
+    const [stored, revoked] = await Promise.all([driver.getRecord(key), isSessionRevoked(driver, key)]);
+    if (revoked) {
+      // A revoked session's record should already be gone; one that is still
+      // (or again) present is dropped rather than honoured.
+      if (stored !== null) await driver.deleteRecord(key);
+      return null;
+    }
+    const record = parseRecord(stored);
     if (!record || record.provider !== provider) return null;
     const presentedUserAgentHash = await hashUserAgent(secret, userAgent);
     if (!signaturesEqual(record.userAgentHash, presentedUserAgentHash)) return null;
@@ -218,14 +261,44 @@ export async function verifyServerSession(
   }
 }
 
+export interface ServerSessionRevocation {
+  /** True when a live session was found and put on the revocation list. */
+  revoked: boolean;
+  /** The session's identity, when it was revoked. */
+  identity?: string;
+  /** Non-secret session handle for the audit trail. */
+  session?: string;
+}
+
+/**
+ * Logout. Throws `DurableSessionStorageError` when the revocation cannot be
+ * recorded, so callers never report a logout that did not happen.
+ */
+export async function revokeServerSession(
+  provider: ServerSessionProvider,
+  raw: string | null | undefined,
+  secret: string | undefined,
+  nowMs = Date.now(),
+): Promise<ServerSessionRevocation> {
+  if (!raw) return { revoked: false };
+  if (!secret) throw new DurableSessionStorageError();
+  const id = await parseCookie(raw, secret, provider);
+  if (!id) return { revoked: false };
+  try {
+    const key = await recordKey(id);
+    const record = await revokeRecord(recordDriver(), key, provider, 'logout', nowMs);
+    return record
+      ? { revoked: true, identity: record.identity, session: sessionReference(key) }
+      : { revoked: false, session: sessionReference(key) };
+  } catch {
+    throw new DurableSessionStorageError();
+  }
+}
+
 export async function invalidateServerSession(
   provider: ServerSessionProvider,
   raw: string | null | undefined,
   secret: string | undefined,
 ): Promise<boolean> {
-  if (!raw) return false;
-  if (!secret) throw new DurableSessionStorageError();
-  const id = await parseCookie(raw, secret, provider);
-  if (!id) return false;
-  return recordDriver().deleteRecord(await recordKey(id));
+  return (await revokeServerSession(provider, raw, secret)).revoked;
 }

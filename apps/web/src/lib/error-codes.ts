@@ -196,6 +196,24 @@ export const ERROR_CODES = Object.freeze({
     message: 'Only maintainers may override capacity quotas.',
     httpStatus: 403,
   },
+
+  // -------------------------------------------------------------------------
+  // Campaign state machine (#2526)
+  // -------------------------------------------------------------------------
+  CAMPAIGN_TRANSITION_NOT_ALLOWED: {
+    code: 'CAMPAIGN_TRANSITION_NOT_ALLOWED',
+    message: 'The campaign cannot move to that status from its current status.',
+    httpStatus: 409,
+  },
+
+  // -------------------------------------------------------------------------
+  // Audit integrity (#2523)
+  // -------------------------------------------------------------------------
+  AUDIT_INTEGRITY_CONFLICT: {
+    code: 'AUDIT_INTEGRITY_CONFLICT',
+    message: 'The audit log does not verify against its current anchor; refusing to sign a new checkpoint.',
+    httpStatus: 409,
+  },
 } as const) satisfies Record<string, ErrorCatalogEntry>;
 
 export type ErrorCode = keyof typeof ERROR_CODES;

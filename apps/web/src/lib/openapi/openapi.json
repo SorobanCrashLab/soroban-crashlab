@@ -1324,7 +1324,7 @@
     },
     "/api/audit/checkpoint": {
       "post": {
-        "description": "POST /api/audit/checkpoint",
+        "description": "Signs the chain head as a new anchor. Refused with 409 AUDIT_INTEGRITY_CONFLICT (and the integrity report) when the log no longer verifies against the current anchor.",
         "parameters": [],
         "responses": {
           "200": {
@@ -1336,6 +1336,30 @@
               }
             },
             "description": "Success envelope { data, total? }"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "example": "AUDIT_INTEGRITY_CONFLICT",
+                      "type": "string"
+                    },
+                    "error": {
+                      "example": "The audit log does not verify against its current anchor; refusing to sign a new checkpoint.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "AUDIT_INTEGRITY_CONFLICT"
           }
         },
         "security": [
@@ -1853,7 +1877,7 @@
     },
     "/api/campaigns": {
       "post": {
-        "description": "Admission checks the class scheduling window and capacity quotas (429 QUOTA_EXCEEDED / 403 SCHEDULING_WINDOW_CLOSED, both with Retry-After). Maintainers may bypass with X-CrashLab-Quota-Override: <reason>; the bypass is audited.",
+        "description": "Admission checks the class scheduling window and capacity quotas (429 QUOTA_EXCEEDED / 403 SCHEDULING_WINDOW_CLOSED, both with Retry-After). Maintainers may bypass with X-CrashLab-Quota-Override: <reason>; the bypass is audited. Campaigns are always created queued: a body status other than queued, or startedAt/finishedAt, returns 409 CAMPAIGN_TRANSITION_NOT_ALLOWED; id and createdAt are server-assigned.",
         "parameters": [],
         "responses": {
           "200": {
@@ -1913,6 +1937,30 @@
               }
             },
             "description": "QUOTA_OVERRIDE_FORBIDDEN"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "example": "CAMPAIGN_TRANSITION_NOT_ALLOWED",
+                      "type": "string"
+                    },
+                    "error": {
+                      "example": "The campaign cannot move to that status from its current status.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "CAMPAIGN_TRANSITION_NOT_ALLOWED"
           },
           "422": {
             "content": {
@@ -2057,6 +2105,140 @@
           }
         ],
         "summary": "Campaign resource fee insight",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{id}/status": {
+      "post": {
+        "description": "Body { status, reason? }. Legal moves: queued→running|cancelled|failed, running→paused|completed|cancelled|failed, paused→running|cancelled|failed; terminal states are final. Skipping a state returns 409 CAMPAIGN_TRANSITION_NOT_ALLOWED and changes nothing. Re-asserting the current status is a 200 no-op (changed: false). Every attempt is recorded with actor and reason on the transition trail and in the audit log.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                }
+              }
+            },
+            "description": "Success envelope { data, total? }"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "example": "VALIDATION_ERROR",
+                      "type": "string"
+                    },
+                    "error": {
+                      "example": "Request validation failed.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "VALIDATION_ERROR"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "example": "FORBIDDEN",
+                      "type": "string"
+                    },
+                    "error": {
+                      "example": "You do not have permission to perform this action.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "example": "NOT_FOUND",
+                      "type": "string"
+                    },
+                    "error": {
+                      "example": "The requested resource was not found.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "example": "CAMPAIGN_TRANSITION_NOT_ALLOWED",
+                      "type": "string"
+                    },
+                    "error": {
+                      "example": "The campaign cannot move to that status from its current status.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "CAMPAIGN_TRANSITION_NOT_ALLOWED"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [
+              "write"
+            ]
+          }
+        ],
+        "summary": "Transition a campaign through its state machine",
         "tags": [
           "campaigns"
         ]

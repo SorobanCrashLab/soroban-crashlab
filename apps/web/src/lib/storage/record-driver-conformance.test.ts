@@ -61,10 +61,27 @@ function createMockRedisClient(): RecordRedisClient & { dump(): Map<string, stri
 
   const client: RecordRedisClient = {
     get: async (key) => store.get(key) ?? null,
+    // TTLs are not modelled; NX/XX conditions are, because leases and session
+    // updates depend on them. A failed condition returns null, as Redis does.
     set: async (key, value, options) => {
+      if (options?.nx && store.has(key)) return null;
+      if (options?.xx && !store.has(key)) return null;
       store.set(key, value);
-      void options;
       return 'OK';
+    },
+    // Only the two scripts the driver issues are understood.
+    eval: async (script, keys, args) => {
+      const [key] = keys;
+      if (store.get(key) !== args[0]) return 0;
+      if (script.includes("redis.call('DEL'")) {
+        store.delete(key);
+        return 1;
+      }
+      if (script.includes("redis.call('SET'")) {
+        store.set(key, args[1]);
+        return 1;
+      }
+      throw new Error(`mock redis: unsupported script ${script}`);
     },
     del: async (...keys) => {
       let removed = 0;
@@ -162,6 +179,25 @@ describe('RecordDriver conformance: shared semantics across legs (#2612)', () =>
         await driver.putRecord('conformance:exists', 'old');
         expect(await driver.updateRecordIfPresent('conformance:exists', 'new')).toBe(true);
         expect(await driver.getRecord('conformance:exists')).toBe('new');
+      });
+
+      it('putRecordIfAbsent admits exactly one writer per key, even concurrently', async () => {
+        const results = await Promise.all(
+          Array.from({ length: 10 }, (_, i) => driver.putRecordIfAbsent('conformance:lease', `owner-${i}`, 60)),
+        );
+        expect(results.filter(Boolean)).toHaveLength(1);
+        const winner = results.indexOf(true);
+        expect(await driver.getRecord('conformance:lease')).toBe(`owner-${winner}`);
+        expect(await driver.putRecordIfAbsent('conformance:lease', 'late', 60)).toBe(false);
+      });
+
+      it('deleteRecordIfValue only deletes while the expected value is still stored', async () => {
+        await driver.putRecord('conformance:owned', 'token-a');
+        expect(await driver.deleteRecordIfValue('conformance:owned', 'token-b')).toBe(false);
+        expect(await driver.getRecord('conformance:owned')).toBe('token-a');
+        expect(await driver.deleteRecordIfValue('conformance:owned', 'token-a')).toBe(true);
+        expect(await driver.getRecord('conformance:owned')).toBeNull();
+        expect(await driver.deleteRecordIfValue('conformance:owned', 'token-a')).toBe(false);
       });
 
       it('index membership: add, enumerate, remove, clear', async () => {

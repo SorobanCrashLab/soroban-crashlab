@@ -11,7 +11,7 @@ import { requestedTenantFromHeaders } from '../api-scope-enforcer';
 import { describePrincipal } from '../rbac';
 import { loadMembershipDirectory } from '../tenancy/membership-runtime';
 import { auditTenantDenial } from '../tenancy/tenant-scope';
-import { createInMemoryCheckpointStore, type CheckpointStore } from './audit-checkpoint';
+import { createFileCheckpointStore, createInMemoryCheckpointStore, type CheckpointStore } from './audit-checkpoint';
 import { recordAuditEvent } from './audit-sink';
 
 export type AuditViewer = { ok: true; orgId: string; subject: string } | { ok: false; status: 401 | 403; message: string };
@@ -37,10 +37,30 @@ export function getAuditCheckpointKey(): string | undefined {
   return process.env.CRASHLAB_AUDIT_CHECKPOINT_KEY?.trim() || undefined;
 }
 
+/** Where durable anchors are kept (#2523); unset keeps them in process memory. */
+export function getAuditCheckpointPath(): string | undefined {
+  return process.env.CRASHLAB_AUDIT_CHECKPOINT_PATH?.trim() || undefined;
+}
+
 const globalForCheckpoints = globalThis as unknown as { crashlabAuditCheckpoints?: CheckpointStore };
 
-/** Kept apart from the audit store, so a write to one cannot cover tracks in the other. */
+/**
+ * Kept apart from the audit store, so a write to one cannot cover tracks in
+ * the other. With `CRASHLAB_AUDIT_CHECKPOINT_PATH` set, anchors are appended
+ * to that file and survive restarts; without it they last only as long as the
+ * process (development default).
+ */
 export function getAuditCheckpointStore(): CheckpointStore {
-  globalForCheckpoints.crashlabAuditCheckpoints ??= createInMemoryCheckpointStore();
+  if (!globalForCheckpoints.crashlabAuditCheckpoints) {
+    const filePath = getAuditCheckpointPath();
+    globalForCheckpoints.crashlabAuditCheckpoints = filePath
+      ? createFileCheckpointStore(filePath)
+      : createInMemoryCheckpointStore();
+  }
   return globalForCheckpoints.crashlabAuditCheckpoints;
+}
+
+/** Drops the process-wide store, so the next call re-reads configuration. Tests only. */
+export function resetAuditCheckpointStore(): void {
+  delete globalForCheckpoints.crashlabAuditCheckpoints;
 }

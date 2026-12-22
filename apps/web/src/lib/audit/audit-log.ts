@@ -65,7 +65,13 @@ export type AuditAction =
   | 'tenant.provision.started'
   | 'tenant.provision.completed'
   | 'tenant.provision.compensated'
-  | 'tenant.provision.failed';
+  | 'tenant.provision.failed'
+  // Session revocation (#2524)
+  | 'auth.logout'
+  | 'auth.logout.failed'
+  // Campaign state machine (#2526)
+  | 'campaign.status.transition'
+  | 'campaign.status.rejected';
 
 /** Used when no principal could be resolved — availability over attribution. */
 export const SYSTEM_ACTOR = 'system';

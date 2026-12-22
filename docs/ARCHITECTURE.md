@@ -105,6 +105,34 @@ start campaign (preset / CLI)
 Web surfaces: run history, triage, replay controls, analytics. Artifacts land in
 the configured storage driver or `CRASHLAB_ARTIFACT_DIR`.
 
+**Campaign status (#2526).** In the web app a campaign's status moves only
+through `transitionCampaignStatus` in `apps/web/src/lib/campaigns/campaign-registry.ts`
+(`queued → running ⇄ paused → completed | cancelled | failed`; terminal states
+are final). Illegal moves change nothing and surface as `409` from
+`POST /api/campaigns/[id]/status`; every attempt is recorded with actor and
+reason on the campaign's trail and in the audit log.
+
+## State shared across instances
+
+Security and scheduling state that must agree across instances lives in the
+shared record store (`apps/web/src/lib/storage/record-driver.ts`; Upstash KV
+when configured). Its atomic `putRecordIfAbsent` and `deleteRecordIfValue`
+primitives back the following:
+
+- **Session revocation (#2524).** Logout writes a tombstone on a revocation
+  list (`lib/auth/session-revocation.ts`), TTL'd to the session's remaining
+  lifetime, before deleting the session record. Every request checks the list,
+  and a store error rejects the session (fail closed). Logouts are audited.
+- **Scheduler leases and effect keys (#2525).** `POST /api/schedules/tick`
+  runs under one owner-token lease (`lib/cron/lock.ts`) that expires on its
+  own, so a slow tick blocks the next slot instead of overlapping it, and a
+  lapsed holder cannot release its successor's lease. Each scheduled run's
+  idempotency key is claimed in `lib/cron/effect-ledger.ts` before it is
+  applied, so no slot is applied twice.
+- **Audit anchors (#2523).** Not in the record store: signed checkpoints over
+  the audit hash chain are appended to `CRASHLAB_AUDIT_CHECKPOINT_PATH`, apart
+  from the audit store, and only move forward.
+
 ## Command palette
 
 The global Cmd/Ctrl+K palette is mounted with the deferred app chrome and uses

@@ -6,8 +6,10 @@
 import {
   invalidateServerSession,
   issueServerSession,
+  revokeServerSession,
   SESSION_ABSOLUTE_TIMEOUT_MS,
   verifyServerSession,
+  type ServerSessionRevocation,
 } from './auth/server-session';
 
 export const GITHUB_SESSION_COOKIE =
@@ -54,4 +56,9 @@ export async function verifyGitHubSession(
 
 export async function invalidateGitHubSession(raw: string | null | undefined): Promise<boolean> {
   return invalidateServerSession('github', raw, getGitHubSessionSecret());
+}
+
+/** Logout with the details the audit trail needs; throws when the store is unavailable. */
+export async function revokeGitHubSession(raw: string | null | undefined): Promise<ServerSessionRevocation> {
+  return revokeServerSession('github', raw, getGitHubSessionSecret());
 }

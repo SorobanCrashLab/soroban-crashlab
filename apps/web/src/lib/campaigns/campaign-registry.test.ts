@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { getAuditLog, resetAuditLog } from '@/lib/audit';
 import {
   buildCampaignTimelineFor,
+  CAMPAIGN_STATUSES as REGISTRY_STATUSES,
+  canTransitionCampaign,
   getCampaign,
   markCampaignStatus,
   recordCampaignFailure,
@@ -8,6 +11,8 @@ import {
   recordCampaignSample,
   registerCampaign,
   resetCampaignRegistry,
+  transitionCampaignStatus,
+  type CampaignStatus,
 } from './campaign-registry';
 
 const START = '2026-10-19T00:00:00.000Z';
@@ -120,14 +125,23 @@ describe('campaign registry', () => {
     markCampaignStatus('campaign-5', 'paused', '2026-10-19T00:20:00.000Z');
 
     const record = getCampaign('campaign-5');
+    // queued -> running is the start (already marked); it is not a resume (#2526).
     expect(record?.markers.map((marker) => marker.kind)).toEqual([
       'campaign_start',
       'checkpoint',
-      'campaign_resume',
       'campaign_pause',
     ]);
     expect(record?.status).toBe('paused');
     expect(record?.startedAt).toBe('2026-10-19T00:01:00.000Z');
+
+    markCampaignStatus('campaign-5', 'running', '2026-10-19T00:30:00.000Z');
+    expect(getCampaign('campaign-5')?.markers.map((marker) => marker.kind)).toEqual([
+      'campaign_start',
+      'checkpoint',
+      'campaign_pause',
+      'campaign_resume',
+    ]);
+    expect(getCampaign('campaign-5')?.startedAt).toBe('2026-10-19T00:01:00.000Z');
   });
 
   it('audits every status pair and rejects transitions outside the state machine', () => {
@@ -200,5 +214,145 @@ describe('campaign registry', () => {
 
     expect(getCampaign('campaign-7')?.samples).toHaveLength(0);
     expect(getCampaign('campaign-7')?.markers).toHaveLength(1);
+  });
+});
+
+describe('campaign state machine (#2526)', () => {
+  const T = (minute: number) => new Date(Date.parse(START) + minute * 60_000).toISOString();
+
+  beforeEach(() => {
+    resetCampaignRegistry();
+    resetAuditLog();
+  });
+
+  it('exposes one transition table that matches the documented state machine', () => {
+    expect([...REGISTRY_STATUSES]).toEqual([...CAMPAIGN_STATUSES]);
+    for (const from of CAMPAIGN_STATUSES) {
+      for (const to of CAMPAIGN_STATUSES) {
+        expect(canTransitionCampaign(from, to)).toBe(from === to || ALLOWED_TRANSITIONS.has(`${from}->${to}`));
+      }
+    }
+  });
+
+  it('reports an unknown campaign as not found', () => {
+    expect(transitionCampaignStatus('missing', 'running')).toEqual({ ok: false, error: 'not_found' });
+  });
+
+  it('refuses to skip states and leaves the record exactly as it was', () => {
+    registerCampaign({ id: 'c', createdAt: START });
+    const before = structuredClone(getCampaign('c'));
+
+    for (const skipped of ['completed', 'paused'] as const) {
+      const result = transitionCampaignStatus('c', skipped, { at: T(1), actor: 'github:mallory', reason: 'skip ahead' });
+      expect(result).toMatchObject({
+        ok: false,
+        error: 'illegal_transition',
+        transition: { from: 'queued', to: skipped, allowed: false, reasonCode: 'transition_not_allowed', actor: 'github:mallory', reason: 'skip ahead' },
+      });
+    }
+
+    const after = getCampaign('c')!;
+    expect(after.status).toBe('queued');
+    expect(after.startedAt).toBeUndefined();
+    expect(after.finishedAt).toBeUndefined();
+    expect(after.markers).toEqual(before!.markers);
+    expect(after.statusTransitions).toHaveLength(2);
+  });
+
+  it('applies a legal path with consistent timestamps, markers and an attributed trail', () => {
+    registerCampaign({ id: 'c', createdAt: START });
+    const path: CampaignStatus[] = ['running', 'paused', 'running', 'completed'];
+    path.forEach((status, index) => {
+      const result = transitionCampaignStatus('c', status, { at: T(index + 1), actor: 'github:alice', reason: `step ${index}` });
+      expect(result).toMatchObject({ ok: true, changed: true });
+    });
+
+    const record = getCampaign('c')!;
+    expect(record).toMatchObject({ status: 'completed', startedAt: T(1), finishedAt: T(4) });
+    expect(record.markers.map((marker) => marker.kind)).toEqual(['campaign_start', 'campaign_pause', 'campaign_resume']);
+    expect(record.statusTransitions.map((entry) => [entry.from, entry.to, entry.actor, entry.reason])).toEqual([
+      ['queued', 'running', 'github:alice', 'step 0'],
+      ['running', 'paused', 'github:alice', 'step 1'],
+      ['paused', 'running', 'github:alice', 'step 2'],
+      ['running', 'completed', 'github:alice', 'step 3'],
+    ]);
+
+    // Terminal: nothing moves it, and finishedAt is never rewritten.
+    expect(transitionCampaignStatus('c', 'running', { at: T(9) })).toMatchObject({
+      ok: false,
+      transition: { reasonCode: 'terminal_state' },
+    });
+    expect(getCampaign('c')).toMatchObject({ status: 'completed', finishedAt: T(4) });
+  });
+
+  it('does not let a metadata refresh rewrite lifecycle timestamps', () => {
+    registerCampaign({ id: 'c', createdAt: START });
+    transitionCampaignStatus('c', 'running', { at: T(1) });
+    registerCampaign({ id: 'c', startedAt: T(30), finishedAt: T(31), name: 'renamed' });
+    expect(getCampaign('c')).toMatchObject({ name: 'renamed', status: 'running', startedAt: T(1), finishedAt: undefined });
+  });
+
+  it('treats re-asserting the current status as an accepted no-op', () => {
+    registerCampaign({ id: 'c', createdAt: START });
+    transitionCampaignStatus('c', 'running', { at: T(1) });
+    expect(transitionCampaignStatus('c', 'running', { at: T(2) })).toMatchObject({
+      ok: true,
+      changed: false,
+      transition: { reasonCode: 'already_in_status' },
+    });
+    expect(getCampaign('c')?.startedAt).toBe(T(1));
+  });
+
+  it('logs applied and rejected transitions to the audit log with actor and reason', () => {
+    registerCampaign({ id: 'c', createdAt: START });
+    transitionCampaignStatus('c', 'completed', { actor: 'github:mallory', reason: 'shortcut' });
+    transitionCampaignStatus('c', 'running', { actor: 'github:alice' });
+    transitionCampaignStatus('c', 'running', { actor: 'github:alice' }); // no-op: not an event
+
+    expect(
+      getAuditLog().list().map(({ action, actor, target, metadata }) => ({ action, actor, target, metadata })),
+    ).toEqual([
+      {
+        action: 'campaign.status.rejected',
+        actor: 'github:mallory',
+        target: 'c',
+        metadata: { from: 'queued', to: 'completed', reasonCode: 'transition_not_allowed', reason: 'shortcut' },
+      },
+      {
+        action: 'campaign.status.transition',
+        actor: 'github:alice',
+        target: 'c',
+        metadata: { from: 'queued', to: 'running', reasonCode: 'transition_applied' },
+      },
+    ]);
+    expect(getAuditLog().verify().status).toBe('intact');
+  });
+
+  it('keeps state consistent across random transition sequences', () => {
+    // Deterministic LCG so a failure is reproducible.
+    let seed = 0x2526;
+    const next = () => (seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31) / 2 ** 31;
+    for (let campaign = 0; campaign < 200; campaign += 1) {
+      const id = `walk-${campaign}`;
+      resetAuditLog(); // each append re-checks the whole log; keep it per-walk sized
+      registerCampaign({ id, createdAt: START });
+      let ran = false;
+      for (let step = 1; step <= 12; step += 1) {
+        const before = structuredClone(getCampaign(id)!);
+        const to = CAMPAIGN_STATUSES[Math.floor(next() * CAMPAIGN_STATUSES.length)];
+        const result = transitionCampaignStatus(id, to, { at: T(campaign * 20 + step) });
+        const after = getCampaign(id)!;
+
+        expect(result.ok).toBe(canTransitionCampaign(before.status, to));
+        if (!result.ok) {
+          expect({ ...after, statusTransitions: [] }).toEqual({ ...before, statusTransitions: [] });
+        }
+        if (after.status === 'running') ran = true;
+        // Invariants: finishedAt iff terminal; startedAt iff the campaign ever ran.
+        expect(after.finishedAt !== undefined).toBe(['completed', 'cancelled', 'failed'].includes(after.status));
+        expect(after.startedAt !== undefined).toBe(ran);
+        expect(after.statusTransitions.at(-1)).toMatchObject({ from: before.status, to, allowed: result.ok });
+      }
+    }
   });
 });
