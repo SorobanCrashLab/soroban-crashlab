@@ -1,244 +1,224 @@
-// Issue #1842: Boot-time configuration validation with actionable failure messages
-// Central registry and validation for all environment variables
+/**
+ * Boot-time configuration validation with fail-closed semantics (#2530).
+ * 
+ * All configuration is validated at startup using zod schemas. Invalid values
+ * prevent the process from starting. Secrets are never included in error messages.
+ * All errors are collected and reported in a single pass.
+ */
 
-export interface EnvVarSchema {
-  key: string;
-  required: boolean;
-  format?: 'url' | 'boolean' | 'number' | 'string';
-  secret?: boolean;
-  defaultValue?: string;
-  description: string;
+import { z } from 'zod';
+
+/**
+ * Marks a field as containing secret data. Secret values are never included
+ * in validation error messages - only the field name and constraint are shown.
+ */
+const SECRET_FIELDS = [
+  'KV_REST_API_TOKEN',
+  'DATABASE_URL',
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
+  'MINIO_ACCESS_KEY',
+  'MINIO_SECRET_KEY',
+  'SESSION_SECRET',
+] as const;
+
+type SecretField = typeof SECRET_FIELDS[number];
+
+function isSecretField(field: string): field is SecretField {
+  return SECRET_FIELDS.includes(field as SecretField);
 }
 
-export interface ValidationError {
-  key: string;
-  problem: string;
-  suggestion: string;
+/**
+ * Validates a secret meets minimum security requirements.
+ * Rejects common weak values and enforces minimum length.
+ */
+function secretValidator(minLength: number) {
+  return z.string()
+    .min(minLength, `must be at least ${minLength} characters`)
+    .refine(
+      (val) => !['changeme', 'secret', 'password', 'test', 'default'].includes(val.toLowerCase()),
+      'value is too weak (common placeholder detected)'
+    );
 }
 
-// Central registry of all environment variables
-export const ENV_SCHEMA: EnvVarSchema[] = [
-  {
-    key: 'KV_REST_API_URL',
-    required: true,
-    format: 'url',
-    secret: false,
-    description: 'Vercel KV REST API endpoint for key-value storage',
-  },
-  {
-    key: 'KV_REST_API_TOKEN',
-    required: true,
-    secret: true,
-    description: 'Vercel KV authentication token',
-  },
-  {
-    key: 'NEXT_PUBLIC_APP_URL',
-    required: true,
-    format: 'url',
-    secret: false,
-    description: 'Public-facing application URL for redirects and links',
-  },
-  {
-    key: 'DATABASE_URL',
-    required: true,
-    format: 'url',
-    secret: true,
-    description: 'PostgreSQL connection string',
-  },
-  {
-    key: 'STORAGE_BACKEND',
-    required: false,
-    defaultValue: 'mock',
-    description: 'Storage backend: "s3", "minio", or "mock"',
-  },
-  {
-    key: 'S3_BUCKET',
-    required: false,
-    description: 'S3 bucket name (required if STORAGE_BACKEND=s3)',
-  },
-  {
-    key: 'S3_REGION',
-    required: false,
-    description: 'S3 region (required if STORAGE_BACKEND=s3)',
-  },
-  {
-    key: 'AWS_ACCESS_KEY_ID',
-    required: false,
-    secret: true,
-    description: 'AWS credentials (required if STORAGE_BACKEND=s3)',
-  },
-  {
-    key: 'AWS_SECRET_ACCESS_KEY',
-    required: false,
-    secret: true,
-    description: 'AWS credentials (required if STORAGE_BACKEND=s3)',
-  },
-  {
-    key: 'MINIO_ENDPOINT',
-    required: false,
-    format: 'url',
-    description: 'MinIO endpoint (required if STORAGE_BACKEND=minio)',
-  },
-  {
-    key: 'MINIO_ACCESS_KEY',
-    required: false,
-    secret: true,
-    description: 'MinIO credentials (required if STORAGE_BACKEND=minio)',
-  },
-  {
-    key: 'MINIO_SECRET_KEY',
-    required: false,
-    secret: true,
-    description: 'MinIO credentials (required if STORAGE_BACKEND=minio)',
-  },
-  {
-    key: 'MOCK_MODE',
-    required: false,
-    format: 'boolean',
-    defaultValue: 'false',
-    description: 'Enable mock mode for development (conflicts with production settings)',
-  },
-];
+/**
+ * Base configuration schema with all required fields and their constraints.
+ */
+const configSchema = z.object({
+  // Key-value store (required for caching and session storage)
+  KV_REST_API_URL: z.string().url('must be a valid URL'),
+  KV_REST_API_TOKEN: secretValidator(32),
+  
+  // Public-facing URL (required for redirects and links)
+  NEXT_PUBLIC_APP_URL: z.string().url('must be a valid URL'),
+  
+  // Database connection (required)
+  DATABASE_URL: z.string()
+    .url('must be a valid database connection URL')
+    .refine(
+      (val) => val.startsWith('postgres://') || val.startsWith('postgresql://'),
+      'must be a PostgreSQL connection string'
+    ),
+  
+  // Session security (required)
+  SESSION_SECRET: secretValidator(32),
+  
+  // Server configuration (optional with safe defaults)
+  PORT: z.coerce.number()
+    .int('must be an integer')
+    .min(1, 'must be between 1 and 65535')
+    .max(65535, 'must be between 1 and 65535')
+    .default(3000),
+  
+  // Storage backend configuration
+  STORAGE_BACKEND: z.enum(['s3', 'minio', 'mock'], {
+    errorMap: () => ({ message: 'must be one of: s3, minio, mock' })
+  }).default('mock'),
+  
+  // S3 configuration (required when STORAGE_BACKEND=s3)
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().optional(),
+  AWS_ACCESS_KEY_ID: z.string().optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().optional(),
+  
+  // MinIO configuration (required when STORAGE_BACKEND=minio)
+  MINIO_ENDPOINT: z.string().url('must be a valid URL').optional(),
+  MINIO_ACCESS_KEY: z.string().optional(),
+  MINIO_SECRET_KEY: z.string().optional(),
+  
+  // Development mode flag (optional)
+  MOCK_MODE: z.coerce.boolean().default(false),
+});
 
-function validateUrl(value: string): boolean {
-  try {
-    new URL(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function validateBoolean(value: string): boolean {
-  return value === 'true' || value === 'false';
-}
-
-function validateNumber(value: string): boolean {
-  return !isNaN(Number(value)) && value.trim() !== '';
-}
-
-function validateFormat(value: string, format: EnvVarSchema['format']): boolean {
-  if (!format) return true;
-  switch (format) {
-    case 'url':
-      return validateUrl(value);
-    case 'boolean':
-      return validateBoolean(value);
-    case 'number':
-      return validateNumber(value);
-    case 'string':
+/**
+ * Refined schema with cross-field validation rules.
+ */
+const refinedConfigSchema = configSchema
+  .refine(
+    (data) => {
+      // Mock mode cannot coexist with production storage backends
+      if (data.MOCK_MODE && data.STORAGE_BACKEND !== 'mock') {
+        return false;
+      }
       return true;
-    default:
+    },
+    {
+      message: 'MOCK_MODE=true conflicts with non-mock STORAGE_BACKEND. Set STORAGE_BACKEND=mock when MOCK_MODE=true, or disable MOCK_MODE.',
+      path: ['MOCK_MODE'],
+    }
+  )
+  .refine(
+    (data) => {
+      // S3 backend requires all S3 credentials
+      if (data.STORAGE_BACKEND === 's3') {
+        const required = ['S3_BUCKET', 'S3_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'] as const;
+        const missing = required.filter((field) => !data[field]);
+        return missing.length === 0;
+      }
       return true;
+    },
+    (data) => {
+      const required = ['S3_BUCKET', 'S3_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'] as const;
+      const missing = required.filter((field) => !data[field]);
+      return {
+        message: `STORAGE_BACKEND=s3 requires complete S3 configuration, missing: ${missing.join(', ')}. Set all required S3 variables or switch to STORAGE_BACKEND=mock.`,
+        path: ['STORAGE_BACKEND'],
+      };
+    }
+  )
+  .refine(
+    (data) => {
+      // MinIO backend requires all MinIO credentials
+      if (data.STORAGE_BACKEND === 'minio') {
+        const required = ['MINIO_ENDPOINT', 'MINIO_ACCESS_KEY', 'MINIO_SECRET_KEY'] as const;
+        const missing = required.filter((field) => !data[field]);
+        return missing.length === 0;
+      }
+      return true;
+    },
+    (data) => {
+      const required = ['MINIO_ENDPOINT', 'MINIO_ACCESS_KEY', 'MINIO_SECRET_KEY'] as const;
+      const missing = required.filter((field) => !data[field]);
+      return {
+        message: `STORAGE_BACKEND=minio requires complete MinIO configuration, missing: ${missing.join(', ')}. Set all required MinIO variables or switch to STORAGE_BACKEND=mock.`,
+        path: ['STORAGE_BACKEND'],
+      };
+    }
+  );
+
+export type ValidatedConfig = z.infer<typeof configSchema>;
+
+/**
+ * Validates configuration from environment variables.
+ * Returns validation result with all errors collected.
+ */
+export function validateConfig(): { valid: boolean; errors: string[]; config?: ValidatedConfig } {
+  const result = refinedConfigSchema.safeParse(process.env);
+  
+  if (!result.success) {
+    const errors: string[] = [];
+    
+    for (const issue of result.error.issues) {
+      const fieldPath = issue.path.join('.');
+      const fieldName = issue.path[0] as string;
+      
+      // Never include secret values in error messages
+      if (isSecretField(fieldName)) {
+        errors.push(`config: ${fieldName} ${issue.message}`);
+      } else {
+        errors.push(`config: ${fieldPath} ${issue.message}`);
+      }
+    }
+    
+    return { valid: false, errors };
   }
+  
+  return { valid: true, errors: [], config: result.data };
 }
 
-function getEnvValue(key: string): string | undefined {
-  return process.env[key];
-}
-
-function validateStorageBackendCoherence(errors: ValidationError[]): void {
-  const backend = getEnvValue('STORAGE_BACKEND') || 'mock';
-  const mockMode = getEnvValue('MOCK_MODE') === 'true';
-
-  // Mock mode cannot coexist with non-mock storage backend
-  if (mockMode && backend !== 'mock') {
-    errors.push({
-      key: 'MOCK_MODE',
-      problem: `MOCK_MODE=true conflicts with STORAGE_BACKEND=${backend}`,
-      suggestion: 'Set STORAGE_BACKEND=mock when MOCK_MODE=true, or disable MOCK_MODE',
-    });
-  }
-
-  // S3 backend requires full S3 credentials
-  if (backend === 's3') {
-    const s3Vars = ['S3_BUCKET', 'S3_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'];
-    const missing = s3Vars.filter((v) => !getEnvValue(v));
-    if (missing.length > 0) {
-      errors.push({
-        key: 'STORAGE_BACKEND',
-        problem: `STORAGE_BACKEND=s3 requires complete S3 configuration, missing: ${missing.join(', ')}`,
-        suggestion: `Set all required S3 variables: ${s3Vars.join(', ')} or switch to STORAGE_BACKEND=mock`,
-      });
-    }
-  }
-
-  // MinIO backend requires full MinIO credentials
-  if (backend === 'minio') {
-    const minioVars = ['MINIO_ENDPOINT', 'MINIO_ACCESS_KEY', 'MINIO_SECRET_KEY'];
-    const missing = minioVars.filter((v) => !getEnvValue(v));
-    if (missing.length > 0) {
-      errors.push({
-        key: 'STORAGE_BACKEND',
-        problem: `STORAGE_BACKEND=minio requires complete MinIO configuration, missing: ${missing.join(', ')}`,
-        suggestion: `Set all required MinIO variables: ${minioVars.join(', ')} or switch to STORAGE_BACKEND=mock`,
-      });
-    }
-  }
-}
-
-export function validateConfig(): { valid: boolean; errors: ValidationError[] } {
-  const errors: ValidationError[] = [];
-
-  // Validate each registered environment variable
-  for (const schema of ENV_SCHEMA) {
-    const value = getEnvValue(schema.key);
-
-    // Check required variables
-    if (schema.required && !value) {
-      errors.push({
-        key: schema.key,
-        problem: `${schema.key} is required but not set`,
-        suggestion: schema.defaultValue
-          ? `Set ${schema.key} or use default: ${schema.defaultValue}`
-          : `Set ${schema.key} in your environment. ${schema.description}`,
-      });
-      continue;
-    }
-
-    // Validate format if value is present
-    if (value && schema.format && !validateFormat(value, schema.format)) {
-      errors.push({
-        key: schema.key,
-        problem: `${schema.key} has invalid format (expected ${schema.format})`,
-        suggestion:
-          schema.format === 'url'
-            ? `Provide a valid URL (e.g., https://example.com)`
-            : schema.format === 'boolean'
-              ? `Set to "true" or "false"`
-              : `Provide a valid ${schema.format}`,
-      });
-    }
-  }
-
-  // Cross-field validation rules
-  validateStorageBackendCoherence(errors);
-
-  return {
-    valid: errors.length === 0,
-    errors,
-  };
-}
-
-export function formatValidationErrors(errors: ValidationError[]): string {
+/**
+ * Formats validation errors for display on startup failure.
+ * Groups and numbers errors for operator clarity.
+ */
+export function formatValidationErrors(errors: string[]): string {
   if (errors.length === 0) return '';
-
+  
   const lines = [
     '❌ Configuration validation failed:',
     '',
-    ...errors.map(
-      (err, idx) =>
-        `${idx + 1}. ${err.key}:\n   Problem: ${err.problem}\n   Fix: ${err.suggestion}\n`
-    ),
+    ...errors.map((err, idx) => `  ${idx + 1}. ${err}`),
+    '',
     'Please fix the above configuration issues and restart the application.',
   ];
-
+  
   return lines.join('\n');
 }
 
-export function validateAndThrow(): void {
+/**
+ * Validates configuration and throws on failure.
+ * This is the entrypoint called by instrumentation.ts at boot.
+ * 
+ * @throws {Error} with formatted message listing all validation failures
+ */
+export function validateAndThrow(): ValidatedConfig {
   const result = validateConfig();
+  
   if (!result.valid) {
     throw new Error(formatValidationErrors(result.errors));
   }
+  
+  return result.config!;
+}
+
+/**
+ * Returns the validated configuration singleton.
+ * Must only be called after validateAndThrow() succeeds.
+ */
+let cachedConfig: ValidatedConfig | null = null;
+
+export function getConfig(): ValidatedConfig {
+  if (!cachedConfig) {
+    cachedConfig = validateAndThrow();
+  }
+  return cachedConfig;
 }

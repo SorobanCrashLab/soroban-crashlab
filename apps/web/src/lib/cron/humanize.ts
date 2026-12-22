@@ -3,7 +3,8 @@
  * e.g. "every 30 minutes", "every day at 09:00 UTC",
  * "at 09:00 UTC on Monday and Thursday".
  *
- * Times are always described in UTC to match the next-run calculator.
+ * For strict schedules with explicit timezone (#2532), use humanizeStrictSchedule
+ * which includes the timezone name in the output.
  */
 
 import { parseCron, type CronExpression, CronParseError } from './parser';
@@ -130,6 +131,27 @@ export function humanizeCronExpression(expr: CronExpression): string {
 export function humanizeCron(source: string): string {
   try {
     return humanizeCronExpression(parseCron(source));
+  } catch (error) {
+    const detail = error instanceof CronParseError ? error.message : 'not a valid cron expression.';
+    return `Invalid: ${detail}`;
+  }
+}
+
+/**
+ * Humanizes a strict schedule with timezone information (#2532).
+ * Includes the timezone name in time descriptions.
+ */
+export function humanizeStrictSchedule(expression: string, timezone: string): string {
+  try {
+    const parsed = parseCron(expression);
+    const base = humanizeCronExpression(parsed);
+    
+    // Replace "UTC" with the actual timezone name
+    if (timezone !== 'UTC') {
+      return base.replace(/\bUTC\b/g, timezone);
+    }
+    
+    return base;
   } catch (error) {
     const detail = error instanceof CronParseError ? error.message : 'not a valid cron expression.';
     return `Invalid: ${detail}`;
