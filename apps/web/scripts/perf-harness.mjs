@@ -55,6 +55,11 @@ const argValue = (flag, fallback = null) => {
     : fallback;
 };
 
+if (args.includes('--check') && !fs.existsSync(path.join(nextDir, 'BUILD_ID'))) {
+  console.error('Production build required: apps/web/.next/BUILD_ID is missing. Run `pnpm --dir apps/web run build` before budget checks.');
+  process.exit(2);
+}
+
 const options = {
   check: hasFlag('--check'),
   update: hasFlag('--update'),

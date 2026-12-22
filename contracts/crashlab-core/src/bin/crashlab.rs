@@ -16,9 +16,9 @@ use crashlab_core::{
     apply_minimization, cancel_marker_path, cancel_requested, create_runner,
     current_engine_version, default_state_dir, drive_run, drive_run_from_checkpoint,
     drive_run_partitioned_from_checkpoint, import_corpus_json, import_seeds,
-    load_case_bundle_document_json, load_run_checkpoint_json, plan_minimization,
+    load_case_bundle_document_json, load_case_bundle_json_with_warnings, load_run_checkpoint_json, plan_minimization,
     read_health_snapshot_log, read_latest_health_snapshot_line, replay_mismatch_message,
-    replay_seed_bundle_path, replay_success_message, request_cancel_run,
+    replay_seed_bundle_checked, replay_success_message, request_cancel_run,
     run_regression_suite_from_json, save_run_checkpoint_json, seed_content_hash,
     verify_corpus_integrity, ArtifactStore, CampaignPreset, CancelSignal, CaseBundleDocument,
     CaseSeed, CorpusRecord, CorpusStore, EngineVersionPolicy, FixtureManifest, HealthMonitor,
@@ -117,7 +117,24 @@ fn main() {
                 std::process::exit(1);
             }
 
-            match replay_seed_bundle_path(path) {
+            let bytes = match fs::read(path) {
+                Ok(bytes) => bytes,
+                Err(err) => {
+                    eprintln!("failed to read replay bundle {path}: {err}");
+                    std::process::exit(1);
+                }
+            };
+            let (bundle, warnings) = match load_case_bundle_json_with_warnings(&bytes) {
+                Ok(loaded) => loaded,
+                Err(err) => {
+                    eprintln!("failed to decode replay bundle {path}: {err}");
+                    std::process::exit(1);
+                }
+            };
+            for warning in warnings {
+                eprintln!("warning: {warning}");
+            }
+            match replay_seed_bundle_checked(&bundle, true) {
                 Ok(result) if result.matches => {
                     println!("{}", replay_success_message(&result));
                 }

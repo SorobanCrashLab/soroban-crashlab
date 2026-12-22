@@ -15,6 +15,7 @@ import {
   parseQueue,
   recordAttempt,
   replayableMutations,
+  replayMutationQueue,
   serializeQueue,
 } from './offline-queue';
 
@@ -63,6 +64,30 @@ describe('offline mutation queue', () => {
     for (let i = 0; i < 5; i += 1) queue = recordAttempt(queue, 'm1');
     expect(replayableMutations(queue)).toHaveLength(0);
     expect(acknowledge(queue, 'm1')).toEqual([]);
+  });
+
+  it('survives reload and reconnect without replaying an acknowledged mutation twice', () => {
+    let queue = enqueue([], { ...base, id: 'm1' });
+    const applied = new Set<string>();
+
+    queue = replayMutationQueue(queue, (mutation) => {
+      if (applied.has(mutation.idempotencyKey)) return 'applied';
+      applied.add(mutation.idempotencyKey);
+      return 'retry';
+    });
+    expect(queue).toHaveLength(1);
+    expect(queue[0].attempts).toBe(1);
+
+    // Simulate process restart: serialize, reload, and reconnect.
+    queue = parseQueue(serializeQueue(queue));
+    queue = replayMutationQueue(queue, (mutation) => {
+      // The server already observed the idempotency key; replay is acknowledged once.
+      applied.add(mutation.idempotencyKey);
+      return 'applied';
+    });
+
+    expect(queue).toEqual([]);
+    expect([...applied]).toEqual(['k1']);
   });
 
   it('ignores malformed persisted queues', () => {

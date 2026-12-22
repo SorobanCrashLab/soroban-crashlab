@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "seed": {
+    "id": 138,
+    "payload": [18, 52, 86]
+  },
+  "signature": {
+    "category": "xdr",
+    "digest": 642423753474530485,
+    "signature_hash": 14408820248937076130
+  },
+  "failure_payload": [],
+  "engine_version": "1.0.0"
+}

@@ -5,33 +5,12 @@ import { randomBytes } from 'crypto';
 export interface SpanContext { traceId: string; spanId: string; parentSpanId?: string; sampled?: boolean }
 export interface SpanAttributes extends Record<string, string | number | boolean | undefined> {}
 
-function hex(bytes: number): string {
-  return randomBytes(bytes).toString('hex');
-}
+function hex16(bytes: number): string { return bytes.toString(16).padStart(16, '0').slice(-16); }
 
-export function createTraceId(): string {
-  return hex(16);
-}
-
-export function createSpanId(): string {
-  return hex(8);
-}
-
-/** Deterministic sampling: same traceId always yields same decision. */
-export function shouldSampleTrace(traceId: string, sampleRate = getTraceSampleRate()): boolean {
-  if (sampleRate >= 1) return true;
-  if (sampleRate <= 0) return false;
-  // Use last 8 hex chars as a stable bucket.
-  const bucket = parseInt(traceId.slice(-8), 16) / 0xffffffff;
-  return bucket < sampleRate;
-}
-
-export function getTraceSampleRate(): number {
-  const raw = process.env.CRASHLAB_TRACE_SAMPLE_RATE;
-  if (raw == null || raw === '') return 1;
-  const n = Number(raw);
-  if (!Number.isFinite(n)) return 1;
-  return Math.min(1, Math.max(0, n));
+export function createTraceContext(attributes: SpanAttributes = {}): SpanContext & { attributes: SpanAttributes } {
+  const traceId = randomUUID().replace(/-/g, '').toLowerCase();
+  const spanId = randomUUID().replace(/-/g, '').slice(0, 16).toLowerCase();
+  return { traceId, spanId, attributes };
 }
 
 export function parseTraceparent(header: string | null): SpanContext | null {
