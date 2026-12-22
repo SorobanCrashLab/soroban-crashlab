@@ -735,8 +735,11 @@ fn run_scenario_classified(
                 &[admin.to_val(), other.to_val(), amount.into_val(env)],
             )
             .category;
-            // Reclassify trap→missing-auth when we know auth was the cause.
-            let (cat, auth_rejected) = if expected_auth_reject && cat == "trap" {
+            // Reclassify trap→missing-auth when we know auth was the cause, or
+            // preserve auth_rejected when the host returned ScErrorType::Auth directly.
+            let (cat, auth_rejected) = if cat == MISSING_AUTH_CATEGORY {
+                (cat, true)
+            } else if expected_auth_reject && cat == "trap" {
                 (MISSING_AUTH_CATEGORY.to_string(), true)
             } else {
                 (cat, false)
@@ -753,7 +756,9 @@ fn run_scenario_classified(
                 &[other.to_val(), amount.into_val(env)],
             )
             .category;
-            let (cat, auth_rejected) = if expected_auth_reject && cat == "trap" {
+            let (cat, auth_rejected) = if cat == MISSING_AUTH_CATEGORY {
+                (cat, true)
+            } else if expected_auth_reject && cat == "trap" {
                 (MISSING_AUTH_CATEGORY.to_string(), true)
             } else {
                 (cat, false)

@@ -20,9 +20,103 @@
 #![cfg(feature = "host-runner")]
 
 use crashlab_core::{
-    auth_matrix::{AuthFrameEntry, AuthMode, SignerSet, MISSING_AUTH_CATEGORY},
+    auth_matrix::{run_matrix, AuthFrameEntry, AuthMode, SignerSet, MISSING_AUTH_CATEGORY},
+    retry::SimulationError,
     CaseSeed, HostContractRunner,
 };
+use sha2::{Digest, Sha256};
+
+const BUNDLED_WASM: &[u8] = include_bytes!("../fixtures/soroban-example.wasm");
+
+#[derive(Debug, Clone, Copy)]
+enum RequiredSigner {
+    Admin(&'static str),
+    Other(&'static str),
+}
+
+fn load_matrix_wasm() -> (&'static str, Vec<u8>, String) {
+    let (label, wasm) = match std::env::var("CRASHLAB_CONTRACT_WASM") {
+        Ok(path) if !path.trim().is_empty() => {
+            let trimmed = path.trim();
+            let bytes = std::fs::read(trimmed).unwrap_or_else(|e| {
+                panic!("could not read CRASHLAB_CONTRACT_WASM '{trimmed}': {e}")
+            });
+            ("env-compiled", bytes)
+        }
+        _ => ("bundled-fixture", BUNDLED_WASM.to_vec()),
+    };
+
+    assert!(
+        wasm.len() > 1_000,
+        "WASM artifact '{label}' is implausibly small: {} bytes",
+        wasm.len()
+    );
+    assert_eq!(
+        &wasm[..4],
+        b"\0asm",
+        "WASM artifact '{label}' is missing the WASM magic header"
+    );
+    assert_eq!(
+        &wasm[4..8],
+        b"\x01\0\0\0",
+        "WASM artifact '{label}' uses unsupported WASM version bytes"
+    );
+
+    let sha256 = hex::encode(Sha256::digest(&wasm));
+    println!(
+        "AUTH_MATRIX_CONTEXT artifact={label} bytes={} sha256={sha256}",
+        wasm.len()
+    );
+    (label, wasm, sha256)
+}
+
+fn expected_auth_rejection(
+    required: Option<RequiredSigner>,
+    mode: AuthMode,
+) -> Option<&'static str> {
+    let req = required?;
+    if !mode.is_enforce() {
+        return None;
+    }
+    let signers = mode.signer_set();
+    match (req, signers) {
+        (RequiredSigner::Admin(site), SignerSet::None | SignerSet::Other) => Some(site),
+        (RequiredSigner::Admin(_), SignerSet::Admin | SignerSet::AdminAndOther) => None,
+        (RequiredSigner::Other(site), SignerSet::None | SignerSet::Admin) => Some(site),
+        (RequiredSigner::Other(_), SignerSet::Other | SignerSet::AdminAndOther) => None,
+    }
+}
+
+fn regression_corpus() -> Vec<(CaseSeed, Option<RequiredSigner>)> {
+    vec![
+        (seed(100, vec![]), None),
+        (seed(101, vec![0x00]), None),
+        (seed(102, vec![0x01]), None),
+        (
+            seed(103, vec![0x02, 0x01]),
+            Some(RequiredSigner::Admin("transfer")),
+        ),
+        (
+            seed(104, vec![0x02, 0x00]),
+            Some(RequiredSigner::Admin("transfer")),
+        ),
+        (
+            seed(
+                105,
+                vec![0x02, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F],
+            ),
+            Some(RequiredSigner::Admin("transfer")),
+        ),
+        (
+            seed(106, vec![0x03, 0x01]),
+            Some(RequiredSigner::Other("burn")),
+        ),
+        (
+            seed(107, vec![0x03, 0x00]),
+            Some(RequiredSigner::Other("burn")),
+        ),
+    ]
+}
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -324,4 +418,212 @@ fn auth_frame_entry_rejected_semantics() {
 #[test]
 fn missing_auth_category_is_stable_string() {
     assert_eq!(MISSING_AUTH_CATEGORY, "missing-auth");
+}
+
+// ── Full auth matrix regression suite (#2633) ─────────────────────────────────
+
+/// Runs every regression corpus seed against every declared [`AuthMode`] using
+/// fresh WASM and a fresh [`HostContractRunner`] per cell, asserting exact
+/// host-derived auth classification, zero false auth findings, and recorded
+/// diagnostic context.
+#[test]
+fn full_auth_matrix_covers_every_seed_and_mode_with_context() {
+    let (artifact_label, wasm, sha256) = load_matrix_wasm();
+    let corpus = regression_corpus();
+
+    let mut missing_auth_count = 0usize;
+    let mut authorized_count = 0usize;
+    let mut transfer_rejected_addr: Option<String> = None;
+    let mut burn_rejected_addr: Option<String> = None;
+
+    for (case_seed, required) in &corpus {
+        for &mode in &AuthMode::ALL {
+            let fresh_runner = HostContractRunner::with_wasm(wasm.clone());
+            let (sig, diag) = fresh_runner
+                .run_seed_with_mode(case_seed, mode)
+                .unwrap_or_else(|e| {
+                    panic!(
+                        "artifact={artifact_label} seed={} mode={mode} failed: {e}",
+                        case_seed.id
+                    )
+                });
+
+            assert_eq!(
+                diag.mode, mode,
+                "seed={} mode={mode}: diagnostic mode mismatch",
+                case_seed.id
+            );
+            assert_eq!(
+                diag.signers,
+                mode.signer_set(),
+                "seed={} mode={mode}: diagnostic signer set mismatch",
+                case_seed.id
+            );
+
+            match expected_auth_rejection(*required, mode) {
+                Some(expected_site) => {
+                    missing_auth_count += 1;
+                    assert_eq!(
+                        sig.category, MISSING_AUTH_CATEGORY,
+                        "seed={} mode={mode}: expected host missing-auth rejection, got '{}'",
+                        case_seed.id, sig.category
+                    );
+                    assert!(
+                        diag.is_missing_auth(),
+                        "seed={} mode={mode}: diagnostic must record missing-auth",
+                        case_seed.id
+                    );
+                    assert!(!diag.authorized);
+                    assert_eq!(
+                        diag.rejecting_call_site.as_deref(),
+                        Some(expected_site),
+                        "seed={} mode={mode}: wrong rejecting call site",
+                        case_seed.id
+                    );
+                    let addr = diag
+                        .rejecting_address
+                        .as_deref()
+                        .expect("rejecting address must be recorded");
+                    assert!(
+                        !addr.trim().is_empty(),
+                        "seed={} mode={mode}: rejecting address must be non-empty",
+                        case_seed.id
+                    );
+                    if mode == AuthMode::Enforce && case_seed.id == 103 {
+                        transfer_rejected_addr = Some(addr.to_string());
+                    }
+                    if mode == AuthMode::Enforce && case_seed.id == 106 {
+                        burn_rejected_addr = Some(addr.to_string());
+                    }
+                }
+                None => {
+                    authorized_count += 1;
+                    assert_ne!(
+                        sig.category, MISSING_AUTH_CATEGORY,
+                        "seed={} mode={mode}: false missing-auth finding without host rejection",
+                        case_seed.id
+                    );
+                    assert!(
+                        diag.authorized && !diag.is_missing_auth(),
+                        "seed={} mode={mode}: diagnostic must record authorized",
+                        case_seed.id
+                    );
+                    assert!(
+                        diag.rejecting_call_site.is_none(),
+                        "seed={} mode={mode}: authorized cell must not record rejecting_call_site",
+                        case_seed.id
+                    );
+                    assert!(
+                        diag.rejecting_address.is_none(),
+                        "seed={} mode={mode}: authorized cell must not record rejecting_address",
+                        case_seed.id
+                    );
+
+                    // Specific outcome checks for authorized executions.
+                    if matches!(case_seed.id, 102 | 103) {
+                        assert_eq!(
+                            sig.category, "success",
+                            "seed={} mode={mode}: expected success once authorized",
+                            case_seed.id
+                        );
+                    }
+                    if matches!(case_seed.id, 104 | 105 | 106 | 107) {
+                        assert_ne!(
+                            sig.category, "success",
+                            "seed={} mode={mode}: expected non-auth economic failure",
+                            case_seed.id
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    assert_ne!(
+        transfer_rejected_addr, burn_rejected_addr,
+        "transfer (admin) and burn (other) must record distinct rejecting addresses"
+    );
+    assert_eq!(
+        missing_auth_count + authorized_count,
+        corpus.len() * AuthMode::ALL.len()
+    );
+    println!(
+        "AUTH_MATRIX_SUMMARY artifact={artifact_label} sha256={sha256} seeds={} modes={} cells={} missing_auth={missing_auth_count} authorized={authorized_count}",
+        corpus.len(),
+        AuthMode::ALL.len(),
+        missing_auth_count + authorized_count
+    );
+}
+
+/// Verifies `auth_matrix::run_matrix` reports full consistency for non-auth
+/// seeds and exact cross-mode divergence (2 rejecting × 5 authorizing = 10
+/// pairs) for auth-gated transfer and burn seeds.
+#[test]
+fn run_matrix_reports_consistency_and_divergence_across_all_modes() {
+    let (_label, wasm, _sha256) = load_matrix_wasm();
+
+    for s in [
+        seed(200, vec![]),
+        seed(201, vec![0x00]),
+        seed(202, vec![0x01]),
+    ] {
+        let report = run_matrix(&s, |case_seed, mode| {
+            HostContractRunner::with_wasm(wasm.clone())
+                .run_seed_with_mode(case_seed, mode)
+                .map(|(sig, _)| sig)
+                .map_err(|e| SimulationError::NonTransient(e.to_string()))
+        })
+        .expect("non-auth matrix execution succeeded");
+
+        assert_eq!(report.results.len(), AuthMode::ALL.len());
+        assert!(
+            report.is_consistent(),
+            "non-auth seed {} must be consistent across all 7 modes, mismatches: {:?}",
+            s.id,
+            report.mismatches
+        );
+    }
+
+    for s in [seed(203, vec![0x02, 0x01]), seed(204, vec![0x03, 0x01])] {
+        let report = run_matrix(&s, |case_seed, mode| {
+            HostContractRunner::with_wasm(wasm.clone())
+                .run_seed_with_mode(case_seed, mode)
+                .map(|(sig, _)| sig)
+                .map_err(|e| SimulationError::NonTransient(e.to_string()))
+        })
+        .expect("auth-gated matrix execution succeeded");
+
+        assert_eq!(report.results.len(), AuthMode::ALL.len());
+        assert!(!report.is_consistent());
+        assert_eq!(
+            report.mismatches.len(),
+            10,
+            "seed {}: expected 2 rejecting x 5 authorizing = 10 mismatch pairs, got {:?}",
+            s.id,
+            report.mismatches
+        );
+    }
+}
+
+/// Confirms fresh WASM + fresh runner executions yield identical signatures
+/// and diagnostic context across all 7 auth modes.
+#[test]
+fn full_auth_matrix_is_deterministic_with_fresh_wasm_and_runner() {
+    let (_label, wasm, _sha256) = load_matrix_wasm();
+
+    for s in [seed(300, vec![0x02, 0x01]), seed(301, vec![0x03, 0x01])] {
+        for &mode in &AuthMode::ALL {
+            let first = HostContractRunner::with_wasm(wasm.clone())
+                .run_seed_with_mode(&s, mode)
+                .expect("first execution");
+            let second = HostContractRunner::with_wasm(wasm.clone())
+                .run_seed_with_mode(&s, mode)
+                .expect("second execution");
+            assert_eq!(
+                first, second,
+                "seed={} mode={mode}: auth matrix signature or diagnostic context drifted",
+                s.id
+            );
+        }
+    }
 }
