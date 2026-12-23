@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { applyFilters, normalizeFrame, type MetricLayer, type TopologyFilters, type TopologyFrame } from '@/lib/topology/normalize';
+import { applyFilters, type MetricLayer, type TopologyFilters, type TopologyFrame } from '@/lib/topology/normalize';
+import { knownRegions, safeFrames } from '../layers/regionLayers';
 
 export interface ExplorerState {
   layer: MetricLayer;
@@ -64,8 +65,10 @@ export function useGeoTopology(identityRole: 'viewer' | 'responder' | 'maintaine
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Failed to load topology (${r.status})`))))
       .then((data) => {
         if (cancelled) return;
-        setFrames((data.frames as TopologyFrame[]).map((f) => normalizeFrame(f)));
-        setPrivacy(data.privacy);
+        // Partial payloads (missing or malformed frames) degrade to the frames
+        // that do parse instead of failing the whole explorer (#2478).
+        setFrames(safeFrames(data?.frames));
+        setPrivacy(data?.privacy === 'standard' ? 'standard' : 'strict');
         setError(null);
       })
       .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : 'Failed to load topology'))
@@ -89,6 +92,7 @@ export function useGeoTopology(identityRole: 'viewer' | 'responder' | 'maintaine
   const index = frames.length ? (state.frameIndex < 0 ? frames.length - 1 : Math.min(state.frameIndex, frames.length - 1)) : 0;
   const frame = frames[index];
   const filtered = useMemo(() => (frame ? applyFilters(frame, state.filters) : null), [frame, state.filters]);
+  const regions = useMemo(() => knownRegions(frames), [frames]);
 
-  return { frames, frame: filtered, rawFrame: frame, index, privacy, loading, error, state, update };
+  return { frames, frame: filtered, rawFrame: frame, index, privacy, loading, error, state, update, regions };
 }
