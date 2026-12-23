@@ -74,6 +74,84 @@ describe('dedup window (injected clock)', () => {
   });
 });
 
+describe('concurrent delivery idempotency', () => {
+  it('delivers an incident once across email and Slack and audits the suppression', async () => {
+    const concurrentPolicy = parseAlertPolicy(`
+version: 1
+defaults:
+  dedupWindowMinutes: 30
+  ackSlaMinutes: 15
+routes:
+  - id: delivery-test
+    match:
+      source: nightly-escalation
+      severity: [critical]
+    channels: [email, slack]
+    dedupKey: [source, fingerprint]
+    respectQuietHours: false
+    escalation: []
+  - id: catch-all
+    match:
+      source: "*"
+      severity: [critical, error, warning, info]
+    channels: [slack]
+    dedupKey: [source, severity, fingerprint]
+    respectQuietHours: false
+    escalation: []
+`);
+    const sent: string[] = [];
+    let release!: () => void;
+    const barrier = new Promise<void>((resolve) => { release = resolve; });
+    const dispatcher = new AlertDispatcher({
+      policy: concurrentPolicy,
+      transport: {
+        send: async (notification) => {
+          await barrier;
+          sent.push(`${notification.channel}:${notification.action}`);
+        },
+      },
+      now: () => new Date('2026-10-16T12:00:00Z'),
+    });
+
+    const deliveries = Promise.all([
+      dispatcher.ingest(critical()),
+      dispatcher.ingest(critical()),
+    ]);
+    release();
+    const results = await deliveries;
+
+    expect(results.map((result) => result.outcome).sort()).toEqual(['created', 'deduplicated']);
+    expect(sent).toEqual(['email:trigger', 'slack:trigger']);
+    expect(dispatcher.list()).toHaveLength(1);
+    expect(dispatcher.suppressionAudit().map((entry) => entry.reason)).toContain('already-delivered');
+  });
+
+  it('coalesces a concurrent transport attempt for the same notification', async () => {
+    let calls = 0;
+    let release!: () => void;
+    const barrier = new Promise<void>((resolve) => { release = resolve; });
+    const dispatcher = new AlertDispatcher({
+      policy,
+      transport: {
+        send: async () => {
+          calls += 1;
+          await barrier;
+        },
+      },
+      now: () => new Date('2026-10-16T12:00:00Z'),
+    });
+
+    const deliveries = Promise.all([
+      dispatcher.ingest(critical()),
+      dispatcher.ingest(critical()),
+    ]);
+    release();
+    await deliveries;
+
+    expect(calls).toBe(2); // pagerduty + slack
+  });
+});
+
 describe('ack / resolve round trip (API stub)', () => {
   it('dashboard ack propagates to every channel of the route', async () => {
     const { dispatcher, summary } = setup();
