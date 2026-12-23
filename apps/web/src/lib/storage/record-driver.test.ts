@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   InMemoryRecordDriver,
   RedisRecordDriver,
@@ -159,6 +159,26 @@ describe.each(drivers)('RecordDriver: $name', ({ create }) => {
 
     await driver.trimEntries('log', 0);
     expect(await driver.countEntries('log')).toBe(0);
+  });
+});
+
+describe('InMemoryRecordDriver conditional writes and TTL', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('putRecordIfAbsent treats an expired record as absent, so a lapsed lease can be re-taken', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-03-01T00:00:00.000Z'));
+    const driver = new InMemoryRecordDriver();
+    expect(await driver.putRecordIfAbsent('lease', 'a', 60)).toBe(true);
+    vi.setSystemTime(new Date('2026-03-01T00:00:59.000Z'));
+    expect(await driver.putRecordIfAbsent('lease', 'b', 60)).toBe(false);
+    vi.setSystemTime(new Date('2026-03-01T00:01:01.000Z'));
+    expect(await driver.putRecordIfAbsent('lease', 'b', 60)).toBe(true);
+    // The previous holder's conditional delete no longer matches.
+    expect(await driver.deleteRecordIfValue('lease', 'a')).toBe(false);
+    expect(await driver.getRecord('lease')).toBe('b');
   });
 });
 

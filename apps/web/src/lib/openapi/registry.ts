@@ -99,9 +99,13 @@ export const ROUTE_REGISTRY: RouteRegistryEntry[] = [
     scopes: ['read'],
     description: 'Server-aggregated cpu/memory/fee histograms, threshold crossings, top expensive fixtures and a bounded trend series. ?top=<1-50>&buckets=<1-50>&trendPoints=<2-500>; legacy pre-W5-A12 runs are reported in coverage.',
   }),
-  r('POST', '/api/campaigns', 'bearer-or-maintainer', 'Create a fuzz campaign', ['campaigns'], ['VALIDATION_ERROR', 'FORBIDDEN', 'IDEMPOTENCY_KEY_INVALID', 'IDEMPOTENCY_KEY_REUSED', 'QUOTA_EXCEEDED', 'SCHEDULING_WINDOW_CLOSED', 'QUOTA_OVERRIDE_FORBIDDEN'], {
+  r('POST', '/api/campaigns', 'bearer-or-maintainer', 'Create a fuzz campaign', ['campaigns'], ['VALIDATION_ERROR', 'FORBIDDEN', 'IDEMPOTENCY_KEY_INVALID', 'IDEMPOTENCY_KEY_REUSED', 'QUOTA_EXCEEDED', 'SCHEDULING_WINDOW_CLOSED', 'QUOTA_OVERRIDE_FORBIDDEN', 'CAMPAIGN_TRANSITION_NOT_ALLOWED'], {
     scopes: ['write'],
-    description: 'Admission checks the class scheduling window and capacity quotas (429 QUOTA_EXCEEDED / 403 SCHEDULING_WINDOW_CLOSED, both with Retry-After). Maintainers may bypass with X-CrashLab-Quota-Override: <reason>; the bypass is audited.',
+    description: 'Admission checks the class scheduling window and capacity quotas (429 QUOTA_EXCEEDED / 403 SCHEDULING_WINDOW_CLOSED, both with Retry-After). Maintainers may bypass with X-CrashLab-Quota-Override: <reason>; the bypass is audited. Campaigns are always created queued: a body status other than queued, or startedAt/finishedAt, returns 409 CAMPAIGN_TRANSITION_NOT_ALLOWED; id and createdAt are server-assigned.',
+  }),
+  r('POST', '/api/campaigns/{id}/status', 'bearer-or-maintainer', 'Transition a campaign through its state machine', ['campaigns'], ['VALIDATION_ERROR', 'NOT_FOUND', 'FORBIDDEN', 'CAMPAIGN_TRANSITION_NOT_ALLOWED'], {
+    scopes: ['write'],
+    description: 'Body { status, reason? }. Legal moves: queued→running|cancelled|failed, running→paused|completed|cancelled|failed, paused→running|cancelled|failed; terminal states are final. Skipping a state returns 409 CAMPAIGN_TRANSITION_NOT_ALLOWED and changes nothing. Re-asserting the current status is a 200 no-op (changed: false). Every attempt is recorded with actor and reason on the transition trail and in the audit log.',
   }),
   r('GET', '/api/capacity', 'none', 'Capacity report: quotas, usage, utilization, cost', ['ops'], ['VALIDATION_ERROR'], {
     description: 'Global scope until tenancy lands. ?windowHours=<1-840> (default 24) for utilization and cost attribution.',
@@ -287,7 +291,9 @@ export const ROUTE_REGISTRY: RouteRegistryEntry[] = [
   r('POST', '/api/artifacts/holds', 'bearer', 'POST /api/artifacts/holds', ['artifacts']),
   r('POST', '/api/artifacts/metadata', 'bearer', 'POST /api/artifacts/metadata', ['artifacts']),
   r('POST', '/api/artifacts/retention', 'bearer', 'POST /api/artifacts/retention', ['artifacts']),
-  r('POST', '/api/audit/checkpoint', 'bearer', 'POST /api/audit/checkpoint', ['audit']),
+  r('POST', '/api/audit/checkpoint', 'bearer', 'POST /api/audit/checkpoint', ['audit'], ['AUDIT_INTEGRITY_CONFLICT'], {
+    description: 'Signs the chain head as a new anchor. Refused with 409 AUDIT_INTEGRITY_CONFLICT (and the integrity report) when the log no longer verifies against the current anchor.',
+  }),
   r('POST', '/api/auth/logout', 'none', 'POST /api/auth/logout', ['auth']),
   r('POST', '/api/automation/rules', 'bearer', 'POST /api/automation/rules', ['automation']),
   r('POST', '/api/automation/simulate', 'bearer', 'POST /api/automation/simulate', ['automation']),

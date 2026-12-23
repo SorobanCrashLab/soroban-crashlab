@@ -27,7 +27,7 @@ import {
 import { readQuotaLimits } from '@/lib/capacity/quotas';
 import { getCapacityLedger } from '@/lib/capacity/usage-ledger';
 import { readSchedulingWindows } from '@/lib/capacity/windows';
-import { registerCampaign } from '@/lib/campaigns/campaign-registry';
+import { isCampaignStatus, registerCampaign } from '@/lib/campaigns/campaign-registry';
 import { resolvePrincipal, resolveRoleForPrincipal } from '@/lib/rbac';
 
 const IDEMPOTENCY_SCOPE = 'POST /api/campaigns';
@@ -85,6 +85,13 @@ interface CampaignResponse {
  *  - `X-CrashLab-Quota-Override: <reason>` lets a maintainer bypass both; the
  *    bypass is written to the audit log. Non-maintainers → 403 QUOTA_OVERRIDE_FORBIDDEN.
  * With no quotas or windows configured every campaign is admitted, as before.
+ *
+ * State machine (#2526): every campaign starts `queued`. A body that claims a
+ * later lifecycle state (`status` other than `queued`, `startedAt`,
+ * `finishedAt`) would skip states and is refused with 409
+ * CAMPAIGN_TRANSITION_NOT_ALLOWED; status changes go through
+ * `POST /api/campaigns/[id]/status`. `id` and `createdAt` are assigned by the
+ * server and cannot be overridden by the body.
  */
 export const POST = withCsrfGuard(
   withRouteErrorHandling('POST /api/campaigns', async (request: NextRequest) => {
@@ -104,6 +111,9 @@ async function createCampaign(
   const parsedBody = await readJsonBody(request);
   if ('error' in parsedBody) return parsedBody.error;
   const payload = (parsedBody.body ?? {}) as Record<string, unknown>;
+
+  const skipped = rejectLifecycleFields(payload);
+  if (skipped) return skipped;
 
   const key = ctx.key;
   const store = ctx.store;
@@ -152,12 +162,13 @@ async function createCampaign(
     }
 
     const campaign = {
+      ...payload,
+      // Server-owned, so they come last: the body cannot override them (#2526).
       // Random suffix: two campaigns created in the same millisecond must not
       // share an id, or one capacity lease would overwrite the other.
       id: `campaign-${Date.now()}-${randomUUID().slice(0, 8)}`,
       status: 'queued',
       createdAt: now.toISOString(),
-      ...payload,
     };
     const response: CampaignResponse = {
       campaign,
@@ -228,6 +239,33 @@ async function createCampaign(
     }
     return created;
   })
+}
+
+/**
+ * A new campaign is `queued`. Fields that assert it already ran or finished
+ * would create it mid-lifecycle, skipping states, so they are refused.
+ */
+function rejectLifecycleFields(payload: Record<string, unknown>): NextResponse | null {
+  if (payload.status !== undefined) {
+    if (!isCampaignStatus(payload.status)) {
+      return codedErrorResponse('VALIDATION_ERROR', '"status" must be a campaign status.');
+    }
+    if (payload.status !== 'queued') {
+      return codedErrorResponse(
+        'CAMPAIGN_TRANSITION_NOT_ALLOWED',
+        `A new campaign starts as "queued"; it cannot be created as "${payload.status}".`,
+      );
+    }
+  }
+  for (const field of ['startedAt', 'finishedAt'] as const) {
+    if (payload[field] !== undefined) {
+      return codedErrorResponse(
+        'CAMPAIGN_TRANSITION_NOT_ALLOWED',
+        `"${field}" is set by status transitions, not when a campaign is created.`,
+      );
+    }
+  }
+  return null;
 }
 
 function admissionRejected(admission: Exclude<CampaignAdmission, { ok: true }>): NextResponse {

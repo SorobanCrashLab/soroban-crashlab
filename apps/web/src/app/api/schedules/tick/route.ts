@@ -5,8 +5,12 @@ import { DEFAULT_SCHEDULE_CLASS, evaluateTick } from '@/lib/cron';
 import { readSchedulingWindows } from '@/lib/capacity/windows';
 import { scheduledCampaignIdempotencyKey } from '@/lib/idempotency-key';
 import { getSchedulerState, setSchedulerState } from '../_store';
-import { getCronLock } from '@/lib/cron/lock';
+import { getCronLock, SCHEDULER_TICK_LEASE } from '@/lib/cron/lock';
+import { claimEffects, createEffectLedger } from '@/lib/cron/effect-ledger';
 import { applyMisfirePolicies, recordExecutionLedgerEntry } from '@/lib/cron/ledger';
+
+/** Scheduled-run claims live in the shared record store, keyed per cron slot (#2525). */
+const effects = createEffectLedger();
 
 function verifyCronAuth(request: NextRequest): boolean {
   const CRON_SECRET = process.env.CRASHLAB_CRON_SECRET;
@@ -49,10 +53,12 @@ export const POST = withRouteErrorHandling(
       }
     }
 
-    // 3. Distributed lock to prevent concurrent ticks
+    // 3. Distributed lease (#2525): one tick at a time across every instance.
+    // The lease is not per slot, so a slow tick blocks the next slot's tick
+    // instead of overlapping it; it expires on its own if the holder dies.
     const lock = getCronLock();
     const slotKey = generateTickSlotKey(now);
-    const lockAcquired = await lock.acquire(slotKey);
+    const lockAcquired = await lock.acquire(SCHEDULER_TICK_LEASE);
 
     if (!lockAcquired) {
       return errorResponse('Another tick is in progress', status.conflict);
@@ -92,10 +98,20 @@ export const POST = withRouteErrorHandling(
         windows: readSchedulingWindows().windows,
       });
 
-      // 7. Record ledger entries for each created/deferred/skipped execution
-      const ledgerHistory = outcome.history;
+      // 7. Effect deduplication (#2525): claim each run's idempotency key in
+      // the shared store before applying it. A run another execution already
+      // claimed (lapsed lease, stale snapshot) is dropped, never re-applied.
+      const { claimed, duplicates } = await claimEffects(
+        effects,
+        outcome.created,
+        (run) => run.idempotencyKey,
+        `tick:${slotKey}`,
+      );
+
+      // 8. Record ledger entries for each created/deferred/skipped execution
+      const ledgerHistory = [...recovery.history, ...claimed];
       let ledger = state.ledger;
-      for (const created of outcome.created) {
+      for (const created of claimed) {
         ledger = recordExecutionLedgerEntry(ledger, {
           scheduleId: created.scheduleId,
           scheduleName: created.scheduleName,
@@ -119,7 +135,7 @@ export const POST = withRouteErrorHandling(
         });
       }
 
-      // 8. Record tick execution for idempotency
+      // 9. Record tick execution for idempotency
       const tickRecord = {
         id: `tick-${slotKeyNormalized}`,
         scheduleId: 'system',
@@ -128,7 +144,7 @@ export const POST = withRouteErrorHandling(
         scheduledFor: now.toISOString(),
         executedAt: new Date().toISOString(),
         status: 'scheduled' as const,
-        tickCount: outcome.created.length,
+        tickCount: claimed.length,
         caughtUp: false,
         tags: ['system:tick'],
         idempotencyKey: scheduledCampaignIdempotencyKey('system', now.toISOString()),
@@ -143,7 +159,8 @@ export const POST = withRouteErrorHandling(
       });
 
       return successResponse({
-        created: outcome.created,
+        created: claimed,
+        duplicates,
         deferred: outcome.deferred,
         schedules: outcome.schedules,
         history: [...ledgerHistory, tickRecord],
@@ -151,8 +168,8 @@ export const POST = withRouteErrorHandling(
         evaluatedAt: now.toISOString(),
       });
     } finally {
-      // 9. Always release lock
-      await lock.release(slotKey);
+      // 10. Release only our own lease; a no-op if it already lapsed.
+      await lock.release(SCHEDULER_TICK_LEASE);
     }
   },
 );

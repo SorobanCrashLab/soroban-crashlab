@@ -1,10 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   AppendOnlyViolationError, AuditLog, createInMemoryAuditGateway, hashEntry, verifyChain, type AuditEntry,
 } from './audit-log';
 import {
-  createCheckpoint, createInMemoryCheckpointStore, verifyAuditIntegrity, type AuditCheckpoint,
+  checkpointIfIntact, CheckpointRegressionError, createCheckpoint, createFileCheckpointStore,
+  createInMemoryCheckpointStore, firstBadEntry, verifyAuditIntegrity, type AuditCheckpoint,
 } from './audit-checkpoint';
+import { getAuditCheckpointStore, resetAuditCheckpointStore } from './audit-access';
 
 const KEY = 'checkpoint-signing-key-for-tests';
 const N = 6;
@@ -165,5 +170,100 @@ describe('signed checkpoints catch what the chain cannot', () => {
     const log = new AuditLog({ gateway: createInMemoryAuditGateway(entries) });
     log.append({ action: 'dlq.purge', target: 'later' });
     expect(verifyAuditIntegrity(log.list(), cp, KEY)).toMatchObject({ status: 'intact', checkpoint: 'verified' });
+  });
+});
+
+describe('durable anchors (#2523)', () => {
+  let dir: string;
+  let file: string;
+  const originalPath = process.env.CRASHLAB_AUDIT_CHECKPOINT_PATH;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crashlab-audit-anchors-'));
+    file = path.join(dir, 'nested', 'checkpoints.jsonl');
+  });
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    if (originalPath === undefined) delete process.env.CRASHLAB_AUDIT_CHECKPOINT_PATH;
+    else process.env.CRASHLAB_AUDIT_CHECKPOINT_PATH = originalPath;
+    resetAuditCheckpointStore();
+  });
+
+  it('an anchor written by one process is read back by a fresh store on the same file', () => {
+    createFileCheckpointStore(file).save(createCheckpoint(entries, KEY)!);
+    const afterRestart = createFileCheckpointStore(file);
+    expect(afterRestart.latest()).toEqual(createFileCheckpointStore(file).latest());
+    expect(verifyAuditIntegrity(entries, afterRestart.latest(), KEY)).toMatchObject({
+      status: 'intact', checkpoint: 'verified', checkpointSequence: N,
+    });
+  });
+
+  it('after a restart, edits and truncation are still caught and the first bad entry is named', () => {
+    createFileCheckpointStore(file).save(createCheckpoint(entries, KEY)!);
+    const anchor = createFileCheckpointStore(file).latest();
+
+    const edited = entries.map((e) => ({ ...e }));
+    edited[3].actor = 'attacker';
+    const editReport = verifyAuditIntegrity(edited, anchor, KEY);
+    expect(editReport).toMatchObject({ status: 'broken', brokenAt: 4 });
+    expect(firstBadEntry(edited, editReport)).toMatchObject({ sequence: 4, actor: 'attacker' });
+
+    const rewritten = rechain(edited, 3);
+    expect(verifyAuditIntegrity(rewritten, anchor, KEY)).toMatchObject({ status: 'broken', checkpoint: 'mismatch' });
+
+    const truncated = entries.slice(0, 3);
+    const truncReport = verifyAuditIntegrity(truncated, anchor, KEY);
+    expect(truncReport).toMatchObject({ status: 'broken', checkpoint: 'truncated', brokenAt: 4 });
+    expect(firstBadEntry(truncated, truncReport)).toBeNull();
+  });
+
+  it('the anchor only moves forward: regressions and same-sequence rewrites are refused', () => {
+    for (const store of [createFileCheckpointStore(file), createInMemoryCheckpointStore()]) {
+      store.save(createCheckpoint(entries, KEY)!);
+      expect(() => store.save(createCheckpoint(entries.slice(0, 3), KEY)!)).toThrow(CheckpointRegressionError);
+      const forged = { ...createCheckpoint(entries, KEY)!, headHash: 'f'.repeat(64) };
+      expect(() => store.save(forged)).toThrow(CheckpointRegressionError);
+      expect(store.latest()?.sequence).toBe(N);
+    }
+  });
+
+  it('a torn or garbage line is skipped; a forged line is caught by its signature', () => {
+    const store = createFileCheckpointStore(file);
+    store.save(createCheckpoint(entries.slice(0, 4), KEY)!);
+    fs.appendFileSync(file, '{"sequence":6,"headHash"');
+    expect(createFileCheckpointStore(file).latest()?.sequence).toBe(4);
+
+    fs.appendFileSync(file, `\n${JSON.stringify({ ...createCheckpoint(entries, KEY)!, signature: '0'.repeat(64) })}\n`);
+    expect(verifyAuditIntegrity(entries, createFileCheckpointStore(file).latest(), KEY).checkpoint).toBe('invalid_signature');
+  });
+
+  it('refuses to re-anchor a truncated log, so the truncation cannot be laundered', () => {
+    const store = createFileCheckpointStore(file);
+    expect(checkpointIfIntact(entries, store, KEY)).toMatchObject({ ok: true, checkpoint: { sequence: N } });
+
+    const attempt = checkpointIfIntact(entries.slice(0, 4), createFileCheckpointStore(file), KEY);
+    expect(attempt).toMatchObject({ ok: false, integrity: { status: 'broken', checkpoint: 'truncated', brokenAt: 5 } });
+    expect(createFileCheckpointStore(file).latest()?.sequence).toBe(N);
+  });
+
+  it('refuses to re-anchor an edited log and keeps anchoring a log that only grew', () => {
+    const store = createFileCheckpointStore(file);
+    checkpointIfIntact(entries, store, KEY);
+    const edited = entries.map((e) => ({ ...e }));
+    edited[0].target = 'forged';
+    expect(checkpointIfIntact(edited, store, KEY)).toMatchObject({ ok: false, integrity: { brokenAt: 1 } });
+
+    const log = new AuditLog({ gateway: createInMemoryAuditGateway(entries) });
+    log.append({ action: 'dlq.purge', target: 'later' });
+    expect(checkpointIfIntact(log.list(), store, KEY)).toMatchObject({ ok: true, checkpoint: { sequence: N + 1 } });
+  });
+
+  it('the process store uses CRASHLAB_AUDIT_CHECKPOINT_PATH and survives a process reset', () => {
+    process.env.CRASHLAB_AUDIT_CHECKPOINT_PATH = file;
+    resetAuditCheckpointStore();
+    getAuditCheckpointStore().save(createCheckpoint(entries, KEY)!);
+    resetAuditCheckpointStore(); // "restart"
+    expect(getAuditCheckpointStore().latest()).toMatchObject({ sequence: N, headHash: entries[N - 1].hash });
+    expect(fs.statSync(file).mode & 0o777).toBe(0o600);
   });
 });

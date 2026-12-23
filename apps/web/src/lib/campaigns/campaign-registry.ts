@@ -10,8 +10,14 @@
  * Bounded memory: samples, failures and markers are capped, dropping the
  * oldest entries first. Campaigns themselves are capped too so a long-running
  * process cannot accumulate unbounded campaign records.
+ *
+ * Status changes (#2526) go through one guarded state machine,
+ * `transitionCampaignStatus`: an illegal move is refused (the API answers
+ * 409), leaves the record untouched, and is recorded with its actor and
+ * reason on the campaign's transition trail and in the audit log.
  */
 
+import { recordAuditEvent } from '../audit/audit-sink';
 import {
   buildCampaignTimeline,
   type BuildCampaignTimelineInput,
@@ -29,7 +35,12 @@ export const MAX_STORED_FAILURES = 5_000;
 export const MAX_STORED_MARKERS = 1_000;
 export const MAX_STORED_STATUS_TRANSITIONS = 1_000;
 
-export type CampaignStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed';
+export const CAMPAIGN_STATUSES = ['queued', 'running', 'paused', 'completed', 'cancelled', 'failed'] as const;
+export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
+
+export function isCampaignStatus(value: unknown): value is CampaignStatus {
+  return typeof value === 'string' && (CAMPAIGN_STATUSES as readonly string[]).includes(value);
+}
 export type CampaignStatusTransitionReasonCode =
   | 'transition_applied'
   | 'already_in_status'
@@ -42,6 +53,10 @@ export interface CampaignStatusTransitionAudit {
   at: string;
   allowed: boolean;
   reasonCode: CampaignStatusTransitionReasonCode;
+  /** Who asked for the transition, when known (API callers always are). */
+  actor?: string;
+  /** Free-text justification supplied with the request. */
+  reason?: string;
 }
 
 export interface CampaignTarget {
@@ -132,10 +147,17 @@ const ALLOWED_STATUS_TRANSITIONS: Record<CampaignStatus, ReadonlySet<CampaignSta
 };
 const TERMINAL_STATUSES = new Set<CampaignStatus>(['completed', 'cancelled', 'failed']);
 
+/** The single source of truth for which status moves are legal. */
+export function canTransitionCampaign(from: CampaignStatus, to: CampaignStatus): boolean {
+  return from === to || ALLOWED_STATUS_TRANSITIONS[from].has(to);
+}
+
 /**
  * Creates a campaign record and its initial `campaign_start` marker.
  * Registering an existing id refreshes mutable metadata (status/name) without
- * duplicating the start marker or dropping the collected samples.
+ * duplicating the start marker or dropping the collected samples. A status
+ * refresh goes through the state machine, and the lifecycle timestamps of an
+ * existing campaign are owned by its transitions, so a refresh cannot set them.
  */
 export function registerCampaign(input: RegisterCampaignInput): CampaignRecord | null {
   const id = typeof input.id === 'string' ? input.id.trim() : '';
@@ -147,10 +169,8 @@ export function registerCampaign(input: RegisterCampaignInput): CampaignRecord |
   if (existing) {
     if (input.name !== undefined) existing.name = input.name;
     if (input.status !== undefined) {
-      applyCampaignStatusTransition(existing, input.status, new Date().toISOString());
+      applyCampaignStatusTransition(existing, input.status, {});
     }
-    if (input.startedAt !== undefined) existing.startedAt = isoOrNull(input.startedAt) ?? existing.startedAt;
-    if (input.finishedAt !== undefined) existing.finishedAt = isoOrNull(input.finishedAt) ?? existing.finishedAt;
     if (input.target !== undefined) existing.target = { ...existing.target, ...input.target };
     return existing;
   }
@@ -324,14 +344,21 @@ export function buildCampaignTimelineFor(
   };
 }
 
+export interface CampaignTransitionContext {
+  at?: string;
+  actor?: string;
+  reason?: string;
+}
+
 function applyCampaignStatusTransition(
   record: CampaignRecord,
   status: CampaignStatus,
-  at: string,
+  context: CampaignTransitionContext,
 ): CampaignStatusTransitionAudit {
+  const at = context.at ?? new Date().toISOString();
   const from = record.status;
   const isSameStatus = from === status;
-  const isAllowed = isSameStatus || ALLOWED_STATUS_TRANSITIONS[from].has(status);
+  const isAllowed = canTransitionCampaign(from, status);
   const reasonCode: CampaignStatusTransitionReasonCode = isSameStatus
     ? 'already_in_status'
     : isAllowed
@@ -345,9 +372,25 @@ function applyCampaignStatusTransition(
     at: isoOrNull(at) ?? new Date().toISOString(),
     allowed: isAllowed,
     reasonCode,
+    ...(context.actor ? { actor: context.actor } : {}),
+    ...(context.reason ? { reason: context.reason } : {}),
   };
   record.statusTransitions.push(audit);
   trimOldest(record.statusTransitions, MAX_STORED_STATUS_TRANSITIONS, (entry) => entry.at);
+
+  if (!isSameStatus) {
+    recordAuditEvent({
+      action: isAllowed ? 'campaign.status.transition' : 'campaign.status.rejected',
+      actor: context.actor,
+      target: record.id,
+      metadata: {
+        from,
+        to: status,
+        reasonCode,
+        ...(context.reason ? { reason: context.reason } : {}),
+      },
+    });
+  }
 
   if (!isAllowed || isSameStatus) return audit;
 
@@ -355,9 +398,11 @@ function applyCampaignStatusTransition(
   if (status === 'running' && record.startedAt === undefined) record.startedAt = audit.at;
   if (TERMINAL_STATUSES.has(status)) record.finishedAt = audit.at;
 
+  // queued -> running is the start the `campaign_start` marker already
+  // records; only paused -> running is a resume.
   const kindByStatus: Partial<Record<CampaignStatus, CampaignTimelineMarkerKind>> = {
     paused: 'campaign_pause',
-    running: 'campaign_resume',
+    ...(from === 'paused' ? { running: 'campaign_resume' as const } : {}),
     cancelled: 'campaign_cancel',
   };
   const kind = kindByStatus[status];
@@ -372,16 +417,36 @@ function applyCampaignStatusTransition(
   return audit;
 }
 
+export type CampaignTransitionResult =
+  | { ok: true; changed: boolean; record: CampaignRecord; transition: CampaignStatusTransitionAudit }
+  | { ok: false; error: 'not_found' }
+  | { ok: false; error: 'illegal_transition'; record: CampaignRecord; transition: CampaignStatusTransitionAudit };
+
+/**
+ * The guarded state machine. A legal move updates status, lifecycle
+ * timestamps and markers together; an illegal one changes nothing but the
+ * audit trail. Re-asserting the current status is an accepted no-op.
+ */
+export function transitionCampaignStatus(
+  campaignId: string,
+  status: CampaignStatus,
+  context: CampaignTransitionContext = {},
+): CampaignTransitionResult {
+  const record = campaigns.get(campaignId);
+  if (!record) return { ok: false, error: 'not_found' };
+  const transition = applyCampaignStatusTransition(record, status, context);
+  if (!transition.allowed) return { ok: false, error: 'illegal_transition', record, transition };
+  return { ok: true, changed: transition.reasonCode === 'transition_applied', record, transition };
+}
+
 /** Test/worker helper: mark a status transition and append its audit entry. */
 export function markCampaignStatus(
   campaignId: string,
   status: CampaignStatus,
   at: string = new Date().toISOString(),
 ): CampaignRecord | null {
-  const record = campaigns.get(campaignId);
-  if (!record) return null;
-  applyCampaignStatusTransition(record, status, at);
-  return record;
+  const result = transitionCampaignStatus(campaignId, status, { at });
+  return result.ok || result.error === 'illegal_transition' ? result.record : null;
 }
 
 /** Drops every campaign. Used by tests and by workers starting a clean run. */

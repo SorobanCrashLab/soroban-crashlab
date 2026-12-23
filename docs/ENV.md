@@ -76,6 +76,7 @@ Drift is enforced by `node scripts/audit-env.mjs` (wired into `ops-scripts-synta
 | `CRASHLAB_OIDC_SESSION_SECRET` | secret | HMAC secret for the `crashlab_oidc_session` cookie | empty (no OIDC sessions) |
 | `CRASHLAB_TENANCY_MEMBERSHIPS` | server-only | JSON array of org/project memberships (ADR 0010); unset = single-tenant default org | empty |
 | `CRASHLAB_AUDIT_CHECKPOINT_KEY` | secret | HMAC key signing audit-chain checkpoints; keep it out of the audit store | empty (no checkpoints) |
+| `CRASHLAB_AUDIT_CHECKPOINT_PATH` | server-only | Append-only file holding audit-chain anchors so they survive restarts; keep it on storage the audit store cannot write | empty (anchors kept in process memory) |
 | `DATADOG_ENABLED` | server-only | Enable Datadog metrics export | `false` |
 | `DATADOG_AGENT_HOST` | server-only | DogStatsD host | `localhost` |
 | `DATADOG_AGENT_PORT` | server-only | DogStatsD port | `8125` |

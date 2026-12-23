@@ -37,7 +37,18 @@ export interface RecordDriver {
   compareAndSwapRecord(key: string, expectedValue: string, value: string): Promise<boolean>;
   /** Atomically replaces a record only if it still exists. */
   updateRecordIfPresent(key: string, value: string, ttlSeconds?: number): Promise<boolean>;
+  /**
+   * Atomically creates a record only when the key is absent (or expired).
+   * The primitive behind leases and effect keys: exactly one concurrent
+   * caller, across every instance sharing the store, sees `true`.
+   */
+  putRecordIfAbsent(key: string, value: string, ttlSeconds?: number): Promise<boolean>;
   deleteRecord(key: string): Promise<boolean>;
+  /**
+   * Atomically deletes a record only while it still holds `expectedValue`, so
+   * a lease holder whose lease expired cannot release its successor's lease.
+   */
+  deleteRecordIfValue(key: string, expectedValue: string): Promise<boolean>;
 
   addToIndex(indexKey: string, member: string): Promise<void>;
   removeFromIndex(indexKey: string, member: string): Promise<void>;
@@ -125,7 +136,32 @@ export class InMemoryRecordDriver implements RecordDriver {
     return true;
   }
 
+  /** Synchronous read so check-and-set below has no await between its halves. */
+  private liveValue(key: string): string | null {
+    const record = this.records.get(key);
+    if (record?.expiresAt !== undefined && record.expiresAt <= Date.now()) {
+      this.records.delete(key);
+      return null;
+    }
+    return record?.value ?? null;
+  }
+
+  async putRecordIfAbsent(key: string, value: string, ttlSeconds?: number): Promise<boolean> {
+    if (this.liveValue(key) !== null) return false;
+    const ttl = Number.isFinite(ttlSeconds) && ttlSeconds! > 0 ? ttlSeconds : undefined;
+    this.records.set(key, {
+      value,
+      ...(ttl === undefined ? {} : { expiresAt: Date.now() + ttl * 1000 }),
+    });
+    return true;
+  }
+
   async deleteRecord(key: string): Promise<boolean> {
+    return this.records.delete(key);
+  }
+
+  async deleteRecordIfValue(key: string, expectedValue: string): Promise<boolean> {
+    if (this.liveValue(key) !== expectedValue) return false;
     return this.records.delete(key);
   }
 
@@ -187,7 +223,7 @@ export class InMemoryRecordDriver implements RecordDriver {
  */
 export interface RecordRedisClient {
   get(key: string): Promise<unknown>;
-  set(key: string, value: string, options?: { ex?: number; xx?: true }): Promise<unknown>;
+  set(key: string, value: string, options?: { ex?: number; xx?: true; nx?: true }): Promise<unknown>;
   eval(script: string, keys: string[], args: string[]): Promise<unknown>;
   del(key: string): Promise<unknown>;
   sadd(key: string, member: string): Promise<unknown>;
@@ -239,9 +275,26 @@ export class RedisRecordDriver implements RecordDriver {
     return (await this.redis.set(key, value, options)) === 'OK';
   }
 
+  async putRecordIfAbsent(key: string, value: string, ttlSeconds?: number): Promise<boolean> {
+    const options: { ex?: number; nx: true } = { nx: true };
+    if (Number.isFinite(ttlSeconds) && ttlSeconds! > 0) {
+      options.ex = Math.ceil(ttlSeconds!);
+    }
+    return (await this.redis.set(key, value, options)) === 'OK';
+  }
+
   async deleteRecord(key: string): Promise<boolean> {
     const removed = await this.redis.del(key);
     return typeof removed === 'number' ? removed > 0 : false;
+  }
+
+  async deleteRecordIfValue(key: string, expectedValue: string): Promise<boolean> {
+    const result = await this.redis.eval(
+      "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end",
+      [key],
+      [expectedValue],
+    );
+    return result === 1 || result === '1';
   }
 
   async addToIndex(indexKey: string, member: string): Promise<void> {

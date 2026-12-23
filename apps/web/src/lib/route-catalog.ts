@@ -235,6 +235,8 @@ export const ROUTE_CATALOG: RouteCatalogEntry[] = [
   r('GET', '/api/bulk-jobs/[id]', 'session', null, 'default'),
   r('GET', '/api/campaigns/[id]/fees', 'session', null, 'default'),
   r('GET', '/api/campaigns/[id]/timeline', 'session', null, 'default'),
+  // Campaign state machine (#2526): the only API path that changes status.
+  r('POST', '/api/campaigns/[id]/status', 'session', { role: 'maintainer' }, 'default'),
   r('GET', '/api/contracts/spec', 'session', null, 'default'),
   r('GET', '/api/contracts/storage', 'session', null, 'default'),
   r('GET', '/api/correlation/links', 'session', null, 'default'),

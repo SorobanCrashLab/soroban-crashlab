@@ -106,9 +106,9 @@ const CAPABILITY_REGISTRY: Record<CapabilityCode, CapabilityDefinition> = {
   'campaigns:create': {
     code: 'campaigns:create',
     label: 'Launch fuzzing campaigns',
-    description: 'Create new fuzzing campaigns from the Start flow.',
+    description: 'Create new fuzzing campaigns from the Start flow and move them through their lifecycle.',
     whoToAsk: 'a maintainer',
-    routes: ['POST /api/campaigns'],
+    routes: ['POST /api/campaigns', 'POST /api/campaigns/[id]/status'],
   },
   'schedules:manage': {
     code: 'schedules:manage',

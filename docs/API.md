@@ -109,6 +109,7 @@ All error responses return a standardized JSON structure with an appropriate HTT
 | Method | Path | Description |
 | --- | --- | --- |
 | `POST` | `/api/campaigns` | Queue a new fuzzing campaign (supports `Idempotency-Key`; quota- and window-checked) |
+| `POST` | `/api/campaigns/{id}/status` | Move a campaign through its state machine; illegal transitions return `409` |
 | `GET` | `/api/capacity` | Capacity report: quotas, usage, utilization, cost attribution |
 | `POST` | `/api/capacity/usage` | Runner progress report; returns a mid-run throttle decision (`runs:write`) |
 
@@ -131,6 +132,7 @@ All error responses return a standardized JSON structure with an appropriate HTT
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/api/audit` | Query the org-scoped audit log (keyset paginated, filter-bound cursors) with integrity verification |
+| `POST` | `/api/audit/checkpoint` | Sign the chain head as a durable anchor; refused with `409` when the log no longer verifies |
 
 ### Webhooks
 | Method | Path | Description |
@@ -145,6 +147,7 @@ All error responses return a standardized JSON structure with an appropriate HTT
 | --- | --- | --- |
 | `GET` | `/api/auth/github/login` | Initiate GitHub OAuth 2.0 flow with CSRF state cookie |
 | `GET` | `/api/auth/github/callback` | OAuth redirect callback and code exchange |
+| `POST` | `/api/auth/logout` | Revoke the presented sessions on every instance (shared revocation list); audited |
 
 ### Health & Monitoring
 | Method | Path | Description |
@@ -589,6 +592,29 @@ carries `items`, `total` (filter match count), `nextCursor` and `hasMore`.
 - `400 Bad Request`: Malformed cursor or invalid query.
 - `400 Bad Request` (`CURSOR_MISMATCH`): the cursor was issued under a different org or filter set — restart pagination from page 1.
 
+### `POST /api/audit/checkpoint`
+
+Signs the current chain head (`sequence` + `hash`) with
+`CRASHLAB_AUDIT_CHECKPOINT_KEY` and stores it as the new anchor. With
+`CRASHLAB_AUDIT_CHECKPOINT_PATH` set, anchors are appended to that file and
+survive restarts. Anchors only move forward: a log that no longer verifies
+against the current anchor (an edited entry, a removed tail, a rewritten
+chain) is never re-anchored, because that would hide the tampering.
+
+**Errors:**
+- `409 Conflict` (`AUDIT_INTEGRITY_CONFLICT`): the log fails verification; the body's `integrity` report names the first bad entry (`brokenAt`).
+- `503 Service Unavailable`: `CRASHLAB_AUDIT_CHECKPOINT_KEY` is not configured.
+
+**Offline verification:** export the log (`GET /api/audit/export`) and run
+
+```bash
+CRASHLAB_AUDIT_CHECKPOINT_KEY=... pnpm --dir apps/web exec jiti scripts/audit-verify.ts \
+  --input audit.json --checkpoint-store "$CRASHLAB_AUDIT_CHECKPOINT_PATH"
+```
+
+It prints the integrity report and the first bad entry, and exits `1` when the
+chain or the anchor fails.
+
 ---
 
 ## Campaigns API
@@ -656,6 +682,38 @@ admitted.
 | Override from a non-maintainer | `403` `QUOTA_OVERRIDE_FORBIDDEN` |
 
 See [`ops/capacity.md`](ops/capacity.md).
+
+**State machine.** Every campaign is created `queued`; `id` and `createdAt`
+are assigned by the server and cannot be overridden by the body. A body that
+claims a later lifecycle state (`status` other than `queued`, `startedAt` or
+`finishedAt`) is refused with `409` `CAMPAIGN_TRANSITION_NOT_ALLOWED`; a
+`status` that is not a campaign status is `400` `VALIDATION_ERROR`.
+
+### `POST /api/campaigns/{id}/status`
+
+The only API path that changes a campaign's status. Maintainer role.
+
+**Request Body:** `{ "status": "running", "reason": "optional, ≤ 500 chars" }`
+
+| From | Allowed to |
+| --- | --- |
+| `queued` | `running`, `cancelled`, `failed` |
+| `running` | `paused`, `completed`, `cancelled`, `failed` |
+| `paused` | `running`, `cancelled`, `failed` |
+| `completed`, `cancelled`, `failed` | — (terminal) |
+
+`startedAt` is set on the first move to `running`, `finishedAt` on the move to
+a terminal state. Every attempt, accepted or refused, is appended to the
+campaign's transition trail with the caller and reason, and to the audit log
+as `campaign.status.transition` / `campaign.status.rejected`.
+
+| Condition | Response |
+| --- | --- |
+| Legal transition | `200` `{ campaign, transition, changed: true }` |
+| Same status | `200` with `changed: false` (no-op) |
+| Skipped or terminal state | `409` `CAMPAIGN_TRANSITION_NOT_ALLOWED` with `transition: { from, to, reasonCode }`; nothing changes |
+| Unknown campaign | `404` `NOT_FOUND` |
+| Malformed body | `400` `VALIDATION_ERROR` |
 
 ---
 

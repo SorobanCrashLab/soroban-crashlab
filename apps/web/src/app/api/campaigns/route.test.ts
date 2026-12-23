@@ -6,6 +6,7 @@ import {
   resetIdempotencyStore,
 } from '@/lib/storage/idempotency-store';
 import { resetPrincipalLimiters } from '@/lib/rate-limit';
+import { getCampaign } from '@/lib/campaigns/campaign-registry';
 
 const CONFIG = { seedSource: 'random', authMode: 'none', parallelism: 4, timeoutSeconds: 3600 };
 
@@ -98,5 +99,40 @@ describe('POST /api/campaigns — idempotency (#1634)', () => {
 
     expect(res.status).toBe(201);
     expect(res.headers.get('Idempotent-Replayed')).toBeNull();
+  });
+});
+
+describe('POST /api/campaigns — state machine (#2526)', () => {
+  it('refuses to create a campaign in a later lifecycle state', async () => {
+    for (const body of [
+      { ...CONFIG, status: 'completed' },
+      { ...CONFIG, status: 'running' },
+      { ...CONFIG, startedAt: '2026-01-01T00:00:00.000Z' },
+      { ...CONFIG, finishedAt: '2026-01-01T00:00:00.000Z' },
+    ]) {
+      const res = await POST(createRequest(body));
+      expect(res.status).toBe(409);
+      expect((await res.json()).code).toBe('CAMPAIGN_TRANSITION_NOT_ALLOWED');
+    }
+  });
+
+  it('rejects a status that is not a campaign status', async () => {
+    const res = await POST(createRequest({ ...CONFIG, status: 42 }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe('VALIDATION_ERROR');
+  });
+
+  it('accepts an explicit queued status', async () => {
+    expect((await POST(createRequest({ ...CONFIG, status: 'queued' }))).status).toBe(201);
+  });
+
+  it('keeps server-owned fields: the response and the registry agree', async () => {
+    const res = await POST(createRequest({ ...CONFIG, id: 'forged-id', createdAt: '1999-01-01T00:00:00.000Z' }));
+    expect(res.status).toBe(201);
+    const { campaign } = ((await res.json()) as { data: { campaign: { id: string; status: string; createdAt: string } } }).data;
+    expect(campaign.id).not.toBe('forged-id');
+    expect(campaign.createdAt).not.toBe('1999-01-01T00:00:00.000Z');
+    expect(getCampaign('forged-id')).toBeUndefined();
+    expect(getCampaign(campaign.id)).toMatchObject({ status: 'queued', createdAt: campaign.createdAt });
   });
 });

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InMemoryRecordDriver, type RecordDriver } from '@/lib/storage/record-driver';
 
@@ -7,6 +8,27 @@ import { InMemoryRecordDriver, type RecordDriver } from '@/lib/storage/record-dr
  */
 type Instance = typeof import('./server-session');
 const SECRET = 'multi-instance-test-secret-0123456789';
+
+/** The store keys a cookie maps to: the session record and its revocation entry. */
+function keysFor(cookie: string): { record: string; revoked: string } {
+  const digest = createHash('sha256').update(cookie.slice(0, cookie.lastIndexOf('.'))).digest('hex');
+  return { record: `auth:session:${digest}`, revoked: `auth:session-revoked:${digest}` };
+}
+
+/** The shared store with some operations failing, as during a partial outage. */
+function withFaults(base: RecordDriver, faults: Partial<Record<keyof RecordDriver, (key: string) => boolean>>): RecordDriver {
+  return new Proxy(base, {
+    get(target, prop, receiver) {
+      const value = Reflect.get(target, prop, receiver);
+      const shouldFail = faults[prop as keyof RecordDriver];
+      if (typeof value !== 'function') return value;
+      return (key: string, ...rest: unknown[]) => {
+        if (shouldFail?.(key)) return Promise.reject(new Error(`store outage: ${String(prop)}`));
+        return value.call(target, key, ...rest);
+      };
+    },
+  });
+}
 
 async function bootInstance(driver: () => RecordDriver): Promise<Instance> {
   vi.resetModules();
@@ -106,6 +128,85 @@ describe('session revocation across instances', () => {
   it('issuing a session during an outage throws rather than minting a local-only session', async () => {
     current = { ...shared, putRecord: async () => { throw new Error('store outage'); } } as unknown as RecordDriver;
     await expect(a.issueServerSession('oidc', 'alice', SECRET)).rejects.toBeInstanceOf(a.DurableSessionStorageError);
+  });
+
+  describe('shared revocation list (#2524)', () => {
+    const revokedKey = (key: string) => key.startsWith('auth:session-revoked:');
+
+    it('logout on A writes a revocation entry that B consults, bounded by the session lifetime', async () => {
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date('2026-03-01T00:00:00.000Z'));
+        const cookie = (await a.issueServerSession('oidc', 'alice', SECRET))!;
+        vi.setSystemTime(new Date('2026-03-01T02:00:00.000Z'));
+        expect(await a.invalidateServerSession('oidc', cookie, SECRET)).toBe(true);
+        expect(JSON.parse((await shared.getRecord(keysFor(cookie).revoked))!)).toMatchObject({ reason: 'logout' });
+        expect(await b.verifyServerSession('oidc', cookie, SECRET)).toBeNull();
+
+        // The entry lives exactly as long as the session could have: 12h from issue.
+        vi.setSystemTime(new Date('2026-03-01T11:59:00.000Z'));
+        expect(await shared.getRecord(keysFor(cookie).revoked)).not.toBeNull();
+        vi.setSystemTime(new Date('2026-03-01T12:00:01.000Z'));
+        expect(await shared.getRecord(keysFor(cookie).revoked)).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('a revoked session stays dead on every instance even if a lagging write re-creates its record', async () => {
+      const cookie = (await a.issueServerSession('oidc', 'alice', SECRET))!;
+      const { record } = keysFor(cookie);
+      const snapshot = (await shared.getRecord(record))!;
+      expect(await a.invalidateServerSession('oidc', cookie, SECRET)).toBe(true);
+
+      await shared.putRecord(record, snapshot, 3600); // e.g. a replica that missed the delete
+      expect(await b.verifyServerSession('oidc', cookie, SECRET)).toBeNull();
+      expect(await a.verifyServerSession('oidc', cookie, SECRET)).toBeNull();
+      expect(await shared.getRecord(record)).toBeNull(); // the resurrected record is dropped
+    });
+
+    it('fails closed when the revocation list is unreadable, even though the session record is readable', async () => {
+      const cookie = await a.issueServerSession('oidc', 'alice', SECRET);
+      current = withFaults(shared, { getRecord: revokedKey });
+      expect(await a.verifyServerSession('oidc', cookie, SECRET)).toBeNull();
+      current = shared;
+      expect(await a.verifyServerSession('oidc', cookie, SECRET)).toBe('alice');
+    });
+
+    it('logout is refused when the revocation cannot be recorded, and leaves no half-revoked state', async () => {
+      const cookie = (await a.issueServerSession('oidc', 'alice', SECRET))!;
+      current = withFaults(shared, { putRecord: revokedKey });
+      await expect(a.revokeServerSession('oidc', cookie, SECRET)).rejects.toBeInstanceOf(a.DurableSessionStorageError);
+      expect(await shared.getRecord(keysFor(cookie).record)).not.toBeNull();
+      current = shared;
+      expect(await a.revokeServerSession('oidc', cookie, SECRET)).toMatchObject({ revoked: true, identity: 'alice' });
+      expect(await b.verifyServerSession('oidc', cookie, SECRET)).toBeNull();
+    });
+
+    it('once the revocation is recorded the session is dead, even if deleting its record then fails', async () => {
+      const cookie = (await a.issueServerSession('oidc', 'alice', SECRET))!;
+      current = withFaults(shared, { deleteRecord: () => true });
+      await expect(a.invalidateServerSession('oidc', cookie, SECRET)).rejects.toThrow();
+      expect(await shared.getRecord(keysFor(cookie).record)).not.toBeNull();
+      expect(await b.verifyServerSession('oidc', cookie, SECRET)).toBeNull();
+    });
+
+    it('revocation reports a non-secret session reference and the identity for the audit trail', async () => {
+      const cookie = (await a.issueServerSession('oidc', 'alice', SECRET))!;
+      const result = await b.revokeServerSession('oidc', cookie, SECRET);
+      expect(result).toEqual({ revoked: true, identity: 'alice', session: keysFor(cookie).record.slice(13, 29) });
+      expect(cookie).not.toContain(result.session!);
+      expect(await b.revokeServerSession('oidc', cookie, SECRET)).toMatchObject({ revoked: false });
+    });
+
+    it('login rotation puts the previous session on the revocation list', async () => {
+      const old = (await a.issueServerSession('oidc', 'alice', SECRET))!;
+      const snapshot = (await shared.getRecord(keysFor(old).record))!;
+      await a.issueServerSession('oidc', 'alice', SECRET, old);
+      expect(JSON.parse((await shared.getRecord(keysFor(old).revoked))!)).toMatchObject({ reason: 'rotation' });
+      await shared.putRecord(keysFor(old).record, snapshot, 3600);
+      expect(await b.verifyServerSession('oidc', old, SECRET)).toBeNull();
+    });
   });
 
   it('tampered, wrong-provider and wrong-secret cookies are rejected on every instance', async () => {
