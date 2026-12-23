@@ -1,0 +1,7 @@
+{
+  "campaign": {
+    "id": "campaign-fixture",
+    "name": "token::transfer regression",
+    "status": "completed"
+  }
+}

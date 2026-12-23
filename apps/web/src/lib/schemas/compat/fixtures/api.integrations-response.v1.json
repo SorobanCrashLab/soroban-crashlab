@@ -1,0 +1,10 @@
+{
+  "integrations": [
+    {
+      "id": "integration-jira",
+      "name": "Jira",
+      "type": "jira",
+      "enabled": true
+    }
+  ]
+}

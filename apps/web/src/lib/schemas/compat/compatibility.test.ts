@@ -1,13 +1,12 @@
 /**
- * Schema compatibility suite (issue #2551, HRD-091).
+ * Schema compatibility suite (issue #2605, HRD-145).
  *
  * Guards the wire contracts in `../api.ts`, `../fees.ts` and
  * `../integrations/jira.ts` against silent breakage of older clients:
  *
- *   1. **Old documents still validate** — every historical fixture in
- *      `./fixtures/` must parse with the *current* schema. Adding a required
- *      field (or narrowing an enum) fails this suite in CI, because the
- *      historical document predates the new requirement.
+ *   1. **Old documents still load** — every historical fixture in
+ *      `./fixtures/` is migrated through the registered version steps and
+ *      must parse with the *current* schema.
  *   2. **Breaking changes fail** — deliberately breaking variants of real
  *      schemas are checked against those same fixtures to prove the detector
  *      fires (and stays quiet when nothing changed), so section 1 cannot pass
@@ -25,16 +24,12 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
-import {
-  ArtifactsResponseSchema,
-  NotificationFeedItemSchema,
-  NotificationsResponseSchema,
-  WebhookConfigSchema,
-} from '../api';
-import { CampaignFeeInsightSchema, RunFeeSummarySchema } from '../fees';
-import { JiraCreateIssueSchema } from '../integrations/jira';
+import * as ApiSchemas from '../api';
+import * as FeeSchemas from '../fees';
+import * as JiraSchemas from '../integrations/jira';
 import {
   SCHEMA_HISTORY,
+  SCHEMA_MIGRATIONS,
   assertNoBreakingChange,
   assertRegisteredVersion,
   compatibilityReport,
@@ -42,6 +37,7 @@ import {
   detectBreakingChange,
   fixtureFileName,
   isRegisteredVersion,
+  migrateHistoricalDocument,
   parseFixtureFileName,
 } from './history';
 
@@ -52,14 +48,107 @@ const FIXTURES_DIR = path.join(__dirname, 'fixtures');
  * (rather than `history.ts`) so the registry stays runtime-importable without
  * pulling production schemas into consumers that only need version metadata.
  */
-const SCHEMAS: Record<string, z.ZodType> = {
-  'api.artifacts-response': ArtifactsResponseSchema,
-  'api.webhook-config': WebhookConfigSchema,
-  'api.notifications-response': NotificationsResponseSchema,
-  'fees.campaign-insight': CampaignFeeInsightSchema,
-  'fees.run-summary': RunFeeSummarySchema,
-  'jira.create-issue': JiraCreateIssueSchema,
+const SCHEMA_EXPORTS: Record<string, { key: string; schema: z.ZodType }> = {
+  'api.AnalyticsEventsResponseSchema': {
+    key: 'api.analytics-events-response',
+    schema: ApiSchemas.AnalyticsEventsResponseSchema,
+  },
+  'api.AnalyticsTrendsResponseSchema': {
+    key: 'api.analytics-trends-response',
+    schema: ApiSchemas.AnalyticsTrendsResponseSchema,
+  },
+  'api.ArtifactMetadataSchema': {
+    key: 'api.artifact-metadata',
+    schema: ApiSchemas.ArtifactMetadataSchema,
+  },
+  'api.ArtifactsResponseSchema': {
+    key: 'api.artifacts-response',
+    schema: ApiSchemas.ArtifactsResponseSchema,
+  },
+  'api.CampaignResponseSchema': {
+    key: 'api.campaign-response',
+    schema: ApiSchemas.CampaignResponseSchema,
+  },
+  'api.IntegrationSchema': {
+    key: 'api.integration',
+    schema: ApiSchemas.IntegrationSchema,
+  },
+  'api.IntegrationsResponseSchema': {
+    key: 'api.integrations-response',
+    schema: ApiSchemas.IntegrationsResponseSchema,
+  },
+  'api.NotificationFeedItemSchema': {
+    key: 'api.notification-feed-item',
+    schema: ApiSchemas.NotificationFeedItemSchema,
+  },
+  'api.NotificationsResponseSchema': {
+    key: 'api.notifications-response',
+    schema: ApiSchemas.NotificationsResponseSchema,
+  },
+  'api.RemoveArtifactResponseSchema': {
+    key: 'api.remove-artifact-response',
+    schema: ApiSchemas.RemoveArtifactResponseSchema,
+  },
+  'api.RunAnnotationsResponseSchema': {
+    key: 'api.run-annotations-response',
+    schema: ApiSchemas.RunAnnotationsResponseSchema,
+  },
+  'api.RunIssuesResponseSchema': {
+    key: 'api.run-issues-response',
+    schema: ApiSchemas.RunIssuesResponseSchema,
+  },
+  'api.RunTagsResponseSchema': {
+    key: 'api.run-tags-response',
+    schema: ApiSchemas.RunTagsResponseSchema,
+  },
+  'api.WebhookConfigSchema': {
+    key: 'api.webhook-config',
+    schema: ApiSchemas.WebhookConfigSchema,
+  },
+  'api.WebhookHistoryResponseSchema': {
+    key: 'api.webhook-history-response',
+    schema: ApiSchemas.WebhookHistoryResponseSchema,
+  },
+  'api.WebhooksResponseSchema': {
+    key: 'api.webhooks-response',
+    schema: ApiSchemas.WebhooksResponseSchema,
+  },
+  'fees.CampaignFeeInsightEnvelopeSchema': {
+    key: 'fees.campaign-insight-envelope',
+    schema: FeeSchemas.CampaignFeeInsightEnvelopeSchema,
+  },
+  'fees.CampaignFeeInsightSchema': {
+    key: 'fees.campaign-insight',
+    schema: FeeSchemas.CampaignFeeInsightSchema,
+  },
+  'fees.RunFeeSummaryEnvelopeSchema': {
+    key: 'fees.run-summary-envelope',
+    schema: FeeSchemas.RunFeeSummaryEnvelopeSchema,
+  },
+  'fees.RunFeeSummarySchema': {
+    key: 'fees.run-summary',
+    schema: FeeSchemas.RunFeeSummarySchema,
+  },
+  'jira.JiraCreateIssueSchema': {
+    key: 'jira.create-issue',
+    schema: JiraSchemas.JiraCreateIssueSchema,
+  },
 };
+const SCHEMAS: Record<string, z.ZodType> = Object.fromEntries(
+  Object.values(SCHEMA_EXPORTS).map(({ key, schema }) => [key, schema]),
+);
+
+const EXPORTED_SCHEMA_NAMES = Object.entries({
+  api: ApiSchemas,
+  fees: FeeSchemas,
+  jira: JiraSchemas,
+})
+  .flatMap(([moduleName, schemas]) =>
+    Object.keys(schemas)
+      .filter((name) => name.endsWith('Schema'))
+      .map((name) => `${moduleName}.${name}`),
+  )
+  .sort();
 
 /** Load a historical fixture from disk, asserting it is registered first. */
 function loadFixture(schemaKey: string, version: number): unknown {
@@ -80,7 +169,8 @@ describe('old documents still validate against the current schemas', () => {
         const schema = SCHEMAS[schemaKey];
         expect(schema, `no schema registered for key "${schemaKey}"`).toBeDefined();
         const fixture = loadFixture(schemaKey, record.version);
-        const report = compatibilityReport(schemaKey, fixture, schema);
+        const migrated = migrateHistoricalDocument(schemaKey, record.version, fixture);
+        const report = compatibilityReport(schemaKey, migrated, schema);
         // Print the offending paths on failure instead of a bare boolean.
         expect(report.ok ? [] : report.issues).toEqual([]);
       });
@@ -88,7 +178,11 @@ describe('old documents still validate against the current schemas', () => {
   }
 
   it('refuses to vouch for an unregistered schema key', () => {
-    const report = compatibilityReport('api.does-not-exist', {}, ArtifactsResponseSchema);
+    const report = compatibilityReport(
+      'api.does-not-exist',
+      {},
+      ApiSchemas.ArtifactsResponseSchema,
+    );
     expect(report.ok).toBe(false);
     if (!report.ok) {
       expect(report.issues.join('\n')).toContain('not registered');
@@ -103,15 +197,14 @@ describe('old documents still validate against the current schemas', () => {
 describe('breaking changes fail the compatibility check', () => {
   it('detects a newly required field on an api response schema', () => {
     const fixture = loadFixture('api.artifacts-response', 1);
+    const schema = ApiSchemas.ArtifactsResponseSchema;
 
     // Sanity: the unmodified schema accepts the historical document...
-    expect(compatibilityReport('api.artifacts-response', fixture, ArtifactsResponseSchema).ok).toBe(
-      true,
-    );
+    expect(compatibilityReport('api.artifacts-response', fixture, schema).ok).toBe(true);
 
     // ...while a variant with a new *required* field (the classic accidental
     // breaking change) rejects it, and both the report and the detector say why.
-    const withRequiredField = ArtifactsResponseSchema.extend({
+    const withRequiredField = schema.extend({
       retentionPolicy: z.enum(['permanent', 'ephemeral']),
     });
     const report = compatibilityReport('api.artifacts-response', fixture, withRequiredField);
@@ -122,7 +215,7 @@ describe('breaking changes fail the compatibility check', () => {
 
     const detection = detectBreakingChange({
       document: fixture,
-      schemaAtVersion: ArtifactsResponseSchema,
+      schemaAtVersion: schema,
       schemaAtCurrent: withRequiredField,
     });
     expect(detection.breaking).toBe(true);
@@ -131,19 +224,46 @@ describe('breaking changes fail the compatibility check', () => {
     expect(() =>
       assertNoBreakingChange({
         document: fixture,
-        schemaAtVersion: ArtifactsResponseSchema,
+        schemaAtVersion: schema,
         schemaAtCurrent: withRequiredField,
       }),
     ).toThrow(/breaking change/i);
+  });
+
+  it('loads a historical document after an explicit migration', () => {
+    const fixture = loadFixture('api.artifacts-response', 1);
+    const schema = ApiSchemas.ArtifactsResponseSchema;
+    const withRequiredField = schema.extend({
+      retentionPolicy: z.enum(['permanent', 'ephemeral']),
+    });
+    const migrated = migrateHistoricalDocument(
+      'api.artifacts-response',
+      1,
+      fixture,
+      {
+        'api.artifacts-response': {
+          1: (document) => {
+            if (!document || typeof document !== 'object' || Array.isArray(document)) {
+              throw new Error('artifact response fixture must be an object');
+            }
+            return { ...document, retentionPolicy: 'permanent' };
+          },
+        },
+      },
+    );
+
+    expect(schema.safeParse(fixture).success).toBe(true);
+    expect(withRequiredField.safeParse(fixture).success).toBe(false);
+    expect(withRequiredField.safeParse(migrated).success).toBe(true);
   });
 
   it('detects a narrowed severity enum on the notifications schema', () => {
     // The historical fixture contains a severity:"info" item (the feed
     // sanitizer defaults to "info"), so dropping that enum member is breakage.
     const fixture = loadFixture('api.notifications-response', 1);
-    const narrowed = NotificationsResponseSchema.extend({
+    const narrowed = ApiSchemas.NotificationsResponseSchema.extend({
       notifications: z.array(
-        NotificationFeedItemSchema.extend({
+        ApiSchemas.NotificationFeedItemSchema.extend({
           severity: z.enum(['success', 'warning', 'error']),
         }),
       ),
@@ -151,7 +271,7 @@ describe('breaking changes fail the compatibility check', () => {
 
     const detection = detectBreakingChange({
       document: fixture,
-      schemaAtVersion: NotificationsResponseSchema,
+      schemaAtVersion: SCHEMAS['api.notifications-response'],
       schemaAtCurrent: narrowed,
     });
     expect(detection.breaking).toBe(true);
@@ -161,18 +281,19 @@ describe('breaking changes fail the compatibility check', () => {
 
   it('detects a newly required field on a fees schema', () => {
     const fixture = loadFixture('fees.run-summary', 1);
-    expect(RunFeeSummarySchema.safeParse(fixture).success).toBe(true);
+    const schema = FeeSchemas.RunFeeSummarySchema;
+    expect(schema.safeParse(fixture).success).toBe(true);
 
     // Fees schemas are cast to `z.ZodType<...>` against their domain types,
     // which erases `.extend`; an intersection models "the server suddenly
     // requires tenantId" without touching the production schema.
     const withRequiredField = z.intersection(
       z.object({ tenantId: z.string() }),
-      RunFeeSummarySchema,
+      FeeSchemas.RunFeeSummarySchema,
     );
     const detection = detectBreakingChange({
       document: fixture,
-      schemaAtVersion: RunFeeSummarySchema,
+      schemaAtVersion: schema,
       schemaAtCurrent: withRequiredField,
     });
     expect(detection.breaking).toBe(true);
@@ -183,16 +304,16 @@ describe('breaking changes fail the compatibility check', () => {
     const fixture = loadFixture('jira.create-issue', 1);
     const detection = detectBreakingChange({
       document: fixture,
-      schemaAtVersion: JiraCreateIssueSchema,
-      schemaAtCurrent: JiraCreateIssueSchema,
+      schemaAtVersion: SCHEMAS['jira.create-issue'],
+      schemaAtCurrent: SCHEMAS['jira.create-issue'],
     });
     expect(detection.breaking).toBe(false);
     expect(detection.issues).toEqual([]);
     expect(() =>
       assertNoBreakingChange({
         document: fixture,
-        schemaAtVersion: JiraCreateIssueSchema,
-        schemaAtCurrent: JiraCreateIssueSchema,
+        schemaAtVersion: SCHEMAS['jira.create-issue'],
+        schemaAtCurrent: SCHEMAS['jira.create-issue'],
       }),
     ).not.toThrow();
   });
@@ -201,10 +322,12 @@ describe('breaking changes fail the compatibility check', () => {
     // An empty summary already failed at the baseline; a stricter schema on
     // top of a document that was invalid to begin with is not a regression.
     const neverValid = { summary: '' };
-    const stricter = JiraCreateIssueSchema.extend({ projectKey: z.string() });
+    const stricter = JiraSchemas.JiraCreateIssueSchema.extend({
+      projectKey: z.string(),
+    });
     const detection = detectBreakingChange({
       document: neverValid,
-      schemaAtVersion: JiraCreateIssueSchema,
+      schemaAtVersion: SCHEMAS['jira.create-issue'],
       schemaAtCurrent: stricter,
     });
     expect(detection.breaking).toBe(false);
@@ -219,6 +342,7 @@ describe('breaking changes fail the compatibility check', () => {
 describe('version history is tracked', () => {
   it('registers every schema under test (and nothing else)', () => {
     expect(Object.keys(SCHEMAS).sort()).toEqual(Object.keys(SCHEMA_HISTORY).sort());
+    expect(Object.keys(SCHEMA_EXPORTS).sort()).toEqual(EXPORTED_SCHEMA_NAMES);
     for (const [key, entry] of Object.entries(SCHEMA_HISTORY)) {
       expect(entry.key, `registry entry key must match its map key "${key}"`).toBe(key);
       // At least one historical version must exist for every covered schema.
@@ -241,6 +365,22 @@ describe('version history is tracked', () => {
         expect(typeof record.introduced).toBe('string');
         expect(record.summary.length, `${key} v${record.version} needs a summary`).toBeGreaterThan(0);
         expect(typeof record.breaking).toBe('boolean');
+        if (record.breaking) {
+          expect(
+            SCHEMA_MIGRATIONS[key as keyof typeof SCHEMA_MIGRATIONS]?.[record.version - 1],
+            `${key} v${record.version} requires a migration from v${record.version - 1}`,
+          ).toBeTypeOf('function');
+        }
+      }
+    }
+    for (const [key, migrations] of Object.entries(SCHEMA_MIGRATIONS)) {
+      const entry = SCHEMA_HISTORY[key as keyof typeof SCHEMA_HISTORY];
+      expect(entry, `migration registered for unknown schema "${key}"`).toBeDefined();
+      for (const version of Object.keys(migrations ?? {}).map(Number)) {
+        expect(
+          entry?.versions.some((record) => record.version === version + 1),
+          `migration for "${key}" v${version} has no next version`,
+        ).toBe(true);
       }
     }
   });

@@ -1,0 +1,7 @@
+{
+  "runId": "run-1042",
+  "annotations": [
+    "Reproduces budget exhaustion on token::transfer",
+    "Verified with seed 42"
+  ]
+}

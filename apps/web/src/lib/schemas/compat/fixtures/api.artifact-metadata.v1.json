@@ -1,0 +1,8 @@
+{
+  "id": "artifact-run-1042-reproducer-0-1758704521",
+  "name": "reproducer-run-1042.wasm",
+  "createdAt": "2026-09-24T09:15:21.000Z",
+  "sizeBytes": 262144,
+  "runId": "run-1042",
+  "type": "reproducer"
+}
