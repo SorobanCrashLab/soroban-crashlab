@@ -30,4 +30,4 @@ The repository does not dispatch workflows or push branches from this change,
 so no live burst-test evidence links are claimed here. Verification for
 deployment should use two rapid pushes to one PR branch, confirm the first run
 is cancelled, confirm the second run completes, and confirm a `main` push is
-not cancelled by a later `main` push.
+not cancelled by a later `main` push..
