@@ -31,7 +31,7 @@ export interface ReadResult<T> {
 
 function assertRemaining(buffer: Uint8Array, offset: number, needed: number, what: string): void {
     if (offset < 0 || needed < 0 || offset + needed > buffer.length) {
-        throw new WasmParseError('WASM_TRUNCATED', `${what}: unexpected end of buffer`);
+        throw new WasmParseError('WASM_TRUNCATED', `${what}: buffer underflow`);
     }
 }
 
