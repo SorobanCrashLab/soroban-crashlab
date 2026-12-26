@@ -8,6 +8,7 @@ import GeoMapView, { HEALTH_COLOR } from './map/GeoMapView';
 import TopologyGraphView from './topology/TopologyGraphView';
 import OverlayControls from './layers/OverlayControls';
 import TimelinePlayback from './TimelinePlayback';
+import RegionErrorBoundary from './map/RegionErrorBoundary';
 
 function download(name: string, text: string, type: string) {
   const a = document.createElement('a');
@@ -18,14 +19,18 @@ function download(name: string, text: string, type: string) {
 }
 
 export default function GeoTopologyExplorer({ role = 'viewer' }: { role?: 'viewer' | 'responder' | 'maintainer' }) {
-  const { frames, frame, index, privacy, loading, error, state, update } = useGeoTopology(role);
+  const { frames, frame, index, privacy, loading, error, state, update, regions } = useGeoTopology(role);
   const [copied, setCopied] = useState(false);
   const [showTable, setShowTable] = useState(false);
 
   if (loading) return <p role="status" className="text-sm text-zinc-500">Loading topology…</p>;
   if (error || !frame) return <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error ?? 'No topology data'}</p>;
 
-  const regions = Array.from(new Set(frames.flatMap((f) => f.nodes.map((n) => n.region)))).sort();
+  // Regions the map should account for. A region absent from this frame is
+  // shown as degraded, unless a kind/health/network filter could be what
+  // removed its nodes (then only regions present in the frame are drawn).
+  const narrowed = Boolean(state.filters.kinds?.length || state.filters.health?.length || state.filters.networks?.length);
+  const mapRegions = narrowed ? undefined : state.filters.regions?.length ? state.filters.regions : regions;
   const selected: TopoNode | undefined = frame.nodes.find((n) => n.id === state.selectedId);
   const unhealthy = frame.nodes.filter((n) => n.health !== 'healthy').length;
 
@@ -66,11 +71,16 @@ export default function GeoTopologyExplorer({ role = 'viewer' }: { role?: 'viewe
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div>
-          {state.view === 'map' ? (
-            <GeoMapView frame={frame} layer={state.layer} selectedId={state.selectedId} onSelect={(id) => update({ selectedId: id })} />
-          ) : (
-            <TopologyGraphView frame={frame} selectedId={state.selectedId} onSelect={(id) => update({ selectedId: id })} />
-          )}
+          {/* Last line of defence (#2478): if a view still throws on partial
+              data, only the view is replaced; controls, timeline and the
+              table keep working and the error does not propagate. */}
+          <RegionErrorBoundary region={state.view === 'map' ? 'Geo map' : 'Topology'} variant="html" resetKeys={[frame, state.view, state.layer]}>
+            {state.view === 'map' ? (
+              <GeoMapView frame={frame} layer={state.layer} selectedId={state.selectedId} onSelect={(id) => update({ selectedId: id })} regions={mapRegions} />
+            ) : (
+              <TopologyGraphView frame={frame} selectedId={state.selectedId} onSelect={(id) => update({ selectedId: id })} />
+            )}
+          </RegionErrorBoundary>
         </div>
         <aside aria-label="Selection details" className="space-y-2 rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800">
           {selected ? (
@@ -79,7 +89,7 @@ export default function GeoTopologyExplorer({ role = 'viewer' }: { role?: 'viewe
               <p className="text-xs text-zinc-600 dark:text-zinc-300">{selected.kind} · {selected.region} · {selected.network} · <span style={{ color: HEALTH_COLOR[selected.health] }}>{selected.health}</span></p>
               <dl className="grid grid-cols-2 gap-x-2 text-xs">
                 {Object.entries(selected.metrics).map(([k, v]) => (
-                  <div key={k} className="contents"><dt className="text-zinc-500">{METRIC_LABELS[k as keyof typeof METRIC_LABELS]}</dt><dd className="font-mono">{Number(v).toFixed(2)}</dd></div>
+                  <div key={k} className="contents"><dt className="text-zinc-500">{METRIC_LABELS[k as keyof typeof METRIC_LABELS] ?? k}</dt><dd className="font-mono">{Number.isFinite(Number(v)) ? Number(v).toFixed(2) : '—'}</dd></div>
                 ))}
               </dl>
               <div className="flex flex-col gap-1 pt-1 text-xs">
@@ -105,7 +115,7 @@ export default function GeoTopologyExplorer({ role = 'viewer' }: { role?: 'viewe
                 <tr key={n.id} className="border-t border-zinc-100 dark:border-zinc-800">
                   <th scope="row" className="px-2 py-1 font-normal"><button type="button" className="text-blue-700 hover:underline dark:text-blue-300" onClick={() => update({ selectedId: n.id })}>{n.label}</button></th>
                   <td className="px-2 py-1">{n.kind}</td><td className="px-2 py-1">{n.region}</td><td className="px-2 py-1">{n.health}</td>
-                  <td className="px-2 py-1 font-mono">{n.metrics[state.layer].toFixed(2)}</td>
+                  <td className="px-2 py-1 font-mono">{Number.isFinite(n.metrics?.[state.layer]) ? n.metrics[state.layer].toFixed(2) : '—'}</td>
                 </tr>
               ))}
             </tbody>
