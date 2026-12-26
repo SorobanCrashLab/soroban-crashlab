@@ -12,6 +12,11 @@ export const MAX_RESULTS = 1024;
 export const MAX_NAME_BYTES = 4096;
 export const MAX_NAME_ENTRIES = 10000;
 export const MAX_CUSTOM_SUBSECTIONS = 64;
+// Aggregate cap on params+results across all types in one module. Each entry is
+// a JS number in an array, so this bounds parser memory independent of input size.
+export const MAX_TYPE_FIELDS = 100_000;
+// Highest valid WASM section id (DataCount).
+export const MAX_SECTION_ID = 12;
 
 export enum SectionId {
     Custom = 0,
@@ -92,7 +97,14 @@ export function walkSections(buffer: Uint8Array, offset: number): WasmSection[] 
         }
         // Read section id
         if (offset >= buffer.length) break;
+        const sectionIdOffset = offset;
         const sectionId = buffer[offset++];
+        if (sectionId > MAX_SECTION_ID) {
+            throw new WasmParseError(
+                'WASM_INVALID_FORMAT',
+                `Unknown section id ${sectionId} at offset ${sectionIdOffset} (max ${MAX_SECTION_ID})`,
+            );
+        }
 
         // Read section size (ULEB128)
         const sizeRes = readULEB128(buffer, offset);
@@ -110,21 +122,17 @@ export function walkSections(buffer: Uint8Array, offset: number): WasmSection[] 
 
         let name = '';
         if (sectionId === SectionId.Custom) {
-            // Custom sections have a name prefix
-            try {
-                const nameLenRes = readUlebBounded(data, 0, MAX_NAME_BYTES, 'Custom section name length');
-                const nameLen = nameLenRes.value;
-                const nameOffset = nameLenRes.offset;
-                if (nameOffset + nameLen <= data.length) {
-                    name = new TextDecoder().decode(data.slice(nameOffset, nameOffset + nameLen));
-                }
-            } catch (e) {
-                // For custom section name parsing failures, keep name empty but do not hide limit errors.
-                if (e instanceof WasmParseError && (e.code === 'WASM_COUNT_LIMIT' || e.code === 'WASM_SIZE_LIMIT')) {
-                    throw e;
-                }
-                name = '';
+            // Custom sections have a name prefix.
+            const nameLenRes = readUlebBounded(data, 0, MAX_NAME_BYTES, 'Custom section name length');
+            const nameLen = nameLenRes.value;
+            const nameOffset = nameLenRes.offset;
+            if (nameOffset + nameLen > data.length) {
+                throw new WasmParseError(
+                    'WASM_TRUNCATED',
+                    `Custom section name: length ${nameLen} exceeds section data size ${data.length}`,
+                );
             }
+            name = new TextDecoder().decode(data.slice(nameOffset, nameOffset + nameLen));
         }
 
         sections.push({
@@ -189,9 +197,32 @@ export interface FuncType {
     results: number[]; // valtype codes
 }
 
+function readValtype(data: Uint8Array, offset: number, what: string): number {
+    if (offset >= data.length) {
+        throw new WasmParseError('WASM_TRUNCATED', `${what}: buffer underflow`);
+    }
+    const valtype = data[offset];
+    switch (valtype) {
+        case 0x7f: // i32
+        case 0x7e: // i64
+        case 0x7d: // f32
+        case 0x7c: // f64
+        case 0x7b: // v128
+        case 0x70: // funcref
+        case 0x6f: // externref
+            return valtype;
+        default:
+            throw new WasmParseError(
+                'WASM_INVALID_FORMAT',
+                `${what}: invalid valtype 0x${valtype.toString(16)} at offset ${offset}`,
+            );
+    }
+}
+
 export function parseTypeSection(data: Uint8Array): FuncType[] {
     const types: FuncType[] = [];
     let offset = 0;
+    let totalFields = 0;
 
     const countRes = readUlebBounded(data, offset, MAX_TYPES, 'Type count');
     const count = countRes.value;
@@ -212,22 +243,26 @@ export function parseTypeSection(data: Uint8Array): FuncType[] {
 
         const params: number[] = [];
         for (let j = 0; j < paramCount; j++) {
-            if (offset >= data.length) {
-                throw new WasmParseError('WASM_TRUNCATED', `Type ${i} param ${j}: buffer underflow`);
-            }
-            params.push(data[offset++]);
+            params.push(readValtype(data, offset, `Type ${i} param ${j}`));
+            offset++;
         }
 
         const resultCountRes = readUlebBounded(data, offset, MAX_RESULTS, `Type ${i} result count`);
         const resultCount = resultCountRes.value;
         offset = resultCountRes.offset;
 
+        if (totalFields + paramCount + resultCount > MAX_TYPE_FIELDS) {
+            throw new WasmParseError(
+                'WASM_COUNT_LIMIT',
+                `Type ${i}: total param/result entries ${totalFields + paramCount + resultCount} exceeds limit ${MAX_TYPE_FIELDS}`,
+            );
+        }
+        totalFields += paramCount + resultCount;
+
         const results: number[] = [];
         for (let j = 0; j < resultCount; j++) {
-            if (offset >= data.length) {
-                throw new WasmParseError('WASM_TRUNCATED', `Type ${i} result ${j}: buffer underflow`);
-            }
-            results.push(data[offset++]);
+            results.push(readValtype(data, offset, `Type ${i} result ${j}`));
+            offset++;
         }
 
         types.push({ params, results });
@@ -248,6 +283,7 @@ export function parseNameSection(data: Uint8Array): NameMap {
     const result: NameMap = { functionNames: new Map() };
     let offset = 0;
     let subsections = 0;
+    let totalNameEntries = 0;
 
     while (offset < data.length) {
         if (subsections++ >= MAX_CUSTOM_SUBSECTIONS) {
@@ -280,6 +316,13 @@ export function parseNameSection(data: Uint8Array): NameMap {
                 const countRes = readUlebBounded(subData, subOffset, MAX_NAME_ENTRIES, 'Function name count');
                 const count = countRes.value;
                 subOffset = countRes.offset;
+                if (totalNameEntries + count > MAX_NAME_ENTRIES) {
+                    throw new WasmParseError(
+                        'WASM_COUNT_LIMIT',
+                        `Name section: total function name entries ${totalNameEntries + count} exceeds limit ${MAX_NAME_ENTRIES}`,
+                    );
+                }
+                totalNameEntries += count;
 
                 for (let i = 0; i < count; i++) {
                     const funcIdxRes = readULEB128(subData, subOffset);

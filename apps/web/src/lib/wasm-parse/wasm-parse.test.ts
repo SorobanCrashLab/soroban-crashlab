@@ -1,11 +1,32 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 /**
  * Hostile corpus tests for WASM parser.
  * Mutation-generated garbage binaries - parser must return clean typed errors, never throw.
  */
 
-import { parseContractWasm, MAX_MODULE_SIZE, proposeFuzzTargets, type ParsedContract } from './index';
-import { readULEB128, readSLEB128, readString, readBytes, readU32, readU64, readByte } from './binary-reader';
+import {
+    parseContractWasm,
+    parseContractWasmFile,
+    MAX_MODULE_SIZE,
+    MAX_SECTIONS,
+    MAX_EXPORTS,
+    MAX_TYPE_FIELDS,
+    MAX_NAME_ENTRIES,
+    proposeFuzzTargets,
+    type ParsedContract,
+} from './index';
+import {
+    readULEB128,
+    readSLEB128,
+    readString,
+    readBytes,
+    readU32,
+    readU64,
+    readByte,
+    WasmParseError,
+    MAX_STRING_BYTES,
+    MAX_BYTES_ALLOC,
+} from './binary-reader';
 
 describe('WASM binary reader primitives', () => {
     describe('readULEB128', () => {
@@ -108,7 +129,11 @@ describe('WASM binary reader primitives', () => {
 
         it('throws on overflow beyond MAX_SAFE_INTEGER', () => {
             const buf = new Uint8Array(8).fill(0xff);
-            expect(readU64(buf, 0)).toHaveProperty('value');
+            expectWasmError(
+                () => readU64(buf, 0),
+                'WASM_OVERFLOW',
+                /U64: value exceeds MAX_SAFE_INTEGER/,
+            );
         });
 
         it('throws on underflow', () => {
@@ -184,7 +209,7 @@ describe('WASM module parser - hostile corpus', () => {
     it('handles truncated custom name section', () => {
         const buf = new Uint8Array([
             0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
-            0x00, 0x05, 0x04, 0x6e, 0x61, 0x6d, 0x65, // custom section "name"
+            0x00, 0x07, 0x04, 0x6e, 0x61, 0x6d, 0x65, // custom section "name"
             0x01, 0x00, // subsection type 1 (func names), size 0 - truncated
         ]);
         // Should not throw, just return empty name map
@@ -369,7 +394,7 @@ describe('WASM parser - adversarial size/count limits', () => {
         // type section: count 1, form func, param count huge
         const buf = new Uint8Array([
             0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
-            0x01, 0x06, 0x01, 0x60, 0xff, 0xff, 0xff, 0xff, 0x0f, 0x00,
+            0x01, 0x08, 0x01, 0x60, 0xff, 0xff, 0xff, 0xff, 0x0f, 0x00,
         ]);
         expect(() => parseContractWasm(buf)).toThrow(/exceeds limit|overflow|underflow|buffer/);
     });
@@ -381,5 +406,185 @@ describe('WASM parser - adversarial size/count limits', () => {
             0x07, 0x06, 0x01, 0xff, 0xff, 0xff, 0xff, 0x0f,
         ]);
         expect(() => parseContractWasm(buf)).toThrow(/exceeds limit|overflow|underflow|buffer/);
+    });
+});
+
+function uleb(value: number): number[] {
+    const out: number[] = [];
+    let n = value >>> 0;
+    do {
+        let byte = n & 0x7f;
+        n >>>= 7;
+        if (n !== 0) byte |= 0x80;
+        out.push(byte);
+    } while (n !== 0);
+    return out;
+}
+
+const WASM_HEADER = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
+
+function section(id: number, data: number[]): number[] {
+    return [id, ...uleb(data.length), ...data];
+}
+
+function wasmModule(sections: number[][]): Uint8Array {
+    const bytes: number[] = [...WASM_HEADER];
+    for (const s of sections) bytes.push(...s);
+    return new Uint8Array(bytes);
+}
+
+function expectWasmError(fn: () => unknown, code: string, pattern: RegExp): void {
+    try {
+        fn();
+        throw new Error('expected parse to fail');
+    } catch (e) {
+        expect(e).toBeInstanceOf(WasmParseError);
+        const err = e as WasmParseError;
+        expect(err.name).toBe('WasmParseError');
+        expect(err.code).toBe(code);
+        expect(err.message).toMatch(pattern);
+    }
+}
+
+describe('WASM parser - pathological corpus and bounded memory', () => {
+    it('rejects unknown section ids with an actionable structured error', () => {
+        expectWasmError(
+            () => parseContractWasm(wasmModule([section(13, [0x00])])),
+            'WASM_INVALID_FORMAT',
+            /Unknown section id 13 at offset 8/,
+        );
+    });
+
+    it('reports the section-count limit with a structured error', () => {
+        const sections: number[][] = [];
+        for (let i = 0; i < MAX_SECTIONS; i++) sections.push(section(0, [0x00]));
+        expect(parseContractWasm(wasmModule(sections)).module.sections).toHaveLength(MAX_SECTIONS);
+        sections.push(section(0, [0x00]));
+        expectWasmError(
+            () => parseContractWasm(wasmModule(sections)),
+            'WASM_SECTION_LIMIT',
+            new RegExp(`Section count exceeds limit ${MAX_SECTIONS}`),
+        );
+    });
+
+    it('rejects a custom section name that exceeds its section data', () => {
+        expectWasmError(
+            () => parseContractWasm(wasmModule([section(0, [0x05, 0x61, 0x62])])),
+            'WASM_TRUNCATED',
+            /Custom section name: length 5 exceeds section data size 3/,
+        );
+    });
+
+    it('rejects an export count above MAX_EXPORTS before allocating entries', () => {
+        expectWasmError(
+            () => parseContractWasm(wasmModule([section(7, uleb(MAX_EXPORTS + 1))])),
+            'WASM_COUNT_LIMIT',
+            new RegExp(`Export count: ${MAX_EXPORTS + 1} exceeds limit ${MAX_EXPORTS}`),
+        );
+    });
+
+    it('rejects a truncated export table that declares the maximum count', () => {
+        expectWasmError(
+            () => parseContractWasm(wasmModule([section(7, [...uleb(MAX_EXPORTS), 1])])),
+            'WASM_TRUNCATED',
+            /Export name: buffer underflow/,
+        );
+    });
+
+    it('rejects aggregate type params/results above MAX_TYPE_FIELDS', () => {
+        const paramsPerType = 1024;
+        const typeCount = Math.ceil(MAX_TYPE_FIELDS / paramsPerType) + 1;
+        const typeData: number[] = [...uleb(typeCount)];
+        for (let i = 0; i < typeCount; i++) {
+            typeData.push(0x60, ...uleb(paramsPerType));
+            for (let j = 0; j < paramsPerType; j++) typeData.push(0x7f);
+            typeData.push(0x00);
+        }
+        const failingIndex = Math.floor(MAX_TYPE_FIELDS / paramsPerType);
+        expectWasmError(
+            () => parseContractWasm(wasmModule([section(1, typeData)])),
+            'WASM_COUNT_LIMIT',
+            new RegExp(`Type ${failingIndex}: total param/result entries \\d+ exceeds limit ${MAX_TYPE_FIELDS}`),
+        );
+    });
+
+    it('rejects invalid valtypes with type and offset details', () => {
+        expectWasmError(
+            () => parseContractWasm(wasmModule([section(1, [0x01, 0x60, 0x01, 0x55, 0x00])])),
+            'WASM_INVALID_FORMAT',
+            /Type 0 param 0: invalid valtype 0x55 at offset 3/,
+        );
+    });
+
+    it('rejects cumulative name entries across name subsections', () => {
+        const entries = Math.floor(MAX_NAME_ENTRIES / 2) + 1;
+        const subsectionPayload: number[] = [...uleb(entries)];
+        for (let i = 0; i < entries; i++) subsectionPayload.push(0x00, 0x00);
+        const subsection = [0x01, ...uleb(subsectionPayload.length), ...subsectionPayload];
+        const nameData = [0x04, 0x6e, 0x61, 0x6d, 0x65, ...subsection, ...subsection];
+        expectWasmError(
+            () => parseContractWasm(wasmModule([section(0, nameData)])),
+            'WASM_COUNT_LIMIT',
+            new RegExp(`total function name entries ${entries * 2} exceeds limit ${MAX_NAME_ENTRIES}`),
+        );
+    });
+
+    it('parses valid custom name subsections after the custom section prefix', () => {
+        const namePayload = [0x01, 0x00, 0x03, 0x66, 0x6f, 0x6f]; // count=1, func idx 0 -> "foo"
+        const nameSection = [0x04, 0x6e, 0x61, 0x6d, 0x65, 0x01, ...uleb(namePayload.length), ...namePayload];
+        const result = parseContractWasm(wasmModule([section(0, nameSection)]));
+        expect(result.nameMap.functionNames.get(0)).toBe('foo');
+    });
+
+    it('rejects oversized string and byte claims with structured size errors', () => {
+        expectWasmError(
+            () => readString(new Uint8Array(uleb(MAX_STRING_BYTES + 1)), 0),
+            'WASM_SIZE_LIMIT',
+            new RegExp(`String: length ${MAX_STRING_BYTES + 1} exceeds limit ${MAX_STRING_BYTES}`),
+        );
+        expectWasmError(
+            () => readBytes(new Uint8Array(uleb(MAX_BYTES_ALLOC + 1)), 0),
+            'WASM_SIZE_LIMIT',
+            new RegExp(`Bytes: length ${MAX_BYTES_ALLOC + 1} exceeds limit ${MAX_BYTES_ALLOC}`),
+        );
+    });
+
+    it('rejects oversized uploads before reading the file into memory', async () => {
+        const arrayBuffer = vi.fn();
+        const file = { size: MAX_MODULE_SIZE + 1, arrayBuffer } as unknown as File;
+        await expect(parseContractWasmFile(file)).rejects.toMatchObject({
+            name: 'WasmParseError',
+            code: 'WASM_SIZE_LIMIT',
+        });
+        expect(arrayBuffer).not.toHaveBeenCalled();
+    });
+
+    it('keeps heap growth bounded across repeated pathological parses', () => {
+        const paramsPerType = 1024;
+        const typeData: number[] = [...uleb(Math.ceil(MAX_TYPE_FIELDS / paramsPerType) + 1)];
+        for (let i = 0; i < Math.ceil(MAX_TYPE_FIELDS / paramsPerType) + 1; i++) {
+            typeData.push(0x60, ...uleb(paramsPerType));
+            for (let j = 0; j < paramsPerType; j++) typeData.push(0x7f);
+            typeData.push(0x00);
+        }
+        const corpus: Array<[Uint8Array, string]> = [
+            [wasmModule([section(1, typeData)]), 'WASM_COUNT_LIMIT'],
+            [wasmModule([section(7, [...uleb(MAX_EXPORTS), 1])]), 'WASM_TRUNCATED'],
+            [wasmModule([section(7, uleb(MAX_EXPORTS + 1))]), 'WASM_COUNT_LIMIT'],
+            [wasmModule([section(13, [0x00])]), 'WASM_INVALID_FORMAT'],
+        ];
+        for (let round = 0; round < 25; round++) {
+            for (const [buf, code] of corpus) {
+                expectWasmError(() => parseContractWasm(buf), code, /exceeds|underflow|Unknown section|total param/);
+            }
+        }
+        const before = process.memoryUsage().heapUsed;
+        for (let round = 0; round < 25; round++) {
+            for (const [buf, code] of corpus) {
+                expectWasmError(() => parseContractWasm(buf), code, /exceeds|underflow|Unknown section|total param/);
+            }
+        }
+        const growth = process.memoryUsage().heapUsed - before;
+        expect(growth).toBeLessThan(24 * 1024 * 1024);
     });
 });

@@ -2,12 +2,12 @@
  * WASM module parser - main entry point for parsing contract WASM.
  */
 
-import { WasmParseError } from './binary-reader';
+import { WasmParseError, readULEB128 } from './binary-reader';
 import { WasmModule, parseModuleHeader, walkSections, parseExportSection, parseTypeSection, parseNameSection, ExportEntry, FuncType, NameMap } from './section-walker';
 
 export { WasmParseError } from './binary-reader';
 export type { WasmParseErrorCode } from './binary-reader';
-export { MAX_SECTIONS, MAX_EXPORTS, MAX_TYPES, MAX_PARAMS, MAX_RESULTS, MAX_NAME_BYTES, MAX_NAME_ENTRIES } from './section-walker';
+export { MAX_SECTIONS, MAX_SECTION_ID, MAX_EXPORTS, MAX_TYPES, MAX_PARAMS, MAX_RESULTS, MAX_TYPE_FIELDS, MAX_NAME_BYTES, MAX_NAME_ENTRIES } from './section-walker';
 
 export interface ParsedContract {
     module: WasmModule;
@@ -65,7 +65,11 @@ export function parseContractWasm(buffer: Uint8Array): ParsedContract {
                 break;
             case 0: // Custom section - check for "name"
                 if (section.name === 'name') {
-                    nameMap = parseNameSection(section.data);
+                    // Skip the custom section name prefix before parsing the
+                    // name subsection payload.
+                    const nameLen = readULEB128(section.data, 0);
+                    const payloadStart = nameLen.offset + nameLen.value;
+                    nameMap = parseNameSection(section.data.slice(payloadStart));
                 }
                 break;
         }
@@ -196,6 +200,13 @@ function heuristicTemplate(valtype: number): string {
  * Parses a WASM file from a File object (browser).
  */
 export async function parseContractWasmFile(file: File): Promise<ParsedContract> {
+    // Reject oversized files before reading them into memory.
+    if (file.size > MAX_MODULE_SIZE) {
+        throw new WasmParseError(
+            'WASM_SIZE_LIMIT',
+            `File size ${file.size} bytes exceeds ${MAX_MODULE_SIZE} byte limit`,
+        );
+    }
     const arrayBuffer = await file.arrayBuffer();
     const buffer = new Uint8Array(arrayBuffer);
     return parseContractWasm(buffer);
